@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- guide-id = the chapter slug = file name; never change it after publishing (marks are stored under it) -->
+<meta name="guide-id" content="SLUG">
+<meta name="guide-version" content="YYYY-MM-DD">
+<title>CHAPTER TITLE</title>
+<!-- book:head -->
+<!-- /book:head -->
+</head>
+<body>
+<div class="g-layout">
+<nav class="g-toc" aria-label="Contents"></nav>
+<main class="g-doc" data-guide>
+<header class="g-title">
+  <div class="kicker">(filled in from book.json)</div>
+  <h1>CHAPTER TITLE</h1>
+  <p class="subtitle">One sentence on what the reader will understand afterwards.</p>
+</header>
+
+<!-- Sections: <section class="chapter" id="ch-N"><h2><span class="num">N</span>Title</h2>,
+     sub-sections <section id="s-N-M"><h3><span class="num">N.M</span>Title</h3>. Math: \( inline \) and \[ display \] (KaTeX, offline).
+     Boxes: .box.why / .pitfall / .talk / .numbers / .detail / .practice / .note with <span class="box-title">.
+     Figures: <figure id="f-N-M"> with inline SVG or <img src="../img/SLUG/f-N-M.png">, <figcaption><b>Figure N.M</b> …
+     End of chapter: #ch-cheat (.cheatsheet), #ch-interview (.interview details/summary/.answer), #ch-glossary (dl.glossary). -->
+<section class="chapter" id="ch-1">
+  <h2><span class="num">1</span>Why it exists</h2>
+  <p class="lead">The problem this topic solves, in plain words.</p>
+</section>
+
+<section class="chapter interview" id="ch-interview">
+  <h2><span class="num">Q</span>Self-check questions</h2>
+  <details><summary>Question?<span class="level">Basic</span></summary><div class="answer"><p>Model answer.</p></div></details>
+</section>
+</main>
+</div>
+</body>
+</html>

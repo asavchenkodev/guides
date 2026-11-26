@@ -1,0 +1,671 @@
+{
+ "title": "Engineering Learning Book",
+ "short": "Book",
+ "parts": [
+  {
+   "id": "foundations",
+   "title": "Foundations",
+   "intro": "The mathematics, the language, the concurrency model and the build machinery underneath everything else.",
+   "chapters": [
+    "mathematics",
+    "cpp",
+    "algorithms",
+    "concurrency",
+    "python",
+    "programming-languages",
+    "linux",
+    "networking-security",
+    "build-containers",
+    "packaging-release",
+    "backend-system-design",
+    "gpu-cuda"
+   ]
+  },
+  {
+   "id": "imaging",
+   "title": "Cameras and imaging",
+   "intro": "From light through the lens and sensor to a processed image in memory.",
+   "chapters": [
+    "optics",
+    "camera-pipeline",
+    "isp-engineering",
+    "video-streaming"
+   ]
+  },
+  {
+   "id": "sensing",
+   "title": "Automotive sensors",
+   "intro": "Radar, lidar, ultrasonic, satellite and inertial sensors next to the camera: what each measures, its limits, and how a car's sensor set is chosen.",
+   "chapters": [
+    "automotive-sensors",
+    "in-cabin-sensing"
+   ]
+  },
+  {
+   "id": "vision",
+   "title": "Computer vision",
+   "intro": "Geometry of cameras and the classic algorithms that measure the world with them.",
+   "chapters": [
+    "camera-geometry",
+    "classic-cv",
+    "calibration-fusion"
+   ]
+  },
+  {
+   "id": "ai",
+   "title": "Deep learning and AI",
+   "intro": "Neural networks for perception, and large language models with the agents built on them.",
+   "chapters": [
+    "classical-ml",
+    "deep-learning-vision",
+    "nn-training",
+    "bev-perception",
+    "perception-tasks",
+    "edge-ai",
+    "genai",
+    "generative-vision"
+   ]
+  },
+  {
+   "id": "driving",
+   "title": "Automated driving",
+   "intro": "What happens after perception: knowing where the car is, predicting the others, planning a manoeuvre and a trajectory, and controlling steering and speed safely.",
+   "chapters": [
+    "planning-control",
+    "truck-perception",
+    "simulation-validation"
+   ]
+  },
+  {
+   "id": "graphics",
+   "title": "Graphics, rendering and display",
+   "intro": "How a GPU turns camera frames into a picture on a car display, and how rendering and simulation make images from scratch.",
+   "chapters": [
+    "camera-gpu-display",
+    "gles-surround-view",
+    "rasterization-vs-path-tracing",
+    "game-engines"
+   ]
+  },
+  {
+   "id": "finance",
+   "title": "Quantitative finance and trading",
+   "intro": "How electronic markets work, how trading ideas are tested honestly, and how low-latency trading systems are built.",
+   "chapters": [
+    "financial-ml"
+   ]
+  },
+  {
+   "id": "platforms",
+   "title": "Embedded platforms and the camera ECU",
+   "intro": "The chips, operating systems and automotive software stacks a camera function runs on.",
+   "chapters": [
+    "embedded-compute",
+    "mcu-firmware",
+    "automotive-networks",
+    "camera-ecu",
+    "autosar",
+    "production-integration",
+    "software-architecture",
+    "software-quality"
+   ]
+  },
+  {
+   "id": "safety-process",
+   "title": "Safety, standards and process",
+   "intro": "The rules a camera function must satisfy, the processes that prove it, and the business path from RFI to series production.",
+   "chapters": [
+    "standards-regulations",
+    "functional-safety",
+    "aspice",
+    "project-management",
+    "rfi-to-sop"
+   ]
+  },
+  {
+   "id": "career",
+   "title": "Leadership and career",
+   "intro": "What changes as an engineer grows into senior, staff, architect or manager roles: influence, decisions, people and organisations.",
+   "chapters": [
+    "senior-engineering",
+    "engineering-management"
+   ]
+  },
+  {
+   "id": "papers",
+   "title": "Landmark papers",
+   "intro": "The papers behind the ideas in the rest of the book, summarised one by one and connected on a timeline.",
+   "chapters": [
+    "landmark-papers"
+   ]
+  }
+ ],
+ "chapters": {
+  "mathematics": {
+   "title": "Mathematics for camera systems",
+   "subtitle": "Linear algebra, geometry, rotations, calculus, probability, optimization, signals and numerics; distributions, information theory, validation statistics, Lie groups, automatic differentiation and solvers in practice",
+   "sources": [
+    "Mathematics_for_Automotive_Camera_Systems.pdf"
+   ],
+   "topics": [
+    1
+   ],
+   "has_interview": true
+  },
+  "cpp": {
+   "title": "C and modern C++ from the inside",
+   "subtitle": "Objects, lifetime, memory, templates, polymorphism, the C++11–26 evolution, performance and embedded rules",
+   "sources": [
+    "Modern_CPP_Language_Internals_Guide.pdf"
+   ],
+   "has_interview": true,
+   "topics": [
+    2
+   ]
+  },
+  "optics": {
+   "title": "Light, lenses and the sensor plane",
+   "subtitle": "Field of view, focus, depth of field, aberrations, distortion, resolution and lens selection",
+   "sources": [
+    "Chapter_1_Light_Lenses_and_the_Sensor_Plane.pdf",
+    "camera_optics_book_chapter.pdf"
+   ],
+   "topics": [
+    8
+   ],
+   "has_interview": true
+  },
+  "camera-pipeline": {
+   "title": "From photon to perception: the camera pipeline",
+   "subtitle": "Sensor, low-light SNR, CFA and colour science, HDR and flicker, CCI, CSI-2, SerDes, DMA, ISP and 3A, image-quality measurement, memory budgets, platforms and end-of-line calibration",
+   "sources": [
+    "Automotive_Camera_Pipeline_Guide.pdf"
+   ],
+   "topics": [
+    8
+   ]
+  },
+  "camera-geometry": {
+   "title": "Camera geometry for surround vision",
+   "subtitle": "Projective geometry, fisheye models, calibration lifecycle, top and bowl views",
+   "sources": [
+    "Camera_Geometry_Automotive_Guide.pdf"
+   ],
+   "topics": [
+    9
+   ]
+  },
+  "classic-cv": {
+   "title": "Classic computer vision",
+   "subtitle": "Calibration, features, two-view geometry, RANSAC, PnP, flow, VO/SLAM, stereo and tracking",
+   "sources": [
+    "Classic_CV_Automotive_Handbook.pdf"
+   ],
+   "topics": [
+    9
+   ],
+   "has_interview": true
+  },
+  "deep-learning-vision": {
+   "title": "Deep learning and vision architectures",
+   "subtitle": "From a single neuron to production perception: CNNs, transformers, detectors, segmentation, depth, tracking, BEV",
+   "sources": [
+    "Deep_Learning_Vision_Architectures_Guide.pdf"
+   ],
+   "topics": [
+    10
+   ]
+  },
+  "genai": {
+   "title": "Generative AI, LLMs and agents",
+   "subtitle": "Tokens, one request end to end, training, prompting, RAG, tools, agents, evals, serving, security",
+   "sources": [
+    "GenAI_LLMs_and_Agents_Guide.pdf"
+   ],
+   "has_interview": true,
+   "topics": [
+    14
+   ]
+  },
+  "camera-gpu-display": {
+   "title": "Camera, ISP, GPU and display",
+   "subtitle": "How a camera frame travels through an automotive SoC: capture, DMA, ISP, GPU rendering with OpenGL ES and EGL, display controllers, Wayland and NullWS, asynchronous pipelines and debugging.",
+   "sources": [
+    "Camera_GPU_Display_Field_Guide.pdf"
+   ],
+   "topics": [
+    18,
+    3,
+    5,
+    8
+   ],
+   "has_interview": true
+  },
+  "gles-surround-view": {
+   "title": "GPU programming for automotive surround view",
+   "subtitle": "OpenGL ES, EGL, Linux DMA-BUF, camera ingestion, remap and stitching, PBR, display, performance, debugging and platform integration.",
+   "sources": [
+    "Automotive_GPU_GLES_Surround_View_Guide.pdf"
+   ],
+   "topics": [
+    18,
+    25
+   ],
+   "has_interview": true
+  },
+  "rasterization-vs-path-tracing": {
+   "title": "Rasterization versus path tracing",
+   "subtitle": "How images, shadows and fisheye lenses are produced in Unreal Engine / CARLA and Blender Cycles.",
+   "sources": [
+    "Rasterization_vs_PathTracing_Automotive.pdf"
+   ],
+   "topics": [
+    18,
+    19,
+    29
+   ],
+   "has_interview": true
+  },
+  "embedded-compute": {
+   "title": "Embedded compute for automotive vision",
+   "subtitle": "Operating systems, CPU, GPU, memory, Arm vs x86, NEON and intrinsics, TI C7x, ISP, safety and real-time.",
+   "sources": [
+    "Embedded_Compute_for_Automotive_Vision.pdf"
+   ],
+   "topics": [
+    20,
+    13,
+    5,
+    3
+   ],
+   "has_interview": true
+  },
+  "camera-ecu": {
+   "title": "Inside the camera ECU",
+   "subtitle": "AUTOSAR Classic & Adaptive, services, customer Conan deliveries, Qualcomm + QNX, early boot, calibration files, UDS diagnostics and CANoe, explained for the people who build, integrate and sell automotive computer-vision software.",
+   "sources": [
+    "Camera_ECU_Field_Guide.pdf"
+   ],
+   "topics": [
+    21,
+    22,
+    16,
+    20,
+    6
+   ],
+   "has_interview": false
+  },
+  "standards-regulations": {
+   "title": "Standards and regulations for automotive computer vision",
+   "subtitle": "What each standard is for, what \"compliant\" really means, which tests are run, and how to explain it all clearly to customers and auditors.",
+   "sources": [
+    "Automotive_CV_Standards_Guide.pdf"
+   ],
+   "topics": [
+    23,
+    19,
+    26
+   ],
+   "has_interview": true
+  },
+  "aspice": {
+   "title": "Automotive SPICE: SWE.1 to SWE.6",
+   "subtitle": "What each software process is for, what \"compliant\" really looks like, and how to explain your work to an assessor, illustrated on a front camera for driver assistance.",
+   "sources": [
+    "ASPICE_SWE_Level2_Study_Guide.pdf"
+   ],
+   "topics": [
+    26,
+    27
+   ],
+   "has_interview": true
+  },
+  "rfi-to-sop": {
+   "title": "From RFI to SOP: how automotive customers buy",
+   "subtitle": "RFI, RFQ, proposals, nominations, purchase orders, contracts and change requests, explained for engineers and managers.",
+   "sources": [
+    "From_RFI_to_SOP_Automotive_Sourcing_Guide.pdf"
+   ],
+   "topics": [
+    26,
+    22
+   ],
+   "has_interview": true
+  },
+  "concurrency": {
+   "title": "Concurrency, parallelism and async",
+   "subtitle": "Threads and processes, memory ordering and the C++ memory model, locks and lock-free queues, pools, event loops, real-time threads, pipelines with backpressure, CPU/GPU/NPU scheduling",
+   "sources": [],
+   "topics": [
+    3
+   ],
+   "has_interview": true
+  },
+  "build-containers": {
+   "title": "Build systems, toolchains and containers",
+   "subtitle": "Compiling, linking, ELF and the dynamic loader, CMake and its neighbours, packages and reproducible builds, cross toolchains and sysroots, LTO, PGO and sanitizers, container internals, GPUs in containers, CI from commit to signed artifact",
+   "sources": [],
+   "topics": [
+    6
+   ],
+   "has_interview": true
+  },
+  "linux": {
+   "title": "Linux and operating system fundamentals",
+   "subtitle": "Kernel and user space, system calls, tasks and the scheduler, virtual memory and DMA, files, permissions and IPC, interrupts, drivers and V4L2, the network stack, boot, device tree and Yocto, PREEMPT_RT, and the debugging and tracing tools",
+   "sources": [],
+   "topics": [
+    5
+   ],
+   "has_interview": true
+  },
+  "edge-ai": {
+   "title": "Edge AI: inference engines and performance optimisation",
+   "subtitle": "Inference graphs and model formats, TensorRT, TIDL and QNN, quantization in practice, fusion and graph optimisation, zero-copy preprocessing, latency, jitter, memory, thermal and power, accuracy-parity validation on automotive SoCs, and C++ integration into a real-time GPU pipeline",
+   "sources": [],
+   "topics": [
+    13
+   ],
+   "has_interview": true
+  },
+  "calibration-fusion": {
+   "title": "Multi-sensor calibration, synchronisation and fusion",
+   "subtitle": "Frames and cross-sensor extrinsics, timestamps and gPTP, out-of-order data and latency compensation, fusion levels, EKF, UKF and particle filters, data association, uncertainty and conflicts, and degraded sensors, following one pedestrian from camera and radar to one fused track",
+   "sources": [],
+   "topics": [
+    16
+   ],
+   "has_interview": true
+  },
+  "functional-safety": {
+   "title": "Functional safety, SOTIF and cybersecurity in practice",
+   "subtitle": "One camera-radar emergency-braking function taken through HARA, safety goals and FTTI, safety concepts and ASIL decomposition, safety architectures, FMEA, FTA, FMEDA, DFA and fault injection, freedom from interference, safety-related software, SOTIF triggering conditions and validation, TARA, and the safety case",
+   "sources": [],
+   "topics": [
+    23
+   ],
+   "has_interview": true
+  },
+  "nn-training": {
+   "title": "Training, evaluating and debugging neural networks",
+   "subtitle": "Datasets and labels, losses, optimizers and learning rates, regularisation, augmentation and fine-tuning, reading training curves, detection metrics and calibration, leakage, domain shift and OOD, error analysis, reproducibility, mixed-precision and distributed training, PyTorch internals and production ML",
+   "sources": [],
+   "topics": [
+    11
+   ],
+   "has_interview": true
+  },
+  "bev-perception": {
+   "title": "Bird's-eye view and 3D perception",
+   "subtitle": "BEV coordinates and representations, inverse perspective mapping, Lift-Splat, BEVFormer and sparse queries, temporal fusion and depth, point-cloud networks and camera-lidar fusion, 3D boxes, occupancy and vector maps, tracking and free space, fisheye cameras on an automotive SoC, failure modes",
+   "sources": [],
+   "topics": [
+    12
+   ],
+   "has_interview": true
+  },
+  "gpu-cuda": {
+   "title": "GPU computing and CUDA programming",
+   "subtitle": "The SIMT model and warps, memory hierarchy, coalescing and bank conflicts, occupancy and latency hiding, streams and memory types, a camera preprocessing kernel improved step by step, reductions and tiled matrix multiply with tensor cores, libraries, TensorRT plugins and Triton, Nsight profiling, and CUDA on Orin with OpenCL and Vulkan compared",
+   "sources": [],
+   "topics": [
+    31
+   ],
+   "has_interview": true
+  },
+  "automotive-sensors": {
+   "title": "Automotive sensor technologies",
+   "subtitle": "Cameras in brief, FMCW and 4D imaging radar, lidar from time of flight to FMCW, ultrasonic sensors, GNSS, IMU and wheel odometry; datasheet numbers, weather and environment, a comparison, and how an L2+ sensor set is chosen, placed, made redundant and paid for",
+   "sources": [],
+   "topics": [
+    15
+   ],
+   "has_interview": true
+  },
+  "automotive-networks": {
+   "title": "Automotive hardware, interfaces and communication",
+   "subtitle": "E/E architectures from distributed to zonal, how bits travel on a wire, CAN with arbitration, timing and fault confinement, CAN FD and CAN XL, LIN and FlexRay, automotive Ethernet and TSN, signals, services and DDS, cables and connectors, signal integrity, EMC and grounding, power, transients and thermal design, and a worked bandwidth and latency budget for a zonal car",
+   "sources": [],
+   "topics": [
+    20
+   ],
+   "has_interview": true
+  },
+  "autosar": {
+   "title": "AUTOSAR Classic and Adaptive",
+   "subtitle": "What AUTOSAR standardises; Classic software components, ports and runnables, the generated RTE with explicit and implicit communication, the OSEK-based OS, BSW, MCAL and complex drivers, one signal from the CAN controller to a runnable; ARXML methodology, configuration classes and tools; Adaptive execution and state management, ara::com with service discovery timing, platform services, manifests; interoperability and high-performance computer architectures",
+   "sources": [],
+   "topics": [
+    21
+   ],
+   "has_interview": true
+  },
+  "production-integration": {
+   "title": "Production integration, diagnostics and the ECU lifecycle",
+   "subtitle": "The life of one release from the integration lab to a workshop years later: the integrated stack and its contracts, start-up dependencies, release content and identification, UDS flashing, secure boot, OTA updates with A/B rollback, DoIP, Dcm and Dem, DLT logging and health supervision, benches and HIL, hardware debugging, endurance testing, release gates, end of line and after-sales",
+   "sources": [],
+   "topics": [
+    22
+   ],
+   "has_interview": true
+  },
+  "software-architecture": {
+   "title": "Software architecture and system design",
+   "subtitle": "Designing a multi-camera perception and visualisation ECU step by step: quality attributes and drivers, views, architecture styles, contracts and versioning, SOLID and dependency management, design patterns in modern C++, events and pub/sub, distributed-systems failures and retries, scheduling, memory and bandwidth budgets, latency allocation, fault tolerance and degradation, observability, trade-offs, technical debt and evolution, with a cloud backend as contrast",
+   "sources": [],
+   "topics": [
+    25
+   ],
+   "has_interview": true
+  },
+  "project-management": {
+   "title": "Automotive project management and ASPICE",
+   "subtitle": "Running a Tier 1 camera ECU programme from nomination to SOP: lifecycle and responsibilities, systems engineering and the V-model, requirements and traceability, Automotive SPICE 4.1 and the VDA guidance, test strategy, agile in an ASPICE world, estimation, risk and change, release and configuration management, reporting, suppliers and escalation",
+   "sources": [],
+   "topics": [
+    26
+   ],
+   "has_interview": true
+  },
+  "software-quality": {
+   "title": "Software quality, engineering workflow and technical documentation",
+   "subtitle": "How software teams change systems quickly without breaking them: git and releases, code review, testing from unit tests to fuzzing, coverage and mutation testing, refactoring, design docs, diagrams and ADRs, continuous delivery with feature flags, SRE practice, postmortems and CI quality gates",
+   "sources": [],
+   "topics": [
+    27
+   ],
+   "has_interview": true
+  },
+  "algorithms": {
+   "title": "Data structures, algorithms and complexity",
+   "subtitle": "How the classic structures lie in memory and why each exists: complexity and cache effects, arrays, lists and ring buffers, hash tables, heaps, trees, tries, union-find, graph search, sorting, the common algorithm patterns, bit manipulation and a method for unfamiliar problems",
+   "sources": [],
+   "topics": [
+    33
+   ],
+   "has_interview": true
+  },
+  "classical-ml": {
+   "title": "Classical machine learning and ML fundamentals",
+   "subtitle": "How models learn from examples and why they fail on new data: bias and variance, linear and logistic regression, trees, random forests and gradient boosting, SVMs, k-NN, naive Bayes, clustering and PCA, cross-validation, metrics and thresholds, imbalance, leakage and SHAP",
+   "sources": [],
+   "topics": [
+    32
+   ],
+   "has_interview": true
+  },
+  "python": {
+   "title": "Python internals and engineering practice",
+   "subtitle": "What CPython does underneath (objects, reference counts, bytecode, the GIL and free-threading), the machinery frameworks are built from, asyncio, NumPy memory layout, C++ bindings, packaging with uv, backend services with FastAPI and Django, profiling and pytest",
+   "sources": [],
+   "topics": [
+    4
+   ],
+   "has_interview": true
+  },
+  "programming-languages": {
+   "title": "Programming languages and paradigms",
+   "subtitle": "Languages as trade-offs: execution models, memory management, type systems, Rust's ownership, concurrency models, the mainstream languages and why companies choose them, functional, declarative, reactive and data-oriented programming, with one task measured in eight languages",
+   "sources": [],
+   "topics": [
+    7
+   ],
+   "has_interview": true
+  },
+  "planning-control": {
+   "title": "Localization, planning and vehicle control",
+   "subtitle": "From where am I to turn the wheel by 3 degrees: localization and maps, world model and prediction, route, behaviour and motion planning, A*, RRT and MPC, the bicycle model, lateral and longitudinal control, RSS and fallback, end-to-end planners and augmented navigation",
+   "sources": [],
+   "topics": [
+    17
+   ],
+   "has_interview": true
+  },
+  "truck-perception": {
+   "title": "Truck and commercial-vehicle perception",
+   "subtitle": "What changes on a heavy truck: blind zones and direct vision, sensor suites on a moving cab, camera monitor systems, blind-spot, moving-off and reversing detection, articulation angle and swept path, surround view across the coupling, heavy-vehicle AEBS, and the regulations and ratings behind them",
+   "sources": [],
+   "topics": [
+    24
+   ],
+   "has_interview": true
+  },
+  "backend-system-design": {
+   "title": "Backend and distributed system design",
+   "subtitle": "How large backends are built and operated: capacity estimates, load balancers and CDNs, caching, databases, indexes and isolation, replication, sharding and consistent hashing, CAP, quorums and Raft, Kafka and the outbox, rate limiting and backpressure, microservices on Kubernetes, observability, and the classic design exercises",
+   "sources": [],
+   "topics": [
+    36
+   ],
+   "has_interview": true
+  },
+  "simulation-validation": {
+   "title": "Simulation, ROS and virtual validation",
+   "subtitle": "How driving software is tested in simulation: ROS 2 and DDS, simulators, ASAM scenario formats, sensor, vehicle and traffic models, synthetic data and the sim-to-real gap, SIL/HIL/VIL, replay, determinism and CI, following one child-behind-a-parked-van AEB scenario to a verdict",
+   "sources": [],
+   "topics": [
+    19
+   ],
+   "has_interview": true
+  },
+  "generative-vision": {
+   "title": "Generative and vision-language models",
+   "subtitle": "VAEs, GANs, diffusion and flow matching, image editing and LoRA, CLIP, vision-language models, open-vocabulary detection and SAM, auto-labelling and synthetic data, VLA and world models, and how to evaluate them, through a text-to-image product, a document VLM and a perception team",
+   "sources": [],
+   "topics": [
+    34
+   ],
+   "has_interview": true
+  },
+  "isp-engineering": {
+   "title": "ISP engineering: algorithms, tuning, lab and testing",
+   "subtitle": "A tutorial for a new ISP engineer: sensor characterisation, every ISP block in tuning depth, AWB and colour matrices, noise and sharpness, tone mapping, 3A loops, the tuning workflow, Qualcomm and TI tuning flows, the IQ lab, charts and test procedures",
+   "sources": [],
+   "topics": [
+    37,
+    8
+   ],
+   "has_interview": true
+  },
+  "networking-security": {
+   "title": "Computer networking and applied security",
+   "subtitle": "One API call from phone to server: addressing and names, TCP and congestion control, UDP and QUIC, sockets, HTTP/2, HTTP/3 and gRPC on the wire, debugging, cryptography, TLS 1.3 and PKI, attacks and security engineering",
+   "sources": [],
+   "topics": [
+    39
+   ],
+   "has_interview": true
+  },
+  "video-streaming": {
+   "title": "Video compression and streaming for camera systems",
+   "subtitle": "Why video must shrink a hundredfold, how JPEG, H.264, H.265, AV1 and VVC do it, rate control and latency, hardware encoders with V4L2, GStreamer and FFmpeg, RTP, WebRTC and SRT, quality metrics, compression versus perception, and where video leaves a vehicle",
+   "sources": [],
+   "topics": [
+    38,
+    8
+   ],
+   "has_interview": true
+  },
+  "perception-tasks": {
+   "title": "Perception tasks and the research frontier",
+   "subtitle": "Detection, tracking, segmentation, lanes and topology, traffic lights, depth, flow, occupancy, open vocabulary, neural reconstruction and robustness: how each task works and what 2023-2026 research changed",
+   "sources": [],
+   "topics": [
+    40
+   ],
+   "has_interview": true
+  },
+  "senior-engineering": {
+   "title": "Senior engineering, technical leadership and career",
+   "subtitle": "Levels and promotion, influence, trade-offs, decisions under uncertainty, proposals and design reviews, mentoring and feedback, metrics, incidents, dependencies, build versus buy, strategy and behavioural interviews",
+   "sources": [],
+   "topics": [
+    28
+   ],
+   "has_interview": true
+  },
+  "in-cabin-sensing": {
+   "title": "In-cabin sensing: driver and occupant monitoring",
+   "subtitle": "NIR cameras and illumination, face, eye and gaze pipeline, distraction and drowsiness, occupant and child-presence sensing, EU, UN and Euro NCAP rules, data, privacy and warning design",
+   "sources": [],
+   "topics": [
+    41
+   ],
+   "has_interview": true
+  },
+  "landmark-papers": {
+   "title": "Landmark papers every engineer should know",
+   "subtitle": "About seventy papers from Shannon and Lamport to Transformers, diffusion and Gaussian splatting: the problem, the key idea, why it mattered, what replaced it, and how they build on each other",
+   "sources": [],
+   "topics": [
+    42
+   ],
+   "has_interview": true
+  },
+  "game-engines": {
+   "title": "Game engines and real-time game programming",
+   "subtitle": "Game loops and fixed timesteps, ECS and data-oriented design, physics and collision, animation, the engine render pipeline, assets and jobs, determinism and multiplayer netcode",
+   "sources": [],
+   "topics": [
+    29
+   ],
+   "has_interview": true
+  },
+  "mcu-firmware": {
+   "title": "Bare-metal microcontroller firmware",
+   "subtitle": "Reset, startup code and linker scripts, registers and volatile, interrupts and the NVIC, peripheral drivers, DMA, caches and the MPU, HardFaults and stack depth, watchdogs, power and bootloaders, wire formats and debugging on a Cortex-M",
+   "sources": [],
+   "topics": [
+    35
+   ],
+   "has_interview": true
+  },
+  "financial-ml": {
+   "title": "Financial machine learning and high-frequency trading",
+   "subtitle": "Order books and matching, microstructure and costs, return statistics and features, strategies, honest backtesting, low-latency trading systems, execution and risk",
+   "sources": [],
+   "topics": [
+    30
+   ],
+   "has_interview": true
+  },
+  "packaging-release": {
+   "title": "Packaging, CI/CD and release engineering",
+   "subtitle": "From a commit to software running elsewhere: deb, rpm, AppImage, Flatpak and Snap, linking for distribution, CI pipelines, caches, versions, signing, deployments and over-the-air updates",
+   "sources": [],
+   "topics": [
+    43
+   ],
+   "has_interview": true
+  },
+  "engineering-management": {
+   "title": "Engineering management: hiring, teams and performance",
+   "subtitle": "The manager's job and first 90 days, hiring loops, building and splitting teams, one-to-ones, performance management, managing managers and headcount, delivery across teams, shipping ML, customers, team health and reorganisations",
+   "sources": [],
+   "topics": [
+    44
+   ],
+   "has_interview": true
+  }
+ }
+}

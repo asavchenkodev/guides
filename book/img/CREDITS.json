@@ -1,0 +1,1188 @@
+{
+ "about": "Credits and licences for every image in book/img/ that is not generated for this book. Read by book/tools/images/credits.py (build_book.py renders credits.html from it; publish.py gates on it and writes THIRD_PARTY_NOTICES.txt and licenses/). How-to: book/tools/images/README.md.",
+ "allowed_licenses": {
+  "CC0-1.0": {
+   "name": "CC0 1.0 (public domain dedication)",
+   "url": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "PDM-1.0": {
+   "name": "Public Domain Mark 1.0",
+   "url": "https://creativecommons.org/publicdomain/mark/1.0/"
+  },
+  "LicenseRef-PD-USGov": {
+   "name": "Public domain (work of the US federal government, 17 U.S.C. 105)",
+   "url": "https://www.usa.gov/government-copyright"
+  },
+  "LicenseRef-PD-DE-Amtlich": {
+   "name": "Public domain (German official work, §5 UrhG)",
+   "url": "https://www.gesetze-im-internet.de/urhg/__5.html"
+  },
+  "LicenseRef-EU-Reuse": {
+   "name": "EU reuse policy (Commission Decision 2011/833/EU), acknowledgement required",
+   "url": "https://eur-lex.europa.eu/eli/dec/2011/833/oj"
+  },
+  "CC-BY-2.0": {
+   "name": "CC BY 2.0",
+   "url": "https://creativecommons.org/licenses/by/2.0/"
+  },
+  "CC-BY-3.0": {
+   "name": "CC BY 3.0",
+   "url": "https://creativecommons.org/licenses/by/3.0/"
+  },
+  "CC-BY-4.0": {
+   "name": "CC BY 4.0",
+   "url": "https://creativecommons.org/licenses/by/4.0/"
+  },
+  "CC-BY-SA-2.0": {
+   "name": "CC BY-SA 2.0",
+   "url": "https://creativecommons.org/licenses/by-sa/2.0/"
+  },
+  "CC-BY-SA-3.0": {
+   "name": "CC BY-SA 3.0",
+   "url": "https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  "CC-BY-SA-4.0": {
+   "name": "CC BY-SA 4.0",
+   "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  "ODbL-1.0": {
+   "name": "Open Database License 1.0 (© OpenStreetMap contributors)",
+   "url": "https://opendatacommons.org/licenses/odbl/1-0/"
+  },
+  "MIT": {
+   "name": "MIT License",
+   "url": "https://opensource.org/license/mit",
+   "needs_text": true
+  },
+  "BSD-2-Clause": {
+   "name": "BSD 2-Clause License",
+   "url": "https://opensource.org/license/bsd-2-clause",
+   "needs_text": true
+  },
+  "BSD-3-Clause": {
+   "name": "BSD 3-Clause License",
+   "url": "https://opensource.org/license/bsd-3-clause",
+   "needs_text": true
+  },
+  "Apache-2.0": {
+   "name": "Apache License 2.0",
+   "url": "https://www.apache.org/licenses/LICENSE-2.0",
+   "needs_text": true
+  }
+ },
+ "generated": [
+  "*/f-[0-9]*.png",
+  "*/f-[0-9]*.jpg",
+  "optics-b/f-*.png",
+  "camera-gpu-display/atlas-*.jpg",
+  "genai/compound.png",
+  "genai/costchart.png",
+  "genai/embed_space.png",
+  "genai/kvcache.png",
+  "genai/longctx.png",
+  "genai/sawtooth.png",
+  "genai/temperature.png"
+ ],
+ "images": [
+  {
+   "id": "comma2k19-street",
+   "files": [
+    "perception-tasks/street.jpg"
+   ],
+   "route": "as-is",
+   "title": "Foggy intersection, frame 113 of the comma2k19 example segment (Example_1, segment 40)",
+   "author": "comma.ai",
+   "source_name": "comma2k19 dataset",
+   "source_url": "https://github.com/commaai/comma2k19",
+   "license": "MIT",
+   "copyright": "Copyright (c) 2018 comma.ai",
+   "license_files": [
+    "tools/images/sources/perception-tasks/LICENSE-comma2k19.txt"
+   ],
+   "original": "tools/images/sources/perception-tasks/comma2k19-example1-seg40-frame113.png",
+   "original_url": "https://raw.githubusercontent.com/commaai/comma2k19/master/Example_1/b0c9d2329ad1606b%7C2018-08-02--08-34-47/40/video.hevc",
+   "sha256_original": "1551393e01bea2dc149d7f01dcbea6e7909f1436b0ddcacf8a3bc5654335cb87",
+   "modifications": "Frame 113 (t = 5.65 s) decoded from video.hevc, cropped to rows 110-560 (bonnet and dashboard removed), JPEG.",
+   "retrieved": "2026-11-14",
+   "used_in": [
+    {
+     "chapter": "perception-tasks",
+     "figures": [
+      "f-2-2",
+      "f-7-2",
+      "f-10-1"
+     ]
+    }
+   ],
+   "credit_mark": "comma2k19"
+  },
+  {
+   "id": "comma2k19-street-depth",
+   "files": [
+    "perception-tasks/depth-midas.jpg",
+    "perception-tasks/depth-dav2.jpg"
+   ],
+   "route": "reproduce",
+   "derived_from": "comma2k19-street",
+   "title": "Relative depth of the comma2k19 street frame: our runs of MiDaS v2.1 small (MIT) and Depth Anything V2 Small (Apache-2.0)",
+   "author": "comma.ai (input frame); depth maps computed for this book",
+   "source_name": "comma2k19 dataset",
+   "source_url": "https://github.com/commaai/comma2k19",
+   "license": "MIT",
+   "copyright": "Copyright (c) 2018 comma.ai",
+   "license_files": [
+    "tools/images/sources/perception-tasks/LICENSE-comma2k19.txt"
+   ],
+   "modifications": "Model output on the cropped frame, coloured with a magma-like ramp (tools/write/perception-tasks/experiments/depth_onnx.py).",
+   "retrieved": "2026-11-14",
+   "used_in": [
+    {
+     "chapter": "perception-tasks",
+     "figures": [
+      "f-7-2"
+     ]
+    }
+   ],
+   "credit_mark": "comma2k19"
+  },
+  {
+   "id": "udacity-lane-lines",
+   "files": [
+    "classic-cv/f-18-bv-bw.png",
+    "classic-cv/f-18-bv-cc.png",
+    "classic-cv/f-18-bv-in.jpg",
+    "classic-cv/f-18-bv-open.jpg",
+    "classic-cv/f-18-bv-th.jpg",
+    "classic-cv/f-18-cn-dt.png",
+    "classic-cv/f-18-cn-in.jpg",
+    "classic-cv/f-18-cn-mag.jpg",
+    "classic-cv/f-18-cn-nms.png",
+    "classic-cv/f-18-cn-out.png",
+    "classic-cv/f-18-nf-bil.png",
+    "classic-cv/f-18-nf-clean.png",
+    "classic-cv/f-18-nf-gau.png",
+    "classic-cv/f-18-nf-med.png",
+    "classic-cv/f-18-nf-noisy.png",
+    "classic-cv/f-18-nt-cl.jpg",
+    "classic-cv/f-18-nt-dark.jpg",
+    "classic-cv/f-18-nt-gam.jpg",
+    "classic-cv/f-18-nt-he.jpg",
+    "classic-cv/f-18-py-dec.png",
+    "classic-cv/f-18-py-lap.jpg",
+    "classic-cv/f-18-py-pyr.png",
+    "classic-cv/f-18-py-zp.png",
+    "classic-cv/f-18-th-ada.png",
+    "classic-cv/f-18-th-in.jpg",
+    "classic-cv/f-18-th-otsu.png"
+   ],
+   "route": "reproduce",
+   "title": "Highway lane-finding test images (solidWhiteCurve, test5, straight_lines1), processed with classic operators",
+   "author": "Udacity",
+   "source_name": "Udacity CarND-LaneLines-P1 and CarND-Advanced-Lane-Lines test_images",
+   "source_url": "https://github.com/udacity/CarND-Advanced-Lane-Lines",
+   "license": "MIT",
+   "copyright": "Copyright (c) 2016-2018 Udacity, Inc.",
+   "license_files": [
+    "tools/restructure/classic-cv/ext/sources/LICENSE-udacity-CarND-LaneLines-P1.txt",
+    "tools/restructure/classic-cv/ext/sources/LICENSE-udacity-CarND-Advanced-Lane-Lines.txt"
+   ],
+   "original": "tools/restructure/classic-cv/ext/sources/",
+   "modifications": "Cropped, converted to grey, filtered, thresholded, warped to a bird's-eye view (tools/restructure/classic-cv/ext/experiments/ops.py).",
+   "retrieved": "2026-11-13",
+   "used_in": [
+    {
+     "chapter": "classic-cv",
+     "figures": [
+      "ch-18"
+     ]
+    }
+   ],
+   "credit_mark": "Udacity"
+  },
+  {
+   "id": "skimage-astronaut",
+   "files": [
+    "in-cabin-sensing/face-mesh.jpg"
+   ],
+   "route": "reproduce",
+   "title": "Astronaut Eileen Collins (skimage.data.astronaut) with our MediaPipe Face Landmarker output",
+   "author": "NASA",
+   "source_name": "scikit-image sample data (skimage.data.astronaut)",
+   "source_url": "https://scikit-image.org/docs/stable/api/skimage.data.html#skimage.data.astronaut",
+   "license": "LicenseRef-PD-USGov",
+   "modifications": "Face mesh, eye and iris landmarks drawn on the image (tools/write/in-cabin-sensing/experiments/landmarks.py).",
+   "retrieved": "2026-11-12",
+   "used_in": [
+    {
+     "chapter": "in-cabin-sensing",
+     "figures": []
+    }
+   ],
+   "credit_mark": "astronaut"
+  },
+  {
+   "id": "fritzchens-gp102",
+   "files": [
+    "gpu-cuda/gp102-die.jpg",
+    "gpu-cuda/gp102-gpc.jpg"
+   ],
+   "route": "as-is",
+   "title": "Nvidia@16nm@Pascal@GP102@GeForce_GTX_1080_Ti@A_TAIWAN_1653A1_PBFV81.C00_GP102-350-K1-A1___DSCx4_polysilicon@5x",
+   "author": "Fritzchens Fritz",
+   "source_name": "Flickr (CC0); tiles fetched from the misdake/ChipAnnotationData GitHub mirror",
+   "source_url": "https://www.flickr.com/photos/130561288@N04/46079430302/",
+   "license": "CC0-1.0",
+   "original": "tools/images/sources/gpu-cuda/gp102-tiles-level1/",
+   "original_url": "https://raw.githubusercontent.com/misdake/ChipAnnotationData/master/GP102/1/",
+   "sha256_original": "7961832cd9bf3a8f7c0d232d40fa05c9d6715e93b62dfcc16d53a4659e1ce628",
+   "sha256_note": "SHA-256 of the stitched level-1 image (5497 x 4418 PNG, tools/images/sources/gpu-cuda/stitch_chipannotation_tiles.py); the 99 tiles as downloaded are kept next to it",
+   "modifications": "Level-1 tiles (half resolution of the Flickr original) stitched; whole die downscaled to 1400 px; GPC inset cropped from level-1 pixels 340,300-1760,1832 and downscaled to 900 px; JPEG q82. Labels are SVG overlays in the figure, not in the pixels.",
+   "licence_check": "CC0 1.0 shown on the Flickr photo page (read 2026-11-14); mirror's content.json names Fritzchens Fritz and this Flickr URL as source",
+   "retrieved": "2026-11-14",
+   "used_in": [
+    {
+     "chapter": "gpu-cuda",
+     "figures": [
+      "f-2-2b"
+     ]
+    }
+   ],
+   "credit_mark": "Fritzchens Fritz"
+  },
+  {
+   "route": "as-is",
+   "author": "BeagleBoard.org Foundation",
+   "source_name": "BeagleBone AI-64 documentation (docs.beagleboard.io)",
+   "license": "CC-BY-SA-4.0",
+   "copyright": "Copyright 2024 BeagleBoard.org Foundation",
+   "license_files": [
+    "tools/images/sources/embedded-compute/LICENSE-beagleboard-docs-CC-BY-SA-4.0.txt"
+   ],
+   "retrieved": "2026-11-14",
+   "credit_mark": "BeagleBoard",
+   "id": "bbai64-board-back",
+   "files": [
+    "embedded-compute/bbai64-board-back.jpg"
+   ],
+   "title": "BeagleBone AI-64, back of the board (TDA4VM SoC, LPDDR4, eMMC, PMICs, camera and display connectors)",
+   "source_url": "https://github.com/beagleboard/docs.beagleboard.io/blob/main/boards/beaglebone/ai-64/images/back.png",
+   "original": "tools/images/sources/embedded-compute/bbai64-back.png",
+   "original_url": "https://raw.githubusercontent.com/beagleboard/docs.beagleboard.io/main/boards/beaglebone/ai-64/images/back.png",
+   "sha256_original": "5942b0ba4a913a4bd17f9b3d35905733bd2f73d003ee84067cba9e42d5fbbbf3",
+   "modifications": "Transparent background flattened to white, resized to 1400 px, JPEG; numbered markers drawn as SVG on top in the book (tools/images/sources/embedded-compute/make_board_svg.py).",
+   "used_in": [
+    {
+     "chapter": "embedded-compute",
+     "figures": [
+      "f-2-1b"
+     ]
+    }
+   ]
+  },
+  {
+   "route": "as-is",
+   "author": "BeagleBoard.org Foundation",
+   "source_name": "BeagleBone AI-64 documentation (docs.beagleboard.io)",
+   "license": "CC-BY-SA-4.0",
+   "copyright": "Copyright 2024 BeagleBoard.org Foundation",
+   "license_files": [
+    "tools/images/sources/embedded-compute/LICENSE-beagleboard-docs-CC-BY-SA-4.0.txt"
+   ],
+   "retrieved": "2026-11-14",
+   "credit_mark": "BeagleBoard",
+   "id": "bbai64-heatsink",
+   "files": [
+    "embedded-compute/bbai64-heatsink.jpg"
+   ],
+   "title": "BeagleBone AI-64 with heatsink, 45 degree view",
+   "source_url": "https://github.com/beagleboard/docs.beagleboard.io/blob/main/boards/beaglebone/ai-64/images/45-back-heatsink.png",
+   "original": "tools/images/sources/embedded-compute/bbai64-45-back-heatsink.png",
+   "original_url": "https://raw.githubusercontent.com/beagleboard/docs.beagleboard.io/main/boards/beaglebone/ai-64/images/45-back-heatsink.png",
+   "sha256_original": "12086cbc454b2a07ac39c0ceee06865c038df29dc58ed608a8e1149e21572301",
+   "modifications": "Transparent background flattened to white, cropped to content, resized to 900 px, JPEG.",
+   "used_in": [
+    {
+     "chapter": "embedded-compute",
+     "figures": [
+      "f-2-3"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "comma10k-fisheye-pair",
+   "files": [
+    "camera-geometry/comma-fisheye.jpg",
+    "camera-geometry/comma-narrow.jpg"
+   ],
+   "route": "as-is",
+   "title": "comma10k imgs2 pair 00300: wide fisheye road camera and narrow road camera of a comma three at the same moment",
+   "author": "comma.ai",
+   "source_name": "comma10k dataset (imgs2)",
+   "source_url": "https://github.com/commaai/comma10k",
+   "license": "MIT",
+   "copyright": "Copyright (c) 2020, Comma.ai, Inc.",
+   "license_files": [
+    "tools/images/sources/camera-geometry/LICENSE-comma10k.txt"
+   ],
+   "original": "tools/images/sources/camera-geometry/comma10k-00300_e_c4fef92e38e0241e_2021-09-28--16-07-22_33_402.png",
+   "original_url": "https://raw.githubusercontent.com/commaai/comma10k/master/imgs2/00300_e_c4fef92e38e0241e_2021-09-28--16-07-22_33_402.png",
+   "sha256_original": "f7f2b1e51dc38b71a4089d4a2a4215e47fb7c843cae058cb5e7e1f38eaaba8c1",
+   "sha256_original_narrow": "09151576ed643b60e8a64909cd5015bd0b89cb7c7e846f19728252950c70d89f",
+   "modifications": "Resized (fisheye 1200 px, narrow 800 px wide), JPEG; outline of the narrow field of view and labels drawn in SVG.",
+   "retrieved": "2026-11-14",
+   "used_in": [
+    {
+     "chapter": "camera-geometry",
+     "figures": [
+      "f-10a"
+     ]
+    }
+   ],
+   "credit_mark": "comma10k"
+  },
+  {
+   "id": "comma10k-fisheye-views",
+   "files": [
+    "camera-geometry/comma-rect100.jpg",
+    "camera-geometry/comma-rect140.jpg",
+    "camera-geometry/comma-cyl180.jpg"
+   ],
+   "route": "reproduce",
+   "derived_from": "comma10k-fisheye-pair",
+   "title": "Rectilinear 100/140 degree and cylindrical 180 degree views re-sampled from comma10k fisheye frame 00300",
+   "author": "comma.ai (input frame); views computed for this book",
+   "source_name": "comma10k dataset (imgs2)",
+   "source_url": "https://github.com/commaai/comma10k",
+   "license": "MIT",
+   "copyright": "Copyright (c) 2020, Comma.ai, Inc.",
+   "license_files": [
+    "tools/images/sources/camera-geometry/LICENSE-comma10k.txt"
+   ],
+   "modifications": "Re-sampled with our equidistant fisheye estimate (tools/write/camera-geometry/images/make_real.py), JPEG.",
+   "retrieved": "2026-11-14",
+   "used_in": [
+    {
+     "chapter": "camera-geometry",
+     "figures": [
+      "f-21a"
+     ]
+    }
+   ],
+   "credit_mark": "comma10k"
+  },
+  {
+   "id": "opencv-left01",
+   "files": [
+    "camera-geometry/opencv-chessboard.jpg",
+    "camera-geometry/opencv-chessboard-corner.png"
+   ],
+   "route": "as-is",
+   "title": "OpenCV sample calibration image samples/data/left01.jpg (checkerboard) and a 13 x 13 px crop of it",
+   "author": "OpenCV contributors",
+   "source_name": "OpenCV samples/data",
+   "source_url": "https://github.com/opencv/opencv/tree/4.x/samples/data",
+   "license": "Apache-2.0",
+   "copyright": "Copyright (C) 2000-2022, Intel Corporation; 2015-2023, OpenCV Foundation; and others (see COPYRIGHT)",
+   "license_files": [
+    "tools/images/sources/camera-geometry/LICENSE-opencv.txt",
+    "tools/images/sources/camera-geometry/COPYRIGHT-opencv.txt"
+   ],
+   "original": "tools/images/sources/camera-geometry/opencv-samples-data-left01.jpg",
+   "original_url": "https://raw.githubusercontent.com/opencv/opencv/4.x/samples/data/left01.jpg",
+   "sha256_original": "9621899098adffa1440c8264606bb7be535ccfd9ad126ae8e0bd9b0c5a5b8676",
+   "modifications": "Re-encoded as JPEG; corner crop enlarged x18 (nearest neighbour); detected corners drawn in SVG.",
+   "retrieved": "2026-11-14",
+   "used_in": [
+    {
+     "chapter": "camera-geometry",
+     "figures": [
+      "f-12a"
+     ]
+    }
+   ],
+   "credit_mark": "OpenCV"
+  },
+  {
+   "id": "opencv-contrib-omnidir-sample",
+   "files": [
+    "camera-geometry/opencv-fisheye-chessboard.jpg"
+   ],
+   "route": "as-is",
+   "title": "Input image of the opencv_contrib omnidirectional camera calibration tutorial (fisheye, checkerboard)",
+   "author": "OpenCV contributors",
+   "source_name": "opencv_contrib ccalib tutorial images",
+   "source_url": "https://github.com/opencv/opencv_contrib/tree/4.x/modules/ccalib/tutorials/img",
+   "license": "Apache-2.0",
+   "copyright": "opencv_contrib contributors (Apache License 2.0)",
+   "license_files": [
+    "tools/images/sources/camera-geometry/LICENSE-opencv_contrib.txt"
+   ],
+   "original": "tools/images/sources/camera-geometry/opencv_contrib-ccalib-tutorial-sample.jpg",
+   "original_url": "https://raw.githubusercontent.com/opencv/opencv_contrib/4.x/modules/ccalib/tutorials/img/sample.jpg",
+   "sha256_original": "498f1a5084be9aaa4201c546ad09541e9df4c4856a3752a7ca2f74135cbe9542",
+   "modifications": "Re-encoded as JPEG; detected corners drawn in SVG.",
+   "retrieved": "2026-11-14",
+   "used_in": [
+    {
+     "chapter": "camera-geometry",
+     "figures": [
+      "f-12a"
+     ]
+    }
+   ],
+   "credit_mark": "opencv_contrib"
+  },
+  {
+   "id": "ouster-sdk-os0-frame",
+   "files": [
+    "automotive-sensors/lidar-frame-strips.jpg",
+    "automotive-sensors/lidar-frame-bev.jpg"
+   ],
+   "route": "reproduce",
+   "title": "One frame of an Ouster OS0-128 lidar at a street intersection (SDK test recording OS-0-128-U1_v2.3.0_1024x10)",
+   "author": "Ouster, Inc.",
+   "source_name": "Ouster SDK repository (tests/pcaps)",
+   "source_url": "https://github.com/ouster-lidar/ouster-sdk",
+   "license": "BSD-3-Clause",
+   "copyright": "Copyright (c) 2018-2026, Ouster, Inc.",
+   "license_files": [
+    "tools/images/sources/automotive-sensors/LICENSE-ouster-sdk.txt"
+   ],
+   "original": "tools/images/sources/automotive-sensors/OS-0-128-U1_v2.3.0_1024x10.pcap",
+   "original_url": "https://raw.githubusercontent.com/ouster-lidar/ouster-sdk/master/tests/pcaps/OS-0-128-U1_v2.3.0_1024x10.pcap",
+   "sha256_original": "70b45e50cc07a14cae450538c03e4ff86a7aeed7d2be44e0fc1f5cb44e0c90a1",
+   "modifications": "Raw UDP packets decoded with our numpy code (tools/write/automotive-sensors/experiments/ouster_frame.py, with the sensor metadata OS-0-128-U1_v2.3.0_1024x10.json); range, reflectivity and ambient images of the front half of the sweep, and a bird's-eye rendering of the point cloud.",
+   "retrieved": "2026-11-14",
+   "used_in": [
+    {
+     "chapter": "automotive-sensors",
+     "figures": [
+      "f-4-3",
+      "f-4-4"
+     ]
+    }
+   ],
+   "credit_mark": "Ouster"
+  },
+  {
+   "id": "boreas-sensor-car",
+   "files": [
+    "automotive-sensors/boreas-sensor-car.jpg"
+   ],
+   "route": "as-is",
+   "title": "The Boreas data-collection car (Boreas Road Trip configuration) with labelled sensors",
+   "author": "Boreas dataset team, Autonomous Space Robotics Lab (ASRL), University of Toronto",
+   "source_name": "pyboreas repository (figs/pyboreas_all.png)",
+   "source_url": "https://github.com/utiasASRL/pyboreas",
+   "license": "BSD-3-Clause",
+   "copyright": "Copyright (c) 2021, ASRL - Autonomous Space Robotics Lab",
+   "license_files": [
+    "tools/images/sources/automotive-sensors/LICENSE-pyboreas.txt"
+   ],
+   "original": "tools/images/sources/automotive-sensors/pyboreas_all.png",
+   "original_url": "https://raw.githubusercontent.com/utiasASRL/pyboreas/master/figs/pyboreas_all.png",
+   "sha256_original": "818b5325339d19d5b87f49662559aff760963f68523fcd3040c947147f084728",
+   "modifications": "Right-hand car cropped (x 1296-2400, y 312-1188), transparent background flattened to black, JPEG.",
+   "retrieved": "2026-11-14",
+   "used_in": [
+    {
+     "chapter": "automotive-sensors",
+     "figures": [
+      "f-10-1"
+     ]
+    }
+   ],
+   "credit_mark": "Boreas"
+  },
+  {
+   "id": "hdrplus-camera-pipeline",
+   "files": [
+    "camera-pipeline/hdrplus-mosaic-cfa.png",
+    "camera-pipeline/hdrplus-mosaic-context.jpg",
+    "camera-pipeline/hdrplus-mosaic-raw.png",
+    "camera-pipeline/hdrplus-mosaic-rgb.png",
+    "camera-pipeline/hdrplus-stage-1-demosaic.jpg",
+    "camera-pipeline/hdrplus-stage-2-wb.jpg",
+    "camera-pipeline/hdrplus-stage-3-lsc.jpg",
+    "camera-pipeline/hdrplus-stage-4-ccm.jpg",
+    "camera-pipeline/hdrplus-street-final.jpg",
+    "camera-pipeline/hdrplus-street-shadow-merged.jpg",
+    "camera-pipeline/hdrplus-street-shadow-single.jpg",
+    "camera-pipeline/hdrplus-street-single.jpg"
+   ],
+   "route": "reproduce",
+   "title": "Raw phone frames (strawberry stall, sunset street, blue sky) from the HDR+ Burst Photography Dataset, processed with a simple ISP; HDR+ merged and final results of the street burst",
+   "author": "Samuel W. Hasinoff, Dillon Sharlet, Ryan Geiss, Andrew Adams, Jonathan T. Barron, Florian Kainz, Jiawen Chen, Marc Levoy (Google)",
+   "source_name": "HDR+ Burst Photography Dataset (20171106_subset)",
+   "source_url": "https://storage.googleapis.com/hdrplusdata/README.html",
+   "license": "CC-BY-SA-4.0",
+   "original": "tools/images/sources/camera-pipeline/fetch.json",
+   "modifications": "Bursts 6FHF_20150308_130849_627, 33TJ_20150612_201525_012, 33TJ_20150607_135208_428: frame 0 cropped and processed with our pipeline (black level, lens shading map, bilinear demosaic, white balance, the dataset's colour matrix, sRGB curve; 8x nearest-neighbour enlargement for the mosaic patch); merged.dng processed the same way; final.jpg resized. Script: tools/restructure/camera-pipeline/supplement/real_images.py; source URLs and SHA-256 in fetch.json.",
+   "retrieved": "2026-11-14",
+   "used_in": [
+    {
+     "chapter": "camera-pipeline",
+     "figures": [
+      "f-4-2b",
+      "f-5-1b",
+      "f-10-1b"
+     ]
+    }
+   ],
+   "credit_mark": "HDR+ Burst Photography Dataset"
+  },
+  {
+   "id": "comma10k-tunnel-wide",
+   "route": "as-is",
+   "author": "comma.ai",
+   "source_name": "comma10k dataset (imgs2 set)",
+   "license": "MIT",
+   "copyright": "Copyright (c) 2020, Comma.ai, Inc.",
+   "license_files": [
+    "tools/images/sources/optics/LICENSE-comma10k.txt"
+   ],
+   "retrieved": "2026-11-14",
+   "credit_mark": "comma10k",
+   "source_url": "https://github.com/commaai/comma10k",
+   "files": [
+    "optics/tunnel-wide.jpg"
+   ],
+   "title": "Road tunnel, wide road camera (fisheye-type), comma10k imgs2 00010_e",
+   "original": "tools/images/sources/optics/comma10k-00010_e_20f59690c1da9379_2021-03-04--09-06-39_15_733.png",
+   "original_url": "https://raw.githubusercontent.com/commaai/comma10k/6c205fe4c43cc53b2b1befafb1060d0606555027/imgs2/00010_e_20f59690c1da9379_2021-03-04--09-06-39_15_733.png",
+   "sha256_original": "b1129be6b2e933f5c39ac27e6786482c60604664a910b54eeb0471bb693cf2ad",
+   "modifications": "Downscaled 1928x1208 -> 900x564, JPEG; labels drawn in the SVG figure.",
+   "used_in": [
+    {
+     "chapter": "optics",
+     "figures": [
+      "f-fisheye-photo"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "comma10k-tunnel-narrow",
+   "route": "as-is",
+   "author": "comma.ai",
+   "source_name": "comma10k dataset (imgs2 set)",
+   "license": "MIT",
+   "copyright": "Copyright (c) 2020, Comma.ai, Inc.",
+   "license_files": [
+    "tools/images/sources/optics/LICENSE-comma10k.txt"
+   ],
+   "retrieved": "2026-11-14",
+   "credit_mark": "comma10k",
+   "source_url": "https://github.com/commaai/comma10k",
+   "files": [
+    "optics/tunnel-narrow.jpg"
+   ],
+   "title": "Road tunnel, narrow road camera, same instant, comma10k imgs2 00010_f",
+   "original": "tools/images/sources/optics/comma10k-00010_f_20f59690c1da9379_2021-03-04--09-06-39_15_733.png",
+   "original_url": "https://raw.githubusercontent.com/commaai/comma10k/6c205fe4c43cc53b2b1befafb1060d0606555027/imgs2/00010_f_20f59690c1da9379_2021-03-04--09-06-39_15_733.png",
+   "sha256_original": "6284bbbeef09f5fa30f8d8f4549b193d555e3baca4615d91d09d49e5f6dc5dfd",
+   "modifications": "Downscaled 1928x1208 -> 900x564, JPEG; labels drawn in the SVG figure.",
+   "used_in": [
+    {
+     "chapter": "optics",
+     "figures": [
+      "f-fisheye-photo"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "comma10k-sun-ghosts",
+   "route": "as-is",
+   "author": "comma.ai",
+   "source_name": "comma10k dataset (imgs2 set)",
+   "license": "MIT",
+   "copyright": "Copyright (c) 2020, Comma.ai, Inc.",
+   "license_files": [
+    "tools/images/sources/optics/LICENSE-comma10k.txt"
+   ],
+   "retrieved": "2026-11-14",
+   "credit_mark": "comma10k",
+   "source_url": "https://github.com/commaai/comma10k",
+   "files": [
+    "optics/sun-ghosts.jpg"
+   ],
+   "title": "Low sun with veiling glare and lens ghosts, wide road camera, comma10k imgs2 00200_e",
+   "original": "tools/images/sources/optics/comma10k-00200_e_67cc68f0290328c2_2021-09-30--14-20-04_10_1074.png",
+   "original_url": "https://raw.githubusercontent.com/commaai/comma10k/6c205fe4c43cc53b2b1befafb1060d0606555027/imgs2/00200_e_67cc68f0290328c2_2021-09-30--14-20-04_10_1074.png",
+   "sha256_original": "4018f512c5a43f255e24106691fc9200d975367fe1ff1e9f59a9f7c26bc2a3a6",
+   "modifications": "Downscaled 1928x1208 -> 1400x877, JPEG; sun, ghosts, centre and the source-centre line marked in the SVG figure.",
+   "used_in": [
+    {
+     "chapter": "optics",
+     "figures": [
+      "f-2-2"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "comma2k19-road-video",
+   "files": [
+    "video-streaming/jpeg-orig.png",
+    "video-streaming/road-motion.jpg"
+   ],
+   "route": "as-is",
+   "title": "Frames 750 (lamp post and sign in fog) and 450 (tree-lined avenue, overtaking car) of the comma2k19 example segment (Example_1, segment 40)",
+   "author": "comma.ai",
+   "source_name": "comma2k19 dataset",
+   "source_url": "https://github.com/commaai/comma2k19",
+   "license": "MIT",
+   "copyright": "Copyright (c) 2018 comma.ai",
+   "license_files": [
+    "tools/images/sources/video-streaming/LICENSE-comma2k19.txt"
+   ],
+   "original": "tools/images/sources/video-streaming/frame750.png, tools/images/sources/video-streaming/frame450.png",
+   "original_url": "https://raw.githubusercontent.com/commaai/comma2k19/master/Example_1/b0c9d2329ad1606b%7C2018-08-02--08-34-47/40/video.hevc",
+   "sha256_original": "1551393e01bea2dc149d7f01dcbea6e7909f1436b0ddcacf8a3bc5654335cb87",
+   "modifications": "Frames decoded from video.hevc with ffmpeg, bonnet removed (rows 0-620); jpeg-orig.png is the 192x120 crop at (330,150) of frame 750 (PNG); road-motion.jpg is frame 450 as JPEG q82. Motion-vector arrows are drawn over it in SVG.",
+   "retrieved": "2026-11-14",
+   "used_in": [
+    {
+     "chapter": "video-streaming",
+     "figures": [
+      "f-2-3",
+      "f-3-3"
+     ]
+    }
+   ],
+   "credit_mark": "comma2k19"
+  },
+  {
+   "id": "comma2k19-road-video-encoded",
+   "files": [
+    "video-streaming/jpeg-q80.png",
+    "video-streaming/jpeg-q20.png",
+    "video-streaming/jpeg-q5.png",
+    "video-streaming/deblock-off.png",
+    "video-streaming/deblock-on.png"
+   ],
+   "route": "reproduce",
+   "derived_from": "comma2k19-road-video",
+   "title": "Frame 750 of the comma2k19 example segment after our JPEG (q 80/20/5) and x264 (QP 44, deblocking off/on) encodes",
+   "author": "comma.ai (input frames); encodes made for this book",
+   "source_name": "comma2k19 dataset",
+   "source_url": "https://github.com/commaai/comma2k19",
+   "license": "MIT",
+   "copyright": "Copyright (c) 2018 comma.ai",
+   "license_files": [
+    "tools/images/sources/video-streaming/LICENSE-comma2k19.txt"
+   ],
+   "modifications": "Encoded and decoded with Pillow JPEG and ffmpeg/libx264 (tools/write/video-streaming/experiments/real_images.py); crops saved as PNG with exact pixels.",
+   "retrieved": "2026-11-14",
+   "used_in": [
+    {
+     "chapter": "video-streaming",
+     "figures": [
+      "f-2-3",
+      "f-3-5"
+     ]
+    }
+   ],
+   "credit_mark": "comma2k19"
+  },
+  {
+   "id": "fritzchens-ps4pro-soc",
+   "files": [
+    "embedded-compute/ps4pro-soc-die.jpg"
+   ],
+   "route": "as-is",
+   "title": "AMD@16nm@Jaguar_Polaris@Neo@Playstation_4_Pro@CXD90044GB___DSCx1_polysilicon_microscope_stitched@5x",
+   "author": "Fritzchens Fritz",
+   "source_name": "Flickr (CC0); tiles fetched from the misdake/ChipAnnotationData GitHub mirror",
+   "source_url": "https://www.flickr.com/photos/130561288@N04/24915482017/",
+   "license": "CC0-1.0",
+   "original": "tools/images/sources/embedded-compute/ps4pro-tiles-level2/",
+   "original_url": "https://raw.githubusercontent.com/misdake/ChipAnnotationData/master/PS4Pro/2/",
+   "sha256_original": "2b1a9786bf3aed31fdd58a8dc10559f8faae8e0721aea5ab86c91907fc740949",
+   "sha256_note": "SHA-256 of the stitched level-2 image (3080 x 1963 PNG, tools/images/sources/embedded-compute/ps4pro-level2-stitched.png, made with tools/images/sources/gpu-cuda/stitch_chipannotation_tiles.py); the 28 tiles as downloaded are kept next to it (tiles sha256 5d839044b7326c632db0fcb305254c461c08c113ff8db82801536081a0aed247)",
+   "modifications": "Level-2 tiles (quarter resolution of the Flickr original) stitched, downscaled to 1400 px, JPEG q82. Outlines and labels are SVG overlays in the figure (tools/images/sources/embedded-compute/make_die_svg.py).",
+   "licence_check": "CC0 1.0 ('Public domain', CC0 Public Domain Dedication) shown on the Flickr photo page (read 2026-11-14); mirror's content.json names Fritzchens Fritz and this Flickr URL as source",
+   "retrieved": "2026-11-14",
+   "used_in": [
+    {
+     "chapter": "embedded-compute",
+     "figures": [
+      "f-2-1c"
+     ]
+    }
+   ],
+   "credit_mark": "Fritzchens Fritz"
+  },
+  {
+   "id": "comma2k19-segment-frames",
+   "files": [
+    "perception-tasks/tl-approach.jpg",
+    "perception-tasks/tl-zoom-020.png",
+    "perception-tasks/tl-zoom-060.png",
+    "perception-tasks/tl-zoom-100.png",
+    "perception-tasks/sign-school.png",
+    "perception-tasks/flow-frame.jpg",
+    "perception-tasks/wiper.jpg",
+    "perception-tasks/fog.jpg"
+   ],
+   "route": "as-is",
+   "title": "Frames 20, 60, 100, 205, 480 and 1140 of the comma2k19 example segment (Example_1, segment 40): junction approach, school sign, wiper, fog",
+   "author": "comma.ai",
+   "source_name": "comma2k19 dataset",
+   "source_url": "https://github.com/commaai/comma2k19",
+   "license": "MIT",
+   "copyright": "Copyright (c) 2018 comma.ai",
+   "license_files": [
+    "tools/images/sources/perception-tasks/LICENSE-comma2k19.txt"
+   ],
+   "original": "tools/images/sources/perception-tasks/comma2k19-example1-seg40-frame0020.png (and frame0060, 0100, 0205, 0206, 0480, 1140)",
+   "original_url": "https://raw.githubusercontent.com/commaai/comma2k19/master/Example_1/b0c9d2329ad1606b%7C2018-08-02--08-34-47/40/video.hevc",
+   "sha256_original": "1551393e01bea2dc149d7f01dcbea6e7909f1436b0ddcacf8a3bc5654335cb87",
+   "modifications": "Frames decoded from video.hevc and cropped (rows 110-560; wiper/fog tiles also cropped in x); traffic-light and sign insets are small crops enlarged 4x / 2x with nearest-neighbour; JPEG q82 or PNG (tools/write/perception-tasks/experiments/real_images.py).",
+   "retrieved": "2026-11-14",
+   "used_in": [
+    {
+     "chapter": "perception-tasks",
+     "figures": [
+      "f-6-2",
+      "f-6-3",
+      "f-8-2",
+      "f-13-1"
+     ]
+    }
+   ],
+   "credit_mark": "comma2k19"
+  },
+  {
+   "id": "comma2k19-flow",
+   "files": [
+    "perception-tasks/flow-color.jpg"
+   ],
+   "route": "reproduce",
+   "derived_from": "comma2k19-segment-frames",
+   "title": "Colour-coded optical flow between frames 205 and 206 of the comma2k19 example segment: our run of OpenCV DIS",
+   "author": "comma.ai (input frames); flow computed for this book",
+   "source_name": "comma2k19 dataset",
+   "source_url": "https://github.com/commaai/comma2k19",
+   "license": "MIT",
+   "copyright": "Copyright (c) 2018 comma.ai",
+   "license_files": [
+    "tools/images/sources/perception-tasks/LICENSE-comma2k19.txt"
+   ],
+   "modifications": "DIS optical flow (OpenCV, medium preset) on the cropped frames, hue = direction, saturation = speed (full at 30 px/frame).",
+   "retrieved": "2026-11-14",
+   "used_in": [
+    {
+     "chapter": "perception-tasks",
+     "figures": [
+      "f-8-2"
+     ]
+    }
+   ],
+   "credit_mark": "comma2k19"
+  },
+  {
+   "id": "mapillary-sign-sprites",
+   "files": [
+    "perception-tasks/signs/limit-30.svg",
+    "perception-tasks/signs/limit-50.svg",
+    "perception-tasks/signs/limit-80.svg",
+    "perception-tasks/signs/end-limit-80.svg",
+    "perception-tasks/signs/limit-80-led.svg",
+    "perception-tasks/signs/panel-when-wet.svg",
+    "perception-tasks/signs/panel-trucks.svg",
+    "perception-tasks/signs/panel-distance.svg",
+    "perception-tasks/signs/limit-55-us.svg",
+    "perception-tasks/signs/limit-60-yellow.svg",
+    "perception-tasks/signs/stop-octagon.svg",
+    "perception-tasks/signs/stop-triangle-jp.svg"
+   ],
+   "route": "as-is",
+   "title": "Traffic sign pictograms (speed limits, end of limit, LED limit, supplementary panels, US and Nordic limits, stop signs)",
+   "author": "Mapillary",
+   "source_name": "mapillary_sprite_source",
+   "source_url": "https://github.com/mapillary/mapillary_sprite_source",
+   "license": "MIT",
+   "copyright": "Copyright (c) 2015 mapillary",
+   "license_files": [
+    "tools/images/sources/perception-tasks/LICENSE-mapillary-sprite-source.txt"
+   ],
+   "original": "tools/images/sources/perception-tasks/mapillary-signs/ (package_signs/*.svg at commit 1465defa53e47e24b4cfb49e03288cc38652407b)",
+   "original_url": "https://github.com/mapillary/mapillary_sprite_source/tree/1465defa53e47e24b4cfb49e03288cc38652407b/package_signs",
+   "modifications": "Renamed; viewBox=\"0 0 24 24\" added so the drawings scale in every browser.",
+   "retrieved": "2026-11-14",
+   "used_in": [
+    {
+     "chapter": "perception-tasks",
+     "figures": [
+      "f-6-3"
+     ]
+    }
+   ],
+   "credit_mark": "mapillary_sprite_source"
+  },
+  {
+   "id": "ouster-sdk-os2-street",
+   "files": [
+    "bev-perception/lidar-street-signal.jpg",
+    "bev-perception/lidar-street-range.jpg",
+    "bev-perception/lidar-street-bev.png"
+   ],
+   "route": "reproduce",
+   "title": "One sweep of an Ouster OS-2-128 lidar in a city street with parked cars (SDK test recording OS-2-128-U1_v2.3.0_1024x10)",
+   "author": "Ouster, Inc.",
+   "source_name": "Ouster SDK repository (tests/pcaps)",
+   "source_url": "https://github.com/ouster-lidar/ouster-sdk",
+   "license": "BSD-3-Clause",
+   "copyright": "Copyright (c) 2018-2026, Ouster, Inc.",
+   "license_files": [
+    "tools/images/sources/bev-perception/LICENSE-ouster-sdk.txt"
+   ],
+   "original": "tools/images/sources/bev-perception/OS-2-128-U1_v2.3.0_1024x10.pcap",
+   "original_url": "https://raw.githubusercontent.com/ouster-lidar/ouster-sdk/46b7bceee7995914e2f3f3facf4d78418335b2d7/tests/pcaps/OS-2-128-U1_v2.3.0_1024x10.pcap",
+   "sha256_original": "66ef581f62f7cec8d8067efff38f46687672c6b39cdaa65095e795268d3362b5",
+   "modifications": "Raw UDP packets (profile RNG19_RFL8_SIG16_NIR16, with the sensor metadata OS-2-128-U1_v2.3.0_1024x10.json) decoded with our numpy code (tools/write/bev-perception/experiments/real_lidar.py); destaggered signal and range images (1024 x 128) and a top-view rendering of the point cloud coloured by height above the local ground.",
+   "retrieved": "2026-11-14",
+   "used_in": [
+    {
+     "chapter": "bev-perception",
+     "figures": [
+      "f-7-1"
+     ]
+    }
+   ],
+   "credit_mark": "Ouster"
+  },
+  {
+   "id": "hdrplus-isp",
+   "files": [
+    "isp-engineering/hdrplus-books-final.jpg",
+    "isp-engineering/hdrplus-books-mosaic-cfa.png",
+    "isp-engineering/hdrplus-books-mosaic.png",
+    "isp-engineering/hdrplus-books-ours.jpg",
+    "isp-engineering/hdrplus-books-raw.jpg",
+    "isp-engineering/hdrplus-city-bilinear.png",
+    "isp-engineering/hdrplus-city-malvar.png",
+    "isp-engineering/hdrplus-city-menon.png",
+    "isp-engineering/hdrplus-city-scene.jpg",
+    "isp-engineering/hdrplus-night-merged.jpg",
+    "isp-engineering/hdrplus-night-scene.jpg",
+    "isp-engineering/hdrplus-night-single.jpg",
+    "isp-engineering/hdrplus-sky-lsc.jpg",
+    "isp-engineering/hdrplus-sky-nolsc.jpg"
+   ],
+   "route": "reproduce",
+   "title": "Four raw bursts (bookshelf, Zurich at night, blue sky with gulls, Lower Manhattan) from the curated subset of the HDR+ Burst Photography Dataset",
+   "author": "Samuel W. Hasinoff, Dillon Sharlet, Ryan Geiss, Andrew Adams, Jonathan T. Barron, Florian Kainz, Jiawen Chen, Marc Levoy (Google)",
+   "source_name": "HDR+ Burst Photography Dataset",
+   "source_url": "https://hdrplusdata.org/dataset.html",
+   "license": "CC-BY-SA-4.0",
+   "license_note": "Dataset page: \"The dataset is released under a Creative Commons license (CC-BY-SA)\", linking https://creativecommons.org/licenses/by-sa/4.0/ (copy: tools/images/sources/isp-engineering/hdrplus/README-hdrplusdata.html). Cite Hasinoff et al., Burst photography for high dynamic range and low-light imaging on mobile cameras, ACM TOG 35(6), 2016. No people in the chosen scenes.",
+   "original": "tools/images/sources/isp-engineering/hdrplus/",
+   "original_url": [
+    "https://storage.googleapis.com/hdrplusdata/20171106_subset/bursts/4KK2_20150823_152106_985/payload_N003.dng",
+    "https://storage.googleapis.com/hdrplusdata/20171106_subset/results_20171023/4KK2_20150823_152106_985/final.jpg",
+    "https://storage.googleapis.com/hdrplusdata/20171106_subset/bursts/0047_20160609_133132_746/payload_N002.dng",
+    "https://storage.googleapis.com/hdrplusdata/20171106_subset/results_20171023/0047_20160609_133132_746/merged.dng",
+    "https://storage.googleapis.com/hdrplusdata/20171106_subset/bursts/33TJ_20150607_135208_428/payload_N000.dng",
+    "https://storage.googleapis.com/hdrplusdata/20171106_subset/bursts/47L8_20150430_163434_188/payload_N001.dng"
+   ],
+   "sha256_original": {
+    "4KK2_20150823_152106_985/payload_N003.dng": "f0912fdb776f029f9e6b7c9c001c3510f95303c4c552bba8bfa7de1baae576e7",
+    "4KK2_20150823_152106_985/final.jpg": "21618417995befe969b24dbbfa9bc5489ca7f2f8140be868daf82850e83b8735",
+    "0047_20160609_133132_746/payload_N002.dng": "b5ec27e244c1c1f8575ae64b45d58dc66537f193dce05e8d8908f3032c2f43c7",
+    "0047_20160609_133132_746/merged.dng": "11a6a1e7911cfbd1bb10fe678549e797b9a9e11ae84f3f0689ad7336e9b3ddb8",
+    "33TJ_20150607_135208_428/payload_N000.dng": "602034e53541600c7d22da6377c4a427de963b3d02608ae2851e07c17587444a",
+    "47L8_20150430_163434_188/payload_N001.dng": "f41716101ba400a2259de2f58b3da5c88c783b1636ee8f6375f10108589233a6"
+   },
+   "modifications": "Our minimal pipeline (experiments/real_hdrplus.py in tools/write/isp-engineering): black level, the burst's lens shading map, white balance from AsShotNeutral, demosaic (bilinear / Malvar 2004 / Menon 2007), the burst's rgb2rgb matrix, display gain, sRGB curve; crops, enlargements, resize, JPEG/PNG. hdrplus-books-final.jpg is the dataset's final.jpg resized only. The adapted images are shared under CC BY-SA 4.0.",
+   "retrieved": "2026-11-14",
+   "used_in": [
+    {
+     "chapter": "isp-engineering",
+     "figures": [
+      "f-1-4",
+      "f-2-2",
+      "f-3-3b",
+      "f-5-1b"
+     ]
+    }
+   ],
+   "credit_mark": "HDR+ Burst Photography Dataset"
+  },
+  {
+   "id": "comma10k-truck-profile",
+   "files": [
+    "truck-perception/truck-profile.jpg"
+   ],
+   "route": "as-is",
+   "title": "comma10k frame 5441: a US tractor-semitrailer in the next lane, seen from a car dashboard camera",
+   "author": "comma.ai",
+   "source_name": "comma10k dataset (imgs)",
+   "source_url": "https://github.com/commaai/comma10k",
+   "license": "MIT",
+   "copyright": "Copyright (c) 2020, Comma.ai, Inc.",
+   "license_files": [
+    "tools/images/sources/truck-perception/LICENSE-comma10k.txt"
+   ],
+   "original": "tools/images/sources/truck-perception/comma10k-5441_f885af7234bc3782_2019-03-22--20-00-14_9_469.png",
+   "original_url": "https://raw.githubusercontent.com/commaai/comma10k/master/imgs/5441_f885af7234bc3782_2019-03-22--20-00-14_9_469.png",
+   "sha256_original": "9c08808910edf439076104808a71150f2dd60f203e61d1e311044c152f93ad24",
+   "modifications": "Door lettering and a small trailer logo Gaussian-blurred, cropped to x 790-1164, y 60-700, JPEG; part labels drawn in SVG.",
+   "retrieved": "2026-11-14",
+   "used_in": [
+    {
+     "chapter": "truck-perception",
+     "figures": [
+      "f-1-2"
+     ]
+    }
+   ],
+   "credit_mark": "comma10k"
+  },
+  {
+   "id": "comma10k-tractor-no-trailer",
+   "files": [
+    "truck-perception/tractor-no-trailer.jpg"
+   ],
+   "route": "as-is",
+   "title": "comma10k frame 2745: a tractor without a trailer seen from behind on the left (cab back wall, trailer lines, deck plate)",
+   "author": "comma.ai",
+   "source_name": "comma10k dataset (imgs)",
+   "source_url": "https://github.com/commaai/comma10k",
+   "license": "MIT",
+   "copyright": "Copyright (c) 2020, Comma.ai, Inc.",
+   "license_files": [
+    "tools/images/sources/truck-perception/LICENSE-comma10k.txt"
+   ],
+   "original": "tools/images/sources/truck-perception/comma10k-2745_2ac95059f70d76eb_2018-09-26--15-01-44_76_916.png",
+   "original_url": "https://raw.githubusercontent.com/commaai/comma10k/master/imgs/2745_2ac95059f70d76eb_2018-09-26--15-01-44_76_916.png",
+   "sha256_original": "4b5232f143247d4f3e4425497333ca0c22b3ebe34f79a5239eeb4dd250b5f048",
+   "modifications": "Cropped to x 700-1164, y 0-680, JPEG; part labels drawn in SVG.",
+   "retrieved": "2026-11-14",
+   "used_in": [
+    {
+     "chapter": "truck-perception",
+     "figures": [
+      "f-1-2"
+     ]
+    }
+   ],
+   "credit_mark": "comma10k"
+  },
+  {
+   "id": "comma10k-trailer-night-rain",
+   "files": [
+    "truck-perception/trailer-night-rain.jpg"
+   ],
+   "route": "as-is",
+   "title": "comma10k frame 7060: a trailer alongside at night, seen through a wet windscreen",
+   "author": "comma.ai",
+   "source_name": "comma10k dataset (imgs)",
+   "source_url": "https://github.com/commaai/comma10k",
+   "license": "MIT",
+   "copyright": "Copyright (c) 2020, Comma.ai, Inc.",
+   "license_files": [
+    "tools/images/sources/truck-perception/LICENSE-comma10k.txt"
+   ],
+   "original": "tools/images/sources/truck-perception/comma10k-7060_c950e28c26b5b168_2019-02-01--22-17-16_20_755.png",
+   "original_url": "https://raw.githubusercontent.com/commaai/comma10k/master/imgs/7060_c950e28c26b5b168_2019-02-01--22-17-16_20_755.png",
+   "sha256_original": "5fb432a71031bdf1b1581a6f208bde3dc5d42a4b45e11fe238dcf06a0d0f2525",
+   "modifications": "Cropped to rows 0-690 (bonnet removed), JPEG; labels drawn in SVG.",
+   "retrieved": "2026-11-14",
+   "used_in": [
+    {
+     "chapter": "truck-perception",
+     "figures": [
+      "f-3-3"
+     ]
+    }
+   ],
+   "credit_mark": "comma10k"
+  },
+  {
+   "id": "distill-feature-visualization",
+   "files": [
+    "deep-learning-vision/distill-feature-vis.jpg"
+   ],
+   "route": "as-is",
+   "title": "Feature visualisation of GoogLeNet channels from edges to objects (title figure of 'Feature Visualization')",
+   "author": "Chris Olah, Alexander Mordvintsev, Ludwig Schubert",
+   "source_name": "Distill (2017), 'Feature Visualization'",
+   "source_url": "https://distill.pub/2017/feature-visualization/",
+   "license": "CC-BY-4.0",
+   "license_files": [
+    "tools/images/sources/deep-learning-vision/LICENSE-distill-CC-BY-4.0.txt"
+   ],
+   "original": "tools/images/sources/deep-learning-vision/distill-feature-visualization-sprite_hero.png",
+   "original_url": "https://raw.githubusercontent.com/distillpub/post--feature-visualization/master/public/images/sprite_hero.png",
+   "sha256_original": "d36a9ea42f76fd6ac81d56ae542ecbbdc9adf251c5afb53e2df744fe79ed8c3e",
+   "modifications": "10 of the 30 tiles (rows 1-2 of the 5 x 6 sprite) resized from 200 to 232 px and arranged in a 5 x 2 grid, JPEG; layer labels redrawn in the book's SVG.",
+   "retrieved": "2026-11-14",
+   "used_in": [
+    {
+     "chapter": "deep-learning-vision",
+     "figures": [
+      "f-2-2b"
+     ]
+    }
+   ],
+   "credit_mark": "Distill"
+  },
+  {
+   "id": "comma2k19-street-dlv",
+   "files": [
+    "deep-learning-vision/road-crop.jpg",
+    "deep-learning-vision/road-resnet-input.jpg",
+    "deep-learning-vision/vit-patches.jpg",
+    "deep-learning-vision/vit-tokens.jpg"
+   ],
+   "route": "as-is",
+   "derived_from": "comma2k19-street",
+   "title": "Crops of the comma2k19 foggy-intersection frame (centre 750 x 450, 640 x 248 network input, 224 x 224 ViT input cut into 16 px patches)",
+   "author": "comma.ai",
+   "source_name": "comma2k19 dataset",
+   "source_url": "https://github.com/commaai/comma2k19",
+   "license": "MIT",
+   "copyright": "Copyright (c) 2018 comma.ai",
+   "license_files": [
+    "tools/images/sources/perception-tasks/LICENSE-comma2k19.txt"
+   ],
+   "original": "tools/images/sources/perception-tasks/comma2k19-example1-seg40-frame113.png",
+   "modifications": "Cropped and resized from the book's street.jpg crop (rows 110-560); ViT version with a white 14 x 14 grid and 12 single patches enlarged (tools/write/deep-learning-vision/experiments/real_images.py).",
+   "retrieved": "2026-11-14",
+   "used_in": [
+    {
+     "chapter": "deep-learning-vision",
+     "figures": [
+      "f-2-2c",
+      "f-4-1b",
+      "f-5-1b",
+      "f-8-1b"
+     ]
+    }
+   ],
+   "credit_mark": "comma2k19"
+  },
+  {
+   "id": "comma2k19-street-dlv-outputs",
+   "files": [
+    "deep-learning-vision/road-masks.jpg",
+    "deep-learning-vision/road-depth.jpg",
+    "deep-learning-vision/road-resnet-stages.jpg"
+   ],
+   "route": "reproduce",
+   "derived_from": "comma2k19-street",
+   "title": "Model outputs on the comma2k19 frame: YOLO11n-seg instance masks, Depth Anything V2 Small relative depth, ResNet-50 stage activations over the dimmed frame",
+   "author": "comma.ai (input frame); outputs computed for this book",
+   "source_name": "comma2k19 dataset",
+   "source_url": "https://github.com/commaai/comma2k19",
+   "license": "MIT",
+   "copyright": "Copyright (c) 2018 comma.ai",
+   "license_files": [
+    "tools/images/sources/perception-tasks/LICENSE-comma2k19.txt"
+   ],
+   "modifications": "Our model runs on the cropped frame (tools/write/deep-learning-vision/experiments/real_images.py); masks blended at 55 %, depth and activations coloured with the book's navy-teal-amber ramp.",
+   "retrieved": "2026-11-14",
+   "used_in": [
+    {
+     "chapter": "deep-learning-vision",
+     "figures": [
+      "f-2-2c",
+      "f-5-1b"
+     ]
+    }
+   ],
+   "credit_mark": "comma2k19"
+  },
+  {
+   "id": "timm-weights-visualisations",
+   "files": [
+    "deep-learning-vision/road-resnet-filters.jpg",
+    "deep-learning-vision/vit-posemb.jpg"
+   ],
+   "route": "reproduce",
+   "title": "Rendered from pretrained weights: the 64 conv1 filters of timm resnet50 (resnet50_ram-a26f946b) and the position-embedding similarity of ViT-B/16 (jx_vit_base_p16_224-80ecf9dd)",
+   "author": "Ross Wightman / timm (ResNet-50 weights); Google Research, ported by timm (ViT-B/16 weights); images rendered for this book",
+   "source_name": "pytorch-image-models (timm) release assets",
+   "source_url": "https://github.com/huggingface/pytorch-image-models",
+   "license": "Apache-2.0",
+   "copyright": "Copyright 2019 Ross Wightman",
+   "license_files": [
+    "tools/images/sources/deep-learning-vision/LICENSE-timm-Apache-2.0.txt"
+   ],
+   "original_url": "https://github.com/huggingface/pytorch-image-models/releases/download/v0.1-weights/resnet50_ram-a26f946b.pth ; https://github.com/rwightman/pytorch-image-models/releases/download/v0.1-vitjx/jx_vit_base_p16_224-80ecf9dd.pth",
+   "sha256_original": "a26f946bdcb2e618263d03d8b60b66a26f7788dbadc1940c315b2bf62020a3e7 ; 80ecf9dd5e3a58895e959af554c5666c4e7b4da4410de4f1f2b0025e93435d8c",
+   "modifications": "Filters min-max scaled per filter and enlarged; cosine similarity of position embeddings (every second patch, values below 0.6 dark) coloured with the book's ramp.",
+   "retrieved": "2026-11-14",
+   "used_in": [
+    {
+     "chapter": "deep-learning-vision",
+     "figures": [
+      "f-2-2c",
+      "f-4-1b"
+     ]
+    }
+   ],
+   "credit_mark": "timm"
+  },
+  {
+   "id": "comma10k-nn-training-search",
+   "files": [
+    "nn-training/de-search-top.jpg"
+   ],
+   "route": "reproduce",
+   "title": "Top six comma10k frames for a text query, from whole-frame and tiled CLIP embeddings (our search run)",
+   "author": "comma.ai (frames); selection and layout made for this book",
+   "source_name": "comma10k dataset",
+   "source_url": "https://github.com/commaai/comma10k",
+   "license": "MIT",
+   "copyright": "Copyright (c) 2018 comma.ai",
+   "license_files": [
+    "tools/images/sources/nn-training/LICENSE-comma10k.txt"
+   ],
+   "original_url": "https://raw.githubusercontent.com/commaai/comma10k/6c205fe4c43cc53b2b1befafb1060d0606555027/imgs/",
+   "modifications": "12 frames (names in tools/write/nn-training/experiments/data_engine/clip_search.json, key sheet.names) resized to 150x113 and tiled 6x2, JPEG (clip_search.py).",
+   "retrieved": "2026-11-19",
+   "used_in": [
+    {
+     "chapter": "nn-training",
+     "figures": [
+      "f-15-4"
+     ]
+    }
+   ],
+   "credit_mark": "comma10k"
+  },
+  {
+   "id": "comma2k19-nn-training-kcenter",
+   "files": [
+    "nn-training/de-dedup-kcenter.jpg"
+   ],
+   "route": "reproduce",
+   "title": "Eight frames of the comma2k19 example segment chosen by k-centre selection on CLIP embeddings (our run)",
+   "author": "comma.ai (frames); selection made for this book",
+   "source_name": "comma2k19 dataset",
+   "source_url": "https://github.com/commaai/comma2k19",
+   "license": "MIT",
+   "copyright": "Copyright (c) 2018 comma.ai",
+   "license_files": [
+    "tools/images/sources/nn-training/LICENSE-comma2k19.txt"
+   ],
+   "original_url": "https://raw.githubusercontent.com/commaai/comma2k19/4c7f1a6e1957745beadc1def0e7225f559b09a2a/Example_1/b0c9d2329ad1606b%7C2018-08-02--08-34-47/40/video.hevc",
+   "modifications": "Frames decoded from video.hevc at 320 px width, eight frames picked by k-centre selection, cropped to 4:3 and tiled 8x1, JPEG (clip_search.py).",
+   "retrieved": "2026-11-19",
+   "used_in": [
+    {
+     "chapter": "nn-training",
+     "figures": [
+      "f-15-5"
+     ]
+    }
+   ],
+   "credit_mark": "comma2k19"
+  }
+ ]
+}
