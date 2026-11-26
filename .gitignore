@@ -1,0 +1,42 @@
+# OS / editor
+.DS_Store
+._*
+.vscode/
+.idea/
+*.swp
+
+# Python
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.pytest_cache/
+.venv/
+venv/
+
+# Build output (python3 book/tools/publish.py writes site/)
+/site/
+
+# Local working material, not part of the book
+/plan/
+/html/
+/marks/
+/*.pdf
+/sync-*/
+*.zip
+*.md5
+/book/manifest/
+/book/tools/write/KIT.md
+/book/tools/images/README.md
+
+# AI assistant files
+CLAUDE.md
+.claude/
+
+# Large downloads (datasets, model weights)
+*.pt
+*.pth
+*.onnx
+*.ckpt
+*.safetensors
+*.h5
+*.tflite
