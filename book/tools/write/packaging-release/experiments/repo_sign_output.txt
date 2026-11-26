@@ -1,0 +1,28 @@
+== link 1: InRelease is signed (gpg --verify) ==
+               using EDDSA key 0EA4CE43DE54E075CE5813BC17F264F875BCCD48
+Good signature from "Example Repo Signing <repo@example.org>" [ultimate]
+== link 2: InRelease lists the hash of Packages ==
+  48e762ef845aaa24781f30391239e34551602f725bb7840c1fde7ec8a15ed84b 619 main/binary-amd64/P
+  actual: 48e762ef845aaa24781f30391239e34551602f725bb7840c1fde7ec8a15ed84b
+== link 3: Packages lists the hash of each .deb ==
+Package: framegrab
+Version: 1.4.0-1
+Filename: pool/framegrab_1.4.0-1_amd64.deb
+SHA256: 690c22f6d5b54e8b878bb3d5df087f4d1a4791c26f7a2d4e253692548de6ca6e
+  actual: 690c22f6d5b54e8b878bb3d5df087f4d1a4791c26f7a2d4e253692548de6ca6e
+== apt with signed-by, against this repository ==
+Get:1 file:…/repo stable InRelease [1694 B]
+Get:1 file:…/repo stable InRelease [1694 B]
+Get:2 file:…/repo stable/main amd64 Packages [444 B]
+framegrab:
+  Installed: (none)
+  Candidate: 1.4.0-1
+Get:1 file:…/repo stable/main amd64 framegrab amd64 1.4.0-1 [3484 B]
+== tamper with the .deb in the pool (one byte), clear the cache, fetch again ==
+  Hash Sum mismatch
+  Hashes of expected file:
+  Hashes of received file:
+== tamper with Release instead (unsigned change) ==
+Err:1 file:…/repo stable InRelease
+  The following signatures were invalid: BADSIG 17F264F875BCCD48 Example Repo Signing <repo@example.org>
+W: An error occurred during the signature verification. The repository is not updated and the previous index files will be used. GPG error: 

@@ -1,0 +1,21 @@
+sun in 850+-25 nm: 45.8 W/m^2, in 940+-25 nm: 19.9 W/m^2, ratio 2.31
+sun 780-3000 nm (IEC 62471 IR-eye band): 426 W/m^2  (IEC 62471 exempt limit for t>1000 s: 100 W/m^2)
+irradiance at 0.20 m: peak 75.0 W/m^2, time-averaged 2.25 W/m^2 (duty 3.0%)
+irradiance at 0.65 m: peak 7.1 W/m^2, time-averaged 0.21 W/m^2 (duty 3.0%)
+LED peak at the face 7.1 W/m^2 vs sun in a 50 nm band at 940 nm 19.9 W/m^2 -> LED/sun 0.36
+same average LED power spread over a 33 ms exposure (continuous): LED/sun 0.011
+VCSEL + 10 nm filter: sun in 940+-5 nm 2.6 W/m^2 -> LED/sun 2.73
+gaze error sigma 2 deg: road ahead (centre) 100.0%, cluster (centre) 99.9%, infotainment (centre) 100.0%, rear-view mirror (centre) 98.7%, road ahead (near cluster edge) 84.0%
+gaze error sigma 4 deg: road ahead (centre) 97.6%, cluster (centre) 91.2%, infotainment (centre) 98.2%, rear-view mirror (centre) 75.3%, road ahead (near cluster edge) 69.4%
+gaze error sigma 6 deg: road ahead (centre) 86.3%, cluster (centre) 69.4%, infotainment (centre) 84.2%, rear-view mirror (centre) 48.8%, road ahead (near cluster edge) 62.9%
+gaze error sigma 8 deg: road ahead (centre) 73.4%, cluster (centre) 49.0%, infotainment (centre) 65.9%, rear-view mirror (centre) 32.8%, road ahead (near cluster edge) 57.4%
+1 deg at 0.8 m = 1.4 cm; 5 deg = 7.0 cm
+1 deg at 1.0 m = 1.7 cm; 5 deg = 8.7 cm
+ADDW area 3 boundary: 30 deg below horizontal; infotainment centre at -24 deg pitch lies above it
+60.5 GHz wavelength 4.96 mm; range resolution with 4 GHz sweep 3.75 cm
+  displacement 0.2 mm -> phase change 0.51 rad
+  displacement 1.0 mm -> phase change 2.54 rad
+  displacement 5.0 mm -> phase change 12.68 rad
+  empty : strongest 0.3-1.5 Hz component 0.010 rad at 0.57 Hz; peak/median 2.0
+  infant: strongest 0.3-1.5 Hz component 1.266 rad at 0.60 Hz; peak/median 249.6
+wrote cabin_data.json

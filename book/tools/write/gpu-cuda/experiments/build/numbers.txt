@@ -1,0 +1,39 @@
+Orin GPU: FP32 peak 5.32 TFLOPS, ridge FP32 26.0 FLOP/B, ridge FP16 tensor 208 FLOP/B
+bytes in flight to saturate DRAM: 113 KB total, 7.0 KB per SM, = 55 128-B warp loads per SM
+NV12 in 3.11 MB, FP16 CHW out 3.13 MB, ideal 6.24 MB -> 30.5 us at peak, 41.6 us at 150 GB/s
+  v0 k0_nv12_to_rgb    27.99 MB
+  v0 k0_resize         31.10 MB
+  v0 k0_normalize       9.35 MB
+v0 total 68.5 MB = 11.0x ideal; time ~ 468 us
+v2 issue 39 us vs memory 42 us -> ~58 us (both near their limit, overlap imperfect: x1.3)
+v3 issue 11 us vs memory 42 us -> ~46 us (memory bound)
+memory instructions per output pixel: v2 15, v3 1.5
+v1: 544 threads = 17 warps on 16 SMs (2.2% of resident-warp capacity); ~2079 cycles per pixel per thread x 960 -> ~1.5 ms
+v4: staging copy on Orin 6.2 MB -> 41 us; discrete H2D over PCIe 4.0 x16 (~25 GB/s pinned) 124 us, pageable (~12 GB/s) 259 us
+occupancy k2_fused_pixels     256 thr  34 regs      0 B smem ->  6 blocks 48 warps 100%  {'warps': 6, 'regs': 6, 'smem': 99, 'blocks': 16}
+occupancy k3_fused_2to1_vec   256 thr  24 regs      0 B smem ->  6 blocks 48 warps 100%  {'warps': 6, 'regs': 10, 'smem': 99, 'blocks': 16}
+occupancy mm_tiled           1024 thr  38 regs   8192 B smem ->  1 blocks 32 warps  67%  {'warps': 1, 'regs': 1, 'smem': 18, 'blocks': 16}
+occupancy mm_regblock         256 thr  40 regs   8192 B smem ->  6 blocks 48 warps 100%  {'warps': 6, 'regs': 6, 'smem': 18, 'blocks': 16}
+occupancy reduce_shuffle      256 thr  12 regs    128 B smem ->  6 blocks 48 warps 100%  {'warps': 6, 'regs': 16, 'smem': 145, 'blocks': 16}
+occupancy example 128 regs    256 thr 128 regs      0 B smem ->  2 blocks 16 warps  33%  {'warps': 6, 'regs': 2, 'smem': 99, 'blocks': 16}
+occupancy example 48 KB smem  128 thr  32 regs  49152 B smem ->  3 blocks 12 warps  25%  {'warps': 12, 'regs': 16, 'smem': 3, 'blocks': 16}
+preprocess intensity 2.8 FLOP/B -> attainable 425 GFLOP/s
+matmul N=2048 naive (no reuse) intensity   0.25 FLOP/B
+matmul N=2048 tiled T=32       intensity   8.00 FLOP/B
+matmul N=2048 regblock 64      intensity  16.00 FLOP/B
+reduction intensity 0.25 FLOP/B; 8 Mi floats -> 224 us
+coalescing float, stride 1                     4 sectors, efficiency 100.0%
+coalescing float, stride 1, +4 B offset        5 sectors, efficiency  80.0%
+coalescing float, stride 2                     8 sectors, efficiency  50.0%
+coalescing float, stride 32                   32 sectors, efficiency  12.5%
+coalescing byte, stride 2 (k2 luma)            2 sectors, efficiency  50.0%
+coalescing byte, rows 2*1920 apart (k1 luma)  32 sectors, efficiency   3.1%
+coalescing uint2 (k3 luma)                     8 sectors, efficiency 100.0%
+coalescing half, stride 1 (k2 store)           2 sectors, efficiency 100.0%
+shared stride  1 words: 1-way
+shared stride  2 words: 2-way
+shared stride  4 words: 4-way
+shared stride  8 words: 8-way
+shared stride 16 words: 16-way
+shared stride 32 words: 32-way
+shared stride 33 words: 1-way

@@ -1,0 +1,10 @@
+correct_prefix_bytes  naive_ns_per_compare  constant_time_ns_per_compare
+ 0    1.98   12.66
+ 4    3.80   12.27
+ 8    5.32   12.48
+12    8.38   12.66
+16    7.12   12.41
+20    8.23   12.52
+24    9.41   12.06
+28   11.12   12.97
+32   19.29   19.03

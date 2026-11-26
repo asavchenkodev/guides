@@ -1,0 +1,8 @@
+# peak RSS from /usr/bin/time; OS threads with 64 KB stacks
+go: 100000 goroutines started in 178 ms   peakRSS=265204KB 
+go: 1000000 goroutines started in 1924 ms   peakRSS=2608112KB 
+rust: 10000 OS threads started in 334 ms   peakRSS=98052KB 
+java: 100000 virtual threads started in 220 ms   peakRSS=181292KB 
+java: 1000000 virtual threads started in 1000 ms   peakRSS=1127264KB 
+java: 10000 platform threads started in 2485 ms   peakRSS=486012KB 
+java: 1 virtual threads started in 15 ms   peakRSS=43568KB 

@@ -1,0 +1,9 @@
+theta=0.000  JS=0.0000 (log2=0.6931)  dJS/dtheta=1.2125  W1=0.000
+theta=0.025  JS=0.0303 (log2=0.6931)  dJS/dtheta=2.2284  W1=0.025
+theta=0.050  JS=0.1114 (log2=0.6931)  dJS/dtheta=3.8172  W1=0.050
+theta=0.100  JS=0.3368 (log2=0.6931)  dJS/dtheta=4.4105  W1=0.100
+theta=0.150  JS=0.5268 (log2=0.6931)  dJS/dtheta=2.9611  W1=0.150
+theta=0.200  JS=0.6327 (log2=0.6931)  dJS/dtheta=1.4033  W1=0.200
+theta=0.300  JS=0.6893 (log2=0.6931)  dJS/dtheta=0.1345  W1=0.300
+theta=0.500  JS=0.6931 (log2=0.6931)  dJS/dtheta=0.0001  W1=0.500
+theta=1.000  JS=0.6931 (log2=0.6931)  dJS/dtheta=0.0000  W1=1.000

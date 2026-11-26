@@ -1,0 +1,14 @@
+{
+ "frame_split": {
+  "test_acc": 0.9388889074325562,
+  "field_acc": 0.7770000100135803,
+  "n_train": 1080,
+  "n_test": 360
+ },
+ "drive_split": {
+  "test_acc": 0.769444465637207,
+  "field_acc": 0.7436666488647461,
+  "n_train": 1080,
+  "n_test": 360
+ }
+}

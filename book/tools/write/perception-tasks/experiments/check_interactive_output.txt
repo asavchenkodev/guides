@@ -1,0 +1,13 @@
+Leaderboard noise (p=0.5, rho=0.6):
+  n=5000 gap=0.5 seed=0: +-95% 1.24 (sample 1.24, seed 0.00), P(wrong order)=21.5%
+  n=5000 gap=0.5 seed=0.2: +-95% 1.36 (sample 1.24, seed 0.55), P(wrong order)=23.5%
+  n=20000 gap=0.5 seed=0.2: +-95% 0.83 (sample 0.62, seed 0.55), P(wrong order)=11.9%
+  n=100000 gap=0.3 seed=0: +-95% 0.28 (sample 0.28, seed 0.00), P(wrong order)=1.7%
+  n=1000 gap=1 seed=0.2: +-95% 2.83 (sample 2.77, seed 0.55), P(wrong order)=24.4%
+Tracking through an occlusion:
+  tau=0.5 occ=12 maxAge=3: SORT [B ids 2, idsw 1, false 0]  BYTE [B ids 1, idsw 0, false 0]
+  tau=0.5 occ=12 maxAge=30: SORT [B ids 1, idsw 0, false 0]  BYTE [B ids 1, idsw 0, false 0]
+  tau=0.5 occ=20 maxAge=3: SORT [B ids 2, idsw 1, false 0]  BYTE [B ids 2, idsw 1, false 0]
+  tau=0.2 occ=12 maxAge=3: SORT [B ids 1, idsw 0, false 1]  BYTE [B ids 1, idsw 0, false 1]
+  tau=0.6 occ=6 maxAge=3: SORT [B ids 2, idsw 1, false 0]  BYTE [B ids 1, idsw 0, false 0]
+  tau=0.5 occ=4 maxAge=3: SORT [B ids 1, idsw 0, false 0]  BYTE [B ids 1, idsw 0, false 0]

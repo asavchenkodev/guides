@@ -1,0 +1,8 @@
+1 naive: full-sample beta/z, best params (1.0, 0.5), same-close fill, no cost Sharpe  2.92  (years 1-6  3.42, years 7-8  1.78)  total  217.5%
+2 + fill at the NEXT close (one-day delay)                     Sharpe  1.16  (years 1-6  1.37, years 7-8  0.70)  total   85.7%
+3 + costs 10 bps per unit traded                               Sharpe  0.43  (years 1-6  0.50, years 7-8  0.28)  total   32.9%
+4 + rolling beta/z (past only), best params (60, 2.5, 0.0) on ALL data Sharpe  0.56  (years 1-6  0.57, years 7-8  0.54)  total   32.0%
+5 walk-forward (params from past 2 y, trade next 6 m), years 3-8 Sharpe  0.14  (years 3-6  0.53, years 7-8 -0.67)  total    6.9%
+   parameters chosen per window: 120/1.5/0.0 120/1.5/0.0 120/2.5/0.0 120/2.5/0.0 120/2.5/0.0 120/2.5/0.0 120/2.0/0.0 40/2.0/0.5 20/2.5/0.5 40/2.5/0.5 60/2.5/0.0 60/2.0/0.0
+   estimated AR(1) phi years 1-6: 0.817 -> half-life 3.4 days (noise biases it down)
+   estimated AR(1) phi years 7-8: 0.944 -> half-life 11.9 days (noise biases it down)

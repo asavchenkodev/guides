@@ -1,0 +1,3 @@
+{"ch-4": "A path tracer solves the rendering equation by following random light paths backwards from the camera; its answers are physically grounded, and its cost is noise that falls only with the square root of the number of samples.",
+ "ch-6": "Rasterization wins on speed and determinism, path tracing on physical correctness and arbitrary lenses; modern engines increasingly mix the two.",
+ "ch-11": "The right renderer depends on the question: geometry and lens design, perception training data, or closed-loop testing each favour a different tool."}

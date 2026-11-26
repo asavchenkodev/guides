@@ -1,0 +1,65 @@
+<section class="chapter" id="ch-glossary">
+<h2><span class="num">G</span>Glossary</h2>
+<dl class="glossary">
+<dt id="gl-3a">3A</dt><dd>Auto exposure, white balance, focus — ISP control loop</dd>
+<dt>AR-HUD</dt><dd>Head-up display whose virtual image lies far enough ahead (about 7–15 m) and is wide enough to draw world-fixed graphics on the road</dd>
+<dt id="gl-atomic-commit">Atomic commit</dt><dd>All-or-nothing KMS display update at vblank</dd>
+<dt id="gl-bayer-cfa">Bayer / CFA</dt><dd>Colour filter mosaic; one colour per pixel</dd>
+<dt id="gl-block-linear">Block-linear</dt><dd>NVIDIA tiled memory layout</dd>
+<dt id="gl-cma">CMA</dt><dd>Linux Contiguous Memory Allocator</dd>
+<dt id="gl-crtc">CRTC</dt><dd>KMS object: a display pipe with timing and blending</dd>
+<dt id="gl-csi-2">CSI-2</dt><dd>MIPI camera interface; packet-based, virtual channels</dd>
+<dt id="gl-dma">DMA</dt><dd>Direct Memory Access by devices, without the CPU</dd>
+<dt id="gl-dma-buf">dma-buf</dt><dd>Linux shared buffer, passed as a file descriptor</dd>
+<dt id="gl-dma-fence">dma-fence</dt><dd>Kernel completion signal; sync_file in user space</dd>
+<dt id="gl-drm-master">DRM master</dt><dd>The one process allowed to change the display</dd>
+<dt id="gl-egl">EGL</dt><dd>Glue between GLES/Vulkan and the platform</dd>
+<dt id="gl-eglimage">EGLImage</dt><dd>Handle to an external image, e.g. a camera dma-buf</dd>
+<dt id="gl-eglstream">EGLStream</dt><dd>NVIDIA producer→consumer frame stream</dd>
+<dt id="gl-evs">EVS</dt><dd>Android Automotive Exterior View System</dd>
+<dt id="gl-external-texture">External texture</dt><dd>GLES texture from an EGLImage; YUV sampled as RGB</dd>
+<dt>Eyebox</dt><dd>Region in which the driver's eyes see the complete HUD image</dd>
+<dt id="gl-fmvss-111">FMVSS 111</dt><dd>US rear-visibility rule: image within 2.0 s</dd>
+<dt id="gl-fourcc">Fourcc</dt><dd>Four-character pixel format code (NV12, UYVY)</dd>
+<dt id="gl-gbm">GBM</dt><dd>Generic Buffer Management for scanout buffers</dd>
+<dt id="gl-glass-to-glass">Glass-to-glass</dt><dd>Lens-to-display latency, measured externally</dd>
+<dt id="gl-gles">GLES</dt><dd>OpenGL ES, embedded graphics API</dd>
+<dt id="gl-hwc">HWC</dt><dd>Android Hardware Composer (plane decisions)</dd>
+<dt id="gl-implicit-explicit-sync">Implicit / explicit sync</dt><dd>Fences hidden in the buffer vs passed alongside</dd>
+<dt id="gl-imr">IMR</dt><dd>Immediate-mode rendering GPU</dd>
+<dt id="gl-iommu-smmu">IOMMU / SMMU</dt><dd>Address translation and isolation for DMA devices</dd>
+<dt id="gl-isp">ISP</dt><dd>Image Signal Processor: raw → image</dd>
+<dt id="gl-ivi-shell">IVI shell</dt><dd>Weston shell where surfaces are placed by ID</dd>
+<dt id="gl-kms">KMS</dt><dd>Kernel Mode Setting: Linux display control</dd>
+<dt>Late warp</dt><dd>Final pass that shifts a rendered frame with the freshest pose just before scanout; shortens the prediction horizon</dd>
+<dt id="gl-ldc">LDC</dt><dd>Lens distortion correction (mesh warp)</dd>
+<dt id="gl-lfm">LFM</dt><dd>LED flicker mitigation in sensors</dd>
+<dt id="gl-mailbox">Mailbox</dt><dd>Presentation policy: newest frame wins</dd>
+<dt>Misregistration</dt><dd>Offset between where an AR graphic is drawn and where the real point it refers to is seen</dd>
+<dt id="gl-modifier">Modifier</dt><dd>64-bit code describing tiling/compression</dd>
+<dt>Motion-to-photon latency</dt><dd>Time from sampling the motion (pose) to the light reaching the eye; the latency that matters for optical see-through AR</dd>
+<dt id="gl-nullws">NullWS</dt><dd>PowerVR EGL platform without a window system</dd>
+<dt id="gl-nv12">NV12</dt><dd>YUV 4:2:0, Y plane + interleaved UV plane</dd>
+<dt id="gl-openvx">OpenVX</dt><dd>Khronos graph API for vision (TI TIOVX)</dd>
+<dt id="gl-page-flip">Page flip</dt><dd>Switching the scanned buffer at vblank</dd>
+<dt>PGU</dt><dd>Picture generation unit: the HUD's image source (LCD, DLP, LCoS or laser scanner)</dd>
+<dt id="gl-plane">Plane</dt><dd>Display controller layer reading its own buffer</dd>
+<dt id="gl-pwl">PWL</dt><dd>Piece-wise linear companding curve for HDR</dd>
+<dt>Registration</dt><dd>Property of an AR graphic of covering the real object it refers to, for the viewer, at the moment of viewing</dd>
+<dt id="gl-render-node">Render node</dt><dd>Unprivileged Linux GPU device node</dd>
+<dt id="gl-rolling-shutter">Rolling shutter</dt><dd>Rows exposed and read out one after another</dd>
+<dt>Safety renderer</dt><dd>Small certifiable renderer that draws safety-relevant content (telltales) on an independent path and top plane</dd>
+<dt id="gl-serdes">SerDes</dt><dd>Serializer/deserializer link (GMSL, FPD-Link)</dd>
+<dt id="gl-sotif">SOTIF</dt><dd>ISO 21448, safety of the intended functionality</dd>
+<dt id="gl-stride-pitch">Stride / pitch</dt><dd>Bytes from one row start to the next</dd>
+<dt id="gl-tbr-tbdr">TBR / TBDR</dt><dd>Tile-based (deferred) rendering GPU</dd>
+<dt>Telltale</dt><dd>Warning or status lamp symbol on the cluster; identification regulated (e.g. UN R121)</dd>
+<dt id="gl-ubwc">UBWC</dt><dd>Qualcomm lossless bandwidth compression</dd>
+<dt id="gl-v4l2">V4L2</dt><dd>Video4Linux2 capture API</dd>
+<dt>Virtual image distance (VID)</dt><dd>Distance at which the HUD image appears to the driver</dd>
+<dt id="gl-vsync-vblank">Vsync / vblank</dt><dd>Start of the vertical blanking interval</dd>
+<dt>Warp map</dt><dd>Mesh that pre-distorts the HUD image to cancel windscreen and mirror distortion for a given eye position</dd>
+<dt id="gl-wayland">Wayland</dt><dd>Protocol between clients and a compositor</dd>
+<dt>World-fixed</dt><dd>Graphic defined in road coordinates that must stay on its real-world location (opposite: screen-fixed)</dd>
+</dl>
+</section>

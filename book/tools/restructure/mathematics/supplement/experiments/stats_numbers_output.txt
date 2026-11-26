@@ -1,0 +1,55 @@
+== Ch14 distributions
+k=0: binom 0.1353  poisson 0.1353
+k=1: binom 0.2707  poisson 0.2707
+k=2: binom 0.2707  poisson 0.2707
+k=3: binom 0.1804  poisson 0.1804
+k=4: binom 0.0902  poisson 0.0902
+P(no failure in 10k h at 1e-5/h) = 0.9048
+fleet 100k veh x 500 h x 100 FIT -> expected 5.0 per year; P(>=1) = 0.9933
+8-bit uniform quantization rms 0.0011320593513522075 SQNR(N=8) 6.02N+1.76 = 49.919999999999995
+at least one FP in 1 h at 30 fps, p=1e-5: 0.6604 expected 1.08
+birthday 23/365: 0.5073
+16-bit ids, 300 objects: 0.4956  32-bit, 77163: 0.5  32-bit, 10k: 0.01157
+coupon 20 classes: 71.95
+coupon with one 1% class: mean 121.7
+Monty switch win rate 0.6657
+A {'day': 0.95, 'night': 0.6} total 0.918
+B {'day': 0.96, 'night': 0.62} total 0.682
+worst slice run1 mean 0.8473 same slice run2 0.8999
+== Ch15 information theory
+softmax [0.659 0.242 0.099] CE(class0) nats 0.417 bits 0.602 grad [-0.341  0.242  0.099]
+CE if true class 2: 2.317
+entropy of pred 1.222 bits; uniform 3 classes 1.585
+T 0.5 [0.864 0.117 0.019]
+T 2.0 [0.502 0.304 0.194]
+T 4.0 [0.417 0.324 0.259]
+label-smoothed target [0.9333 0.0333 0.0333] min CE = H(y) 0.2911
+H2 0.5 1.0
+H2 0.9 0.469
+H2 0.99 0.081
+H(70/20/10) 1.157
+forward KL fit mu,sigma -0.0 2.088  moment sigma 2.088
+reverse KL fit mu,sigma 1.997 0.605
+KL(p||q_fwd) 0.555 KL(q_rev||p) 0.692
+KL(a||b) 0.1838 KL(b||a) 0.192
+== Ch16 validation statistics
+k=0: n=29956  poisson factor 2.996
+k=1: n=47437  poisson factor 4.744
+k=2: n=62956  poisson factor 6.296
+k=3: n=77535  poisson factor 7.754
+n at 99% k=0: 46050
+OC n=29956 k=0 true 0.0001 pass 0.05 | n=62956 k=2: 0.05
+OC n=29956 k=0 true 5e-05 pass 0.224 | n=62956 k=2: 0.391
+OC n=29956 k=0 true 3.33e-05 pass 0.369 | n=62956 k=2: 0.651
+OC n=29956 k=0 true 1e-05 pass 0.741 | n=62956 k=2: 0.974
+RAND miles 274.83782326183405 M
+192/200: wald [0.9328,0.9872] wilson (0.9231, 0.9796) cp (np.float64(0.9227), np.float64(0.9826))
+1920/2000: wald [0.9514,0.9686] wilson (0.9505, 0.9677) cp (np.float64(0.9505), np.float64(0.9682))
+199/200: wald [0.9852,1.0048] wilson (0.9722, 0.9991) cp (np.float64(0.9725), np.float64(0.9999))
+one-sided 95% CP upper for 0/n=3000: 0.000998 3/n 0.001
+McNemar chi2 3.015 p 0.0825 exact p 0.0817
+unpaired chi2 p 0.2919
+20 slices false alarm: 0.642
+n per model for 95->96%: 6745
+ICC rho 0.0385 design effect 8.65 n_eff 2311
+coverage naive 0.503 cluster bootstrap 0.925 mean widths naive/boot [0.0039 0.0111]

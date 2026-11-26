@@ -1,0 +1,7 @@
+dijkstra: expanded 466 cells of 504 free, path cost 38.04
+astar   : expanded 278 cells of 504 free, path cost 38.04
+rrt     : first path at node 220 (cost 49.5); n=60: cost None; n=250: cost 49.5; n=1200: cost 49.5
+rrtstar : first path at node 220 (cost 38.52); n=60: cost None; n=250: cost 37.89; n=1200: cost 36.54
+rrt      8 seeds: final cost at 1200 nodes min 39.0 mean 47.5 max 52.4; first-solution nodes [159, 151, 297, 186, 182, 129, 220, 218]
+rrtstar  8 seeds: final cost at 1200 nodes min 35.3 mean 36.6 max 37.5; first-solution nodes [159, 151, 297, 186, 182, 129, 220, 218]
+grid optimum (8-connected) 38.04; straight-line 28.2

@@ -1,0 +1,62 @@
+<section class="chapter" id="ch-glossary">
+<h2><span class="num">G</span>Glossary</h2>
+<dl class="glossary">
+<dt id="gl-adaptive-threshold">Adaptive threshold</dt><dd>Threshold that compares each pixel with its local mean (or a weighted local statistic) plus a margin, so it follows illumination.</dd>
+<dt id="gl-aliasing">Aliasing</dt><dd>Detail finer than the sampling grid can represent reappearing as a false, coarser pattern; prevented by low-pass filtering before subsampling.</dd>
+<dt id="gl-aperture-problem">Aperture problem</dt><dd>Through a small window only the motion component across an edge is observable.</dd>
+<dt id="gl-bilateral">Bilateral filter</dt><dd>Edge-preserving smoother whose weights depend on spatial distance and on brightness similarity.</dd>
+<dt id="gl-bundle-adjustment">Bundle adjustment</dt><dd>Joint minimisation of all reprojection errors over camera poses and 3D points, exploiting sparsity.</dd>
+<dt id="gl-census">Census transform</dt><dd>Bit string of which neighbours are darker than the centre pixel; a robust stereo matching cost.</dd>
+<dt id="gl-charuco">ChArUco</dt><dd>Checkerboard with ArUco markers in the white squares, giving every corner a unique ID.</dd>
+<dt id="gl-cheirality">Cheirality check</dt><dd>Choosing the decomposition of E that places triangulated points in front of both cameras.</dd>
+<dt id="gl-clahe">CLAHE</dt><dd>Contrast-limited adaptive histogram equalisation: per-tile equalisation with a clipped histogram and bilinear blending of tile mappings.</dd>
+<dt id="gl-connected-components">Connected components</dt><dd>Groups of foreground pixels joined by 4- or 8-neighbour paths, labelled as separate objects with area, box and centroid.</dd>
+<dt id="gl-correlation">Correlation vs convolution</dt><dd>Correlation slides the kernel as is; convolution flips it first. Identical for symmetric kernels, opposite sign for derivatives.</dd>
+<dt id="gl-disparity">Disparity</dt><dd>Horizontal shift of a point between rectified stereo images; depth Z = f b / d.</dd>
+<dt id="gl-dlt">DLT</dt><dd>Direct Linear Transform: linear estimation of H, F or P via SVD, after Hartley normalisation.</dd>
+<dt id="gl-epipolar-line">Epipolar line</dt><dd>Line in one image on which the match of a point from the other image must lie.</dd>
+<dt id="gl-epnp">EPnP</dt><dd>PnP solver expressing all points through four virtual control points; linear and O(n).</dd>
+<dt id="gl-essential-matrix">Essential matrix (E)</dt><dd>E = [t]×R relating normalised coordinates of two calibrated views; 5 degrees of freedom.</dd>
+<dt id="gl-fast">FAST</dt><dd>Corner detector testing a contiguous arc of brighter or darker pixels on a 16-pixel circle.</dd>
+<dt id="gl-foe">Focus of expansion (FOE)</dt><dd>Image point from which flow radiates in forward motion; the epipole.</dd>
+<dt id="gl-fundamental-matrix">Fundamental matrix (F)</dt><dd>Pixel-coordinate counterpart of E, x₂ᵀFx₁ = 0; rank 2, 7 degrees of freedom.</dd>
+<dt id="gl-gating">Gating</dt><dd>Allowing only measurements within a Mahalanobis distance threshold to update a track.</dd>
+<dt id="gl-gauge">Gauge freedom</dt><dd>Transformations of a reconstruction (rotation, translation, scale) that change no residual; must be fixed before covariances exist.</dd>
+<dt id="gl-gaussian-pyramid">Gaussian pyramid</dt><dd>Sequence of images, each blurred and subsampled by two from the previous one; total cost about 4/3 of the base image.</dd>
+<dt id="gl-harris">Harris / Shi–Tomasi</dt><dd>Corner scores from the eigenvalues of the structure tensor.</dd>
+<dt id="gl-histogram-equalisation">Histogram equalisation</dt><dd>Grey-level mapping through the cumulative histogram that flattens the output histogram.</dd>
+<dt id="gl-hog">HOG</dt><dd>Histograms of oriented gradients in cells; the classic pedestrian descriptor with a linear SVM.</dd>
+<dt id="gl-homography">Homography</dt><dd>3 × 3 mapping between views of a plane, or of any scene under pure rotation; 8 degrees of freedom.</dd>
+<dt id="gl-hough">Hough transform</dt><dd>Voting in parameter space to find lines or other shapes from edge points.</dd>
+<dt id="gl-hungarian">Hungarian algorithm</dt><dd>Optimal one-to-one assignment on a cost matrix; used for detection-to-track association.</dd>
+<dt id="gl-hysteresis">Hysteresis threshold</dt><dd>Two thresholds: values above the high one are accepted, values between them only if connected to accepted ones.</dd>
+<dt id="gl-imm">IMM</dt><dd>Interacting multiple models: several motion models run in parallel and are mixed by probability.</dd>
+<dt id="gl-inverse-depth">Inverse depth</dt><dd>Parametrising a point by 1/Z, which is close to Gaussian under image noise even for distant points.</dd>
+<dt id="gl-klt">KLT / Lucas–Kanade</dt><dd>Sparse optical flow assuming a window moves rigidly; solved iteratively over an image pyramid.</dd>
+<dt id="gl-laplacian-pyramid">Laplacian pyramid</dt><dd>Band-pass decomposition: each level is a Gaussian level minus the upsampled next one; reconstructs the image exactly.</dd>
+<dt id="gl-line-buffer">Line buffer</dt><dd>On-chip memory holding the last image rows so a k×k local operator can run on a pixel stream (k − 1 lines).</dd>
+<dt id="gl-loop-closure">Loop closure</dt><dd>Recognising a revisited place and adding a constraint that removes accumulated drift.</dd>
+<dt id="gl-median-filter">Median filter</dt><dd>Rank filter that outputs the median of its window; removes impulses and keeps step edges.</dd>
+<dt id="gl-nms">Non-maximum suppression</dt><dd>Keeping only responses that are local maxima (across an edge in Canny, among overlapping boxes in detectors).</dd>
+<dt id="gl-opening">Opening / closing</dt><dd>Erosion then dilation (removes small bright parts) / dilation then erosion (fills small dark gaps); both keep object size.</dd>
+<dt id="gl-orb">ORB</dt><dd>Oriented FAST and rotated BRIEF: 256-bit binary descriptor matched by Hamming distance.</dd>
+<dt id="gl-otsu">Otsu's method</dt><dd>Global threshold that maximises the between-class variance of the grey-level histogram.</dd>
+<dt id="gl-p3p">P3P</dt><dd>Minimal PnP solver from three points, up to four solutions; used inside RANSAC.</dd>
+<dt id="gl-pnp">PnP</dt><dd>Perspective-n-Point: camera pose from known 3D points and their image positions.</dd>
+<dt id="gl-ransac">RANSAC</dt><dd>Fit models to random minimal samples and keep the one with the most inliers.</dd>
+<dt id="gl-ratio-test">Ratio test</dt><dd>Accept a descriptor match only if it is clearly better than the second-best match.</dd>
+<dt id="gl-rectification">Rectification</dt><dd>Warping a stereo pair so that epipolar lines become image rows.</dd>
+<dt id="gl-reprojection-error">Reprojection error</dt><dd>Pixel distance between observed points and points predicted by the model.</dd>
+<dt id="gl-schur">Schur complement</dt><dd>Eliminating 3D points from the bundle-adjustment normal equations to leave a small camera system.</dd>
+<dt id="gl-separable">Separable filter</dt><dd>A kernel that is the outer product of a column and a row, applied as two 1-D passes at 2k instead of k² cost.</dd>
+<dt id="gl-sgm">SGM</dt><dd>Semi-Global Matching: stereo cost aggregation along many 1D paths with smoothness penalties.</dd>
+<dt id="gl-sift">SIFT</dt><dd>Scale-invariant feature transform: DoG keypoints with 128-D gradient-histogram descriptors.</dd>
+<dt id="gl-slam">SLAM</dt><dd>Simultaneous localisation and mapping: odometry plus a map and loop closure.</dd>
+<dt id="gl-structure-tensor">Structure tensor</dt><dd>2 × 2 matrix of summed gradient products in a window; shared by corner detection and Lucas–Kanade.</dd>
+<dt id="gl-structuring-element">Structuring element</dt><dd>The small shape that morphological operators fit into or around the image (square, line, disc).</dd>
+<dt id="gl-ttc">Time to collision (TTC)</dt><dd>s/(ds/dt) from the image growth of an object; needs no distance.</dd>
+<dt id="gl-top-hat">Top-hat transform</dt><dd>Image minus its opening (white) or closing minus image (black): keeps structures narrower than the element.</dd>
+<dt id="gl-vo">Visual odometry</dt><dd>Estimating camera ego-motion from image sequences.</dd>
+<dt id="gl-zhang">Zhang's method</dt><dd>Planar-target intrinsic calibration: per-image homographies, closed-form K, then nonlinear refinement.</dd>
+</dl>
+</section>

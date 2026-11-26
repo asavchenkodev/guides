@@ -1,0 +1,9 @@
+observations 1800 (96 outliers), parameters 929, residuals 3600
+initial point RMS error 24.7 cm, worst 0.96 m
+initial inlier RMS 9.99 px, Jacobian fill 0.84 %
+linear loss, sparse: nfev 262, njev 261, points off by > 1 m: 299, time 3.68 s, inlier RMS 43.433 px, point RMS error 3613.1 cm, max rot err 13.675 deg, status 2
+huber f_scale=1, sparse: nfev 29, njev 8, points off by > 1 m: 0, time 0.11 s, inlier RMS 7.479 px, point RMS error 24.0 cm, max rot err 1.000 deg, status 4
+cauchy f_scale=1, sparse: nfev 27460, njev 27441, points off by > 1 m: 0, time 206.54 s, inlier RMS 0.608 px, point RMS error 5.4 cm, max rot err 0.055 deg, status 2
+cauchy f_scale=1, tr_solver='exact': nfev 130, njev 97, points off by > 1 m: 0, time 66.14 s, inlier RMS 0.608 px, point RMS error 1.8 cm, max rot err 0.042 deg, status 2
+huber f_scale=1, tr_solver='exact': nfev 29, njev 8, points off by > 1 m: 0, time 4.73 s, inlier RMS 7.479 px, point RMS error 24.0 cm, max rot err 1.000 deg, status 4
+EXIT 0

@@ -1,0 +1,8 @@
+GOGC=25: peak 75 MB, 237 cycles/s, 1.87 cores = 46.9 % of 4
+GOGC=50: peak 90 MB, 119 cycles/s, 0.94 cores = 23.4 % of 4
+GOGC=100: peak 120 MB, 59 cycles/s, 0.47 cores = 11.7 % of 4
+GOGC=200: peak 180 MB, 30 cycles/s, 0.23 cores = 5.9 % of 4
+GOGC=400: peak 300 MB, 15 cycles/s, 0.12 cores = 2.9 % of 4
+GOGC=800: peak 540 MB, 7 cycles/s, 0.06 cores = 1.5 % of 4
+live 64 MB, 500 MB/s, GOGC 100: peak 128 MB, 7.8 cycles/s, 0.066 cores
+live 512 MB, 500 MB/s, GOGC 100: peak 1024 MB, 1.0 cycles/s, 0.066 cores

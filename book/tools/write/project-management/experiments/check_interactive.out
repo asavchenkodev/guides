@@ -1,0 +1,12 @@
+n=1 tail=6 buf=0: pOne=25.0 % pAll=25.0 % p50=11.10 p80=12.90 buffer80=2.90 oneMean=11.33 oneP50=11.10 oneP80=12.90
+n=5 tail=6 buf=0: pOne=25.0 % pAll=0.1 % p50=13.51 p80=14.55 buffer80=4.55 oneMean=11.33 oneP50=11.10 oneP80=12.90
+n=5 tail=6 buf=2: pOne=66.7 % pAll=13.2 % p50=13.51 p80=14.55 buffer80=4.55 oneMean=11.33 oneP50=11.10 oneP80=12.90
+n=5 tail=6 buf=4: pOne=91.7 % pAll=64.7 % p50=13.51 p80=14.55 buffer80=4.55 oneMean=11.33 oneP50=11.10 oneP80=12.90
+n=1 tail=2 buf=0: pOne=50.0 % pAll=50.0 % p50=10.00 p80=10.74 buffer80=0.74 oneMean=10.00 oneP50=10.00 oneP80=10.74
+n=5 tail=2 buf=0: pOne=50.0 % pAll=3.1 % p50=10.98 p80=11.41 buffer80=1.41 oneMean=10.00 oneP50=10.00 oneP80=10.74
+n=8 tail=6 buf=0: pOne=25.0 % pAll=0.0 % p50=14.00 p80=14.85 buffer80=4.85 oneMean=11.33 oneP50=11.10 oneP80=12.90
+n=5 tail=12 buf=0: pOne=14.3 % pAll=0.0 % p50=17.34 p80=19.29 buffer80=9.29 oneMean=13.33 oneP50=12.83 oneP80=16.20
+n=3 tail=6 buf=0: pOne=25.0 % pAll=1.6 % p50=12.85 p80=14.15 buffer80=4.15 oneMean=11.33 oneP50=11.10 oneP80=12.90
+MC n=5 tail=6: P(on time)=0.1 % P80=14.56
+PERT 6/8/16: mean=9.00 sd=1.67
+chain of 4: sum ML=21 sum mean=23.67 sd=2.30 P80~25.60

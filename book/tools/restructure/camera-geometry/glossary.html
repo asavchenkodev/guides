@@ -1,0 +1,36 @@
+<section class="chapter" id="ch-glossary">
+<h2><span class="num">G</span>Glossary</h2>
+<dl class="glossary">
+<dt id="gl-ae-awb">AE / AWB</dt><dd>Auto-exposure / auto-white-balance, run in the ISP per camera.</dd>
+<dt id="gl-bev">BEV</dt><dd>Bird's-eye view: a top-down representation, either an image (top view) or a learned feature grid.</dd>
+<dt id="gl-bowl-view">Bowl view</dt><dd>3D surround view rendering the camera images onto a bowl-shaped surface around the car.</dd>
+<dt id="gl-bundle-adjustment">Bundle adjustment</dt><dd>Joint non-linear optimisation of camera parameters and target or scene geometry minimising reprojection error.</dd>
+<dt id="gl-double-sphere">Double sphere / EUCM</dt><dd>Extensions of the unified camera model with closed-form projection and unprojection, popular in SLAM.</dd>
+<dt id="gl-eol">EOL</dt><dd>End of line: final production step, at the camera supplier (intrinsics) or the vehicle plant (extrinsics).</dd>
+<dt id="gl-equidistant">Equidistant projection</dt><dd>r = f θ: uniform pixels per degree; the reference for most automotive fisheyes ("f-θ lens").</dd>
+<dt id="gl-extrinsics">Extrinsics</dt><dd>Pose of the camera relative to the vehicle: 3 rotations, 3 translations.</dd>
+<dt id="gl-flat-world">Flat-world assumption</dt><dd>Treating every pixel as lying on the road plane z = 0; exact for markings, smears anything with height.</dd>
+<dt id="gl-fmvss-111">FMVSS 111</dt><dd>US rear-visibility standard: rear image within 2.0 s of selecting reverse, test objects up to 6.1 m.</dd>
+<dt id="gl-guidelines">Guidelines</dt><dd>Static or steering-dependent ground curves projected into the camera image as an overlay.</dd>
+<dt id="gl-homography">Homography</dt><dd>3 × 3 projective mapping between two planes; used for ground-plane views and target-based pose.</dd>
+<dt id="gl-image-circle">Image circle</dt><dd>The round area of the sensor illuminated by a fisheye lens.</dd>
+<dt id="gl-intrinsics">Intrinsics</dt><dd>Camera-internal parameters: focal length, principal point, distortion.</dd>
+<dt id="gl-ipm">IPM</dt><dd>Inverse perspective mapping: re-projecting an image onto the ground plane.</dd>
+<dt id="gl-iso-8855">ISO 8855</dt><dd>Vehicle axis convention: x forward, y left, z up, right-handed.</dd>
+<dt id="gl-kannala-brandt">Kannala–Brandt model</dt><dd>Fisheye model θ<sub>d</sub> = θ(1 + k₁θ² + … + k₄θ⁸); OpenCV's fisheye module.</dd>
+<dt id="gl-lca">LCA</dt><dd>Lateral chromatic aberration: colour-dependent magnification causing colour fringes.</dd>
+<dt id="gl-lsc">LSC</dt><dd>Lens shading correction: ISP gain grid compensating vignetting and colour shading.</dd>
+<dt id="gl-lut">LUT / mesh</dt><dd>Precomputed map from output pixels to source pixels; dense per pixel or sparse with interpolation.</dd>
+<dt id="gl-online-calibration">Online calibration</dt><dd>Target-free estimation of calibration (mainly extrinsics) during normal driving.</dd>
+<dt id="gl-photometric-harmonisation">Photometric harmonisation</dt><dd>Per-camera, per-channel gains estimated from overlaps so stitched zones match in brightness and colour.</dd>
+<dt id="gl-pixels-per-degree">Pixels per degree</dt><dd>Angular resolution; the right resolution measure for a fisheye camera, not megapixels.</dd>
+<dt id="gl-pnp">PnP</dt><dd>Perspective-n-Point: computing a camera pose from known 3D points and their image positions.</dd>
+<dt id="gl-principal-point">Principal point</dt><dd>Pixel where the optical axis meets the sensor, (c<sub>x</sub>, c<sub>y</sub>).</dd>
+<dt id="gl-reprojection-error">Reprojection error</dt><dd>Pixel distance between observed and model-predicted image points.</dd>
+<dt id="gl-seam">Seam</dt><dd>Boundary between the zones of two cameras in a stitched view.</dd>
+<dt id="gl-sotif">SOTIF</dt><dd>Safety of the intended functionality (ISO 21448): hazards from performance limitations without faults.</dd>
+<dt id="gl-ucm">Unified camera model (UCM)</dt><dd>Projects a point onto a unit sphere and then through a pinhole shifted back by ξ; handles fields above 180°.</dd>
+<dt id="gl-un-r158">UN R158</dt><dd>UN regulation on devices for reversing motion, including camera systems covering about 0.3–3.5 m behind the vehicle.</dd>
+<dt id="gl-vanishing-point">Vanishing point</dt><dd>Image point where projections of parallel 3D lines meet; depends only on camera rotation.</dd>
+</dl>
+</section>

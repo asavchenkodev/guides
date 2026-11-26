@@ -1,0 +1,10 @@
+params 4178
+rank 0: |local grad - full-batch grad| max 1.989e-01; after DDP all-reduce max diff 5.588e-08
+rank 1: |local grad - full-batch grad| max 1.989e-01; after DDP all-reduce max diff 5.588e-08
+ranks identical after all-reduce: True
+gradient accumulation 4x4 vs batch 16, BN=False: relative difference 1.16e-07
+gradient accumulation 4x4 vs batch 16, BN=True: relative difference 3.50e-02
+ResNet-50: 0.05 GB of gradients, ring all-reduce sends 0.09 GB per GPU per step (N=8); at 25 GB/s 3.6 ms, at 300 GB/s 0.30 ms
+detector 7M: 0.01 GB of gradients, ring all-reduce sends 0.02 GB per GPU per step (N=8); at 25 GB/s 1.0 ms, at 300 GB/s 0.08 ms
+ViT-L: 0.61 GB of gradients, ring all-reduce sends 1.06 GB per GPU per step (N=8); at 25 GB/s 42.6 ms, at 300 GB/s 3.55 ms
+7B LLM: 14.00 GB of gradients, ring all-reduce sends 24.50 GB per GPU per step (N=8); at 25 GB/s 980.0 ms, at 300 GB/s 81.67 ms

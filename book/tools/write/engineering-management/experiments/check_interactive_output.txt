@@ -1,0 +1,24 @@
+Panel model (strong = top 25 % of true performance)
+one structured               R=0.420 kEff=1.00 strong|hired=43.9% strong rejected=56.1% pHire=25.0%
+one unstructured             R=0.190 kEff=1.00 strong|hired=33.0% strong rejected=67.0% pHire=25.0%
+4 structured independent     R=0.679 kEff=4.00 strong|hired=58.8% strong rejected=41.2% pHire=25.0%
+4 structured rho .5          R=0.505 kEff=1.60 strong|hired=48.4% strong rejected=51.6% pHire=25.0%
+8 structured independent     R=0.795 kEff=8.00 strong|hired=67.2% strong rejected=32.8% pHire=25.0%
+4 unstructured independent   R=0.361 kEff=4.00 strong|hired=40.9% strong rejected=59.1% pHire=25.0%
+4 unstructured rho .5        R=0.238 kEff=1.60 strong|hired=35.1% strong rejected=64.9% pHire=25.0%
+4 structured, top 10 %       R=0.679 kEff=4.00 strong|hired=74.4% strong rejected=70.2% pHire=10.0%
+4 structured, top 40 %       R=0.679 kEff=4.00 strong|hired=48.4% strong rejected=22.6% pHire=40.0%
+6 structured rho .2          R=0.625 kEff=3.00 strong|hired=55.3% strong rejected=44.7% pHire=25.0%
+4 structured rho .2          R=0.591 kEff=2.50 strong|hired=53.2% strong rejected=46.8% pHire=25.0%
+
+Capacity model (team of 6, offers for 6 months)
+default US-like notice hires=9 min=5.12@1 breakEven=6 m3=5.52 m6=9.15 m9=13.54 m12=15.00 end=15.00 heads_end=15
+German notice          hires=9 min=5.12@3 breakEven=8 m3=5.12 m6=6.80 m9=10.94 m12=14.35 end=15.00 heads_end=15
+fast                   hires=18 min=4.25@1 breakEven=6 m3=5.05 m6=12.30 m9=21.08 m12=24.00 end=24.00 heads_end=24
+fast German            hires=18 min=4.25@3 breakEven=8 m3=4.25 m6=7.60 m9=15.88 m12=22.70 end=24.00 heads_end=24
+slow                   hires=3 min=5.71@1 breakEven=6 m3=5.84 m6=7.05 m9=8.51 m12=9.00 end=9.00 heads_end=9
+ramp 3                 hires=9 min=5.29@1 breakEven=4 m3=6.99 m6=12.08 m9=15.00 m12=15.00 end=15.00 heads_end=15
+ramp 9                 hires=9 min=4.94@2 breakEven=8 m3=5.04 m6=7.20 m9=11.10 m12=14.03 end=15.00 heads_end=15
+
+Funnel hours per hire: tech screens 12x1.25 = 15 ; onsite 5 loops x 4 x 1.5 = 30 ; debriefs 5 x 4 x 0.5 = 10 ; total 55
+Communication paths n(n-1)/2: 4:6 6:15 8:28 11:55 15:105 22:231

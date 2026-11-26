@@ -1,0 +1,1368 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="guide-id" content="simulation-validation">
+<meta name="guide-version" content="2026-11-07">
+<title>Simulation, ROS and virtual validation</title>
+<!-- book:head -->
+<!-- /book:head -->
+</head>
+<body>
+<div class="g-layout">
+<nav class="g-toc" aria-label="Contents"></nav>
+<main class="g-doc" data-guide>
+<header class="g-title">
+  <div class="kicker"></div>
+  <h1>Simulation, ROS and virtual validation</h1>
+  <p class="subtitle">How driving software is tested before, beside and after the real car: ROS 2 and DDS as the plumbing of
+  prototypes and simulators; what a driving simulator is made of; how scenarios are written down with the ASAM standards;
+  sensor, vehicle and traffic models; synthetic data and the sim-to-real gap; software-, hardware- and vehicle-in-the-loop
+  setups; replay and determinism; and how thousands of scenario runs become a pass/fail verdict in CI. One scenario runs
+  through the whole chapter: a child steps out from behind a parked van in front of a car whose emergency braking (AEB) is
+  the software under test.</p>
+</header>
+
+<section class="chapter" id="ch-1">
+<h2><span class="num">1</span>The big picture: why driving software is tested in simulation</h2>
+<p class="lead">A car cannot be driven enough kilometres to prove that its automated functions are safe, and the dangerous
+situations are exactly the ones nobody wants to stage on a real road. Simulation exists to make rare, dangerous and
+repeatable situations cheap. Everything else in this chapter is about making those simulated situations trustworthy.</p>
+
+<section id="s-1-1">
+<h3><span class="num">1.1</span>Why kilometres alone cannot prove safety</h3>
+<p>The classic argument comes from a RAND study (Kalra and Paddock, 2016). Human drivers in the US caused about 1.09
+fatalities per 100 million miles. To show with 95% confidence that an automated vehicle is at least that good, assuming it
+never has a fatal crash during the test, it would have to drive about 275 million miles. The number comes from the "rule
+of three": if zero events are observed in <i>n</i> trials, the 95% upper bound on the event rate is roughly 3/<i>n</i>, so
+<i>n</i> = 3 / 1.09×10<sup>−8</sup> ≈ 275 million. A fleet of 100 cars driving around the clock at 40 km/h would need more
+than ten years, and any software change would, strictly, restart the count.</p>
+<p>Emergency braking is a smaller problem than full automation, but it has the same shape. The situations that matter, such
+as a child running out from behind a parked van, are rare in normal driving, impossible to repeat exactly, and unethical
+to provoke with a real child. A test track with a dummy pedestrian on a motorised platform can repeat a few dozen
+variants per day. A simulator can run tens of thousands per night, at any speed, in any weather, with a recorded
+ground truth of where every object really was.</p>
+<p>So the industry splits the evidence. Simulation explores the space of situations widely and finds the weak spots;
+test-track runs confirm the simulation on a small number of points; real-world driving and open-loop replay of recorded
+drives find the situations nobody thought of and count false activations. Regulators have adopted the same split: the
+UNECE "multi-pillar" approach (often called NATM) and the EU regulation for automated driving systems (2022/1426) expect
+audits, virtual testing, track testing and real-world testing together, and they expect the virtual toolchain itself to
+be shown credible.</p>
+<div class="box why"><span class="box-title">Why it matters</span><p>Simulation is not a cheaper version of road
+testing; it answers a different question. Road testing answers "what happens in the situations we happen to meet".
+Simulation answers "what happens in the situations we choose", including the ones we must never meet for real. The value
+of a simulator is therefore only as high as the quality of the chosen situations and the realism of the models.</p></div>
+</section>
+
+<section id="s-1-2">
+<h3><span class="num">1.2</span>The running example: a child behind a parked van</h3>
+<p>The scenario followed through this chapter is a classic of pedestrian AEB testing (Euro NCAP has a version of it with a
+child target walking out from behind parked cars). A car drives at 40 km/h along an urban street. A 5.2 m van is parked
+in the parking lane on the right. A child stands just in front of the van, invisible to the car's front camera because the
+van is in the way, and steps out into the road when the car is 23 m away. If nothing brakes, the car hits the child in the
+middle of its bumper.</p>
+<p>Figure 1.1 shows the whole chain that turns this sentence into a verdict. A <b>scenario file</b> in ASAM OpenSCENARIO
+says where the actors start and what triggers the child to walk; an OpenDRIVE file describes the road. The
+<b>scenario engine</b> inside the simulator executes that file. The <b>simulator world</b> holds the state of every
+actor and steps physics forward a few milliseconds at a time. <b>Sensor models</b> turn the world into what the car's
+sensors would deliver: a rendered camera image in which the van hides the child, radar detections, lidar points.
+The <b>software under test</b> (SUT) sees only those sensor outputs, exactly as in a car: perception finds the child,
+a tracker confirms it and estimates its velocity, the AEB function decides to brake. The brake command goes into a
+<b>vehicle model</b>, the car slows down, and the next sensor frame is rendered from the new position. That feedback is
+what "closed loop" means. Outside the loop an <b>evaluator</b> compares what happened with what should have happened and
+reports a verdict to CI.</p>
+<figure id="f-1-1" class="paper"><!--FIG:pipeline--><figcaption><b>Figure 1.1</b> The virtual validation loop for one
+scenario. The dashed frame is the closed loop that repeats every simulation step; to its left sit the scenario that
+drives it and the evaluator that judges it. Each box has its own section in this chapter.</figcaption></figure>
+<p>Each box can be replaced by something more real, and that is how the X-in-the-loop levels arise. Replace the software
+under test by the real ECU and the sensor models by injected video, and you have hardware-in-the-loop (HIL). Replace the
+vehicle model by a real car on a test track with virtual pedestrians projected into its perception, and you have
+vehicle-in-the-loop (VIL). The structure stays; what changes is which parts are models and how fast the loop can run.</p>
+<div class="box talk"><span class="box-title">Talk track</span><p>"Virtual validation is a closed loop: a scenario
+drives a simulated world, sensor models render what the car would see, our real software decides, a vehicle model
+executes the decision, and an evaluator judges the outcome. We run it at three levels of realism: software-in-the-loop in
+the cloud for breadth, HIL racks for the real ECU and timing, and the test track to anchor both in reality."</p></div>
+</section>
+
+<section id="s-1-3">
+<h3><span class="num">1.3</span>Where this chapter sits in the book</h3>
+<p>How a simulator renders a camera image (rasterisation versus path tracing, CARLA versus Blender, simulating fisheye
+lenses and what the renderer leaves out about the real camera) is the subject of
+<a href="rasterization-vs-path-tracing.html#ch-7">Rasterization versus path tracing</a>; this chapter only uses its
+results. DDS as a vehicle protocol and its place next to SOME/IP is in
+<a href="automotive-networks.html#s-8-3">Automotive networks 8.3</a> and <a href="autosar.html#s-9-5">AUTOSAR 9.5</a>.
+The project-planning view of X-in-the-loop (which level finds what, and how much a HIL hour costs) is in
+<a href="project-management.html#s-6-3">Project management 6.3</a>; the bench and HIL rack seen from production
+integration are in <a href="production-integration.html#s-10-3">Production integration 10.3</a>. How much validation
+evidence is enough for SOTIF is in <a href="functional-safety.html#s-8-6">Functional safety 8.6</a>. This chapter owns
+the technical side: ROS 2, simulators, scenario formats, sensor and traffic models, synthetic data, XIL architectures,
+replay, determinism and CI.</p>
+</section>
+<p class="see">Not in this chapter: rendering algorithms (<a href="rasterization-vs-path-tracing.html#ch-4">Rasterization
+versus path tracing 4</a>) and test strategy as a process (<a href="project-management.html#s-6-3">Project management
+6.3</a>).</p>
+</section>
+
+<section class="chapter" id="ch-2">
+<h2><span class="num">2</span>ROS 2: the plumbing of prototypes and simulators</h2>
+<p class="lead">Almost every simulator, research stack and robotics prototype speaks ROS 2. It is not an operating system
+and rarely runs in a series-production ECU, but it is the common language between simulators, recorders, visualisation
+tools and the software under test. Knowing its graph model, its middleware and especially its quality-of-service rules
+saves days of "why does my node receive nothing".</p>
+
+<section id="s-2-1">
+<h3><span class="num">2.1</span>Why ROS exists and where it is used</h3>
+<p>The Robot Operating System started in 2007 at Willow Garage to stop every robotics lab from rewriting the same drivers,
+message formats, visualisation and logging tools. ROS 1 was a set of conventions plus a central master process that
+told nodes where to find each other. It worked well in labs and badly in products: the master was a single point of
+failure, there was no real-time story, no security and no control over delivery guarantees. ROS 2 (first release 2017)
+kept the programming model and replaced the transport by an industrial middleware standard, DDS, which brought
+decentralised discovery, configurable delivery guarantees and a path to security.</p>
+<p>ROS 2 ships as distributions released every May. Even years bring a long-term-support (LTS) release with five years
+of support: Humble Hawksbill (2022), Jazzy Jalisco (2024) and Lyrical Luth (2026). Most automotive users sit on an LTS
+release, because their simulator bridge, drivers and their own code must all agree on one distribution.</p>
+<p>In automotive work ROS 2 appears in four places: research and pre-development stacks (the open-source Autoware stack
+is built on it); the interface of simulators (CARLA, Gazebo, Isaac Sim and most commercial tools have ROS 2 bridges);
+data recording and replay (rosbag2); and tooling such as visualisation (RViz, Foxglove). In series ECUs the same roles
+are filled by AUTOSAR Adaptive, vendor middleware or plain DDS; a few vendors sell safety-certified ROS 2 derivatives
+(Apex.AI's SDK is the best known). Bridging ROS 2 to AUTOSAR is covered in <a href="autosar.html#s-12-3">AUTOSAR
+12.3</a>.</p>
+</section>
+
+<section id="s-2-2">
+<h3><span class="num">2.2</span>The graph: nodes, topics, services, actions and parameters</h3>
+<p>A ROS 2 system is a graph. A <b>node</b> is a unit of computation with a name, such as <code>/detector</code>. Nodes
+talk in four ways, and choosing the right one is most of ROS 2 design.</p>
+<p>A <b>topic</b> is a named, typed stream of messages with any number of publishers and subscribers who do not know
+about each other. Sensor data, detections, tracks and brake commands are topics: they flow continuously and the producer
+should not wait for anyone. A <b>service</b> is a request/response call, like a function call across processes:
+"load this scenario", "reset the simulation". It is fine for short operations and wrong for anything that takes time,
+because the caller blocks or polls. An <b>action</b> is for long-running goals: a client sends a goal ("run scenario 17
+with seed 4"), the server streams feedback ("sim time 6.2 s") and finally returns a result ("pass"), and the client can
+cancel in between. Under the hood an action is a few services and topics bundled together. <b>Parameters</b> are
+per-node typed settings (<code>use_sim_time</code>, a detection threshold) that can be read and changed at runtime
+through services every node offers.</p>
+<figure id="f-2-1" class="paper"><!--FIG:rosgraph--><figcaption><b>Figure 2.1</b> The ROS 2 graph of the software-in-the-loop
+setup used in this chapter. The bridge publishes camera images, ground truth, <code>/clock</code> and <code>/tf</code>;
+perception, tracker and AEB form the software under test; the evaluator compares tracks with ground truth; the CI job
+drives everything through one action. Arrows point from publisher to subscriber.</figcaption></figure>
+<p>Messages are defined in small interface files (<code>.msg</code>, <code>.srv</code>, <code>.action</code>) and
+generated into C++ and Python types. Standard packages define the common ones: <code>sensor_msgs/Image</code>,
+<code>sensor_msgs/PointCloud2</code>, <code>geometry_msgs/PoseStamped</code>, <code>nav_msgs/Odometry</code>. Every
+message with a <code>std_msgs/Header</code> carries a time stamp and a coordinate frame name, and the convention that
+the stamp is the time of <i>measurement</i>, not of publication, is what makes replay and fusion possible later.</p>
+<p>Nodes are started and wired by <b>launch files</b> (Python, XML or YAML), which set parameters, remap topic names and
+group nodes into processes. A useful detail for simulation is <b>composition</b>: several nodes loaded as components into
+one process can pass messages as pointers (intra-process communication), avoiding serialisation for large images.</p>
+<div class="box pitfall"><span class="box-title">Pitfall</span><p>Using a service for something that takes seconds, such
+as "drive to this point" or "run this scenario". The caller has no progress, no cancel and no timeout semantics, and a
+crashed server leaves it hanging. Long operations are actions; continuous data is topics; services are for short,
+idempotent requests.</p></div>
+</section>
+
+<section id="s-2-3">
+<h3><span class="num">2.3</span>Under the hood: client libraries, the RMW layer and DDS</h3>
+<p>Figure 2.2 shows the layers. Your code uses a client library, <code>rclcpp</code> or <code>rclpy</code>. Both sit on
+<code>rcl</code>, a C library with the logic every language needs (names, parameters, time). Below it is the
+<b>RMW interface</b> (ROS middleware), a thin C API with functions such as "create publisher" and "take message". Each
+middleware implements it: <code>rmw_fastrtps_cpp</code> (eProsima Fast DDS, the default in recent distributions),
+<code>rmw_cyclonedds_cpp</code> (Eclipse Cyclone DDS), <code>rmw_connextdds</code> (RTI Connext) and, since 2025, the
+tier-1 <code>rmw_zenoh_cpp</code> based on Zenoh instead of DDS. The environment variable
+<code>RMW_IMPLEMENTATION</code> picks one per process, and two processes with different DDS vendors can usually talk,
+because DDS defines a common wire protocol, RTPS.</p>
+<figure id="f-2-2" class="paper"><!--FIG:stack--><figcaption><b>Figure 2.2</b> ROS 2 layers. Application code never touches
+DDS directly; the RMW interface hides which middleware is underneath, which is why QoS settings are spelled the ROS way
+in code and the DDS way in debugging tools.</figcaption></figure>
+<p><b>Discovery</b> is decentralised. When a process starts, its DDS participant announces itself by UDP multicast
+(Simple Participant Discovery Protocol, SPDP) on a port derived from the domain id (7400 for domain 0); participants then
+exchange the lists of their readers and writers with topic names, types and QoS (Simple Endpoint Discovery Protocol,
+SEDP). A reader and a writer with the same topic, compatible type and compatible QoS are <b>matched</b>, and data flows
+directly between them. <code>ROS_DOMAIN_ID</code> separates systems on one network; on Linux, ids 0 to 101 are safe
+because higher ids collide with the ephemeral port range.</p>
+<p>The <b>executor</b> is the part of the client library that waits for events and calls your callbacks. A
+single-threaded executor runs one callback at a time, which makes the node easy to reason about and deterministic for a
+given input order. A multi-threaded executor runs callbacks in parallel, and <b>callback groups</b> decide which may
+overlap: callbacks in a mutually exclusive group never run together; callbacks in a reentrant group may. Many surprises
+in timing ("my timer is late whenever images arrive") are executor configuration, not DDS.</p>
+<div class="box detail"><span class="box-title">Interesting detail</span><p>Discovery traffic grows roughly with the
+square of the number of participants, because every participant tells every other one about all its endpoints. A
+simulation with 200 nodes in 200 processes on one machine can spend seconds in discovery and noticeable CPU afterwards.
+Composing nodes into fewer processes, using a discovery server (Fast DDS) or switching to Zenoh, whose router avoids the
+all-to-all exchange, are the usual fixes.</p></div>
+</section>
+
+<section id="s-2-4">
+<h3><span class="num">2.4</span>Quality of service: the contract between publisher and subscriber</h3>
+<p>DDS lets each writer and reader state what it offers and what it needs, through QoS policies. ROS 2 exposes the most
+important ones. <b>Reliability</b>: <i>reliable</i> retransmits lost samples, <i>best effort</i> does not.
+<b>History</b> and <b>depth</b>: <i>keep last N</i> keeps only the N newest samples per instance, <i>keep all</i> keeps
+everything until resource limits. <b>Durability</b>: <i>volatile</i> delivers only samples written after the reader
+joined; <i>transient local</i> lets the writer keep its last samples and hand them to late joiners. <b>Deadline</b>
+states the maximum expected period between samples, <b>lifespan</b> how long a sample stays valid, <b>liveliness</b> and
+its lease duration how a writer proves it is still alive.</p>
+<p>Matching follows a "requested versus offered" rule: a reader may not ask for more than the writer offers. A reliable
+reader does not match a best-effort writer; a transient-local reader does not match a volatile writer. The reverse
+combinations are fine. Nothing fails loudly: the endpoints simply never match, and an "incompatible QoS" event is raised
+that many nodes never listen to. The experiment for this chapter ran the real Cyclone DDS (the DDS behind
+<code>rmw_cyclonedds_cpp</code>) through its Python API; Table 2.1 shows what it printed.</p>
+<table class="rows"><caption>Table 2.1 Measured QoS behaviour with Eclipse Cyclone DDS 11.0 (experiments/dds_qos.py). The
+writer publishes samples 0 to 19 (or 0 to 99), the reader takes everything afterwards.</caption>
+<thead><tr><th>Writer offers</th><th>Reader requests</th><th>Result</th></tr></thead>
+<tbody>
+<tr><th scope="row">best effort</th><td>reliable</td><td>not matched, 1 incompatible-QoS event, 0 samples</td></tr>
+<tr><th scope="row">reliable</th><td>best effort, keep last 10</td><td>matched, 10 samples (10 to 19)</td></tr>
+<tr><th scope="row">transient local, keep last 5</th><td>transient local, late joiner</td><td>matched, <b>1</b> sample (19): the
+late-joiner cache follows the separate durability-service history, default depth 1</td></tr>
+<tr><th scope="row">same + durability-service depth 5</th><td>transient local, late joiner</td><td>matched, 5 samples (15 to 19)</td></tr>
+<tr><th scope="row">transient local</th><td>volatile, late joiner</td><td>matched, 0 samples (volatile wants nothing old)</td></tr>
+<tr><th scope="row">volatile</th><td>transient local, late joiner</td><td>not matched, incompatible</td></tr>
+<tr><th scope="row">reliable, keep all, 100 samples</th><td>keep last 1 / 10 / keep all</td><td>1 (99) / 10 (90 to 99) / 100</td></tr>
+</tbody></table>
+<p>Two lessons follow. First, the classic failure: a camera driver publishes images with the "sensor data" profile (best
+effort, keep last 5), and a tool subscribes with the default profile (reliable, keep last 10). They never match, the tool
+shows no data, and only <code>ros2 topic info -v</code> reveals the mismatch. Second, defaults hide in more places than
+the ROS profile: in raw Cyclone DDS a transient-local writer hands late joiners only its last sample unless the
+durability-service history is raised; ROS 2's RMW layer sets that history from the depth for you, which is why the same
+code behaves differently when written against raw DDS.</p>
+<pre class="hl"><code class="language-python">from rclpy.qos import QoSProfile, ReliabilityPolicy, HistoryPolicy, DurabilityPolicy
+
+# Camera frames: newest matters, a lost frame should not delay the next one.
+SENSOR = QoSProfile(reliability=ReliabilityPolicy.BEST_EFFORT, history=HistoryPolicy.KEEP_LAST, depth=5)
+# Brake command: every sample must arrive, in order, and late joiners should not get stale commands.
+COMMAND = QoSProfile(reliability=ReliabilityPolicy.RELIABLE, history=HistoryPolicy.KEEP_LAST, depth=1,
+                     durability=DurabilityPolicy.VOLATILE)
+# Static configuration (like /tf_static or a calibration): late joiners must still get it.
+LATCHED = QoSProfile(reliability=ReliabilityPolicy.RELIABLE, history=HistoryPolicy.KEEP_LAST, depth=1,
+                     durability=DurabilityPolicy.TRANSIENT_LOCAL)</code></pre>
+<div class="box practice"><span class="box-title">In practice</span><p>A short rule set covers most cases. Sensor
+streams: best effort, keep last a few, volatile. Commands and events: reliable, small depth. Configuration that must
+reach nodes started later (the static transform tree <code>/tf_static</code>, a map, calibration): reliable plus
+transient local. Subscribers in tools should request best effort, because a best-effort reader matches both kinds of
+writer.</p></div>
+<div class="box talk"><span class="box-title">Talk track</span><p>"ROS 2 sits on DDS, so every publisher and subscriber
+carries a QoS contract. They only connect if the reader asks for no more than the writer offers. Most 'no data' bugs are
+a reliable subscriber on a best-effort sensor topic, or a late joiner expecting data from a volatile writer."</p></div>
+</section>
+
+<section id="s-2-5">
+<h3><span class="num">2.5</span>Time, transforms and bags</h3>
+<p><b>Simulated time</b> is the feature that makes ROS 2 usable with simulators. Every node has a clock that can be
+system time or ROS time. If the parameter <code>use_sim_time</code> is true, the node's ROS time follows the
+<code>/clock</code> topic, which the simulator bridge publishes, and timers fire in simulated time. When the simulator
+runs at a quarter of real time because rendering eight cameras is slow, the software under test still sees a 30 Hz camera
+and a 100 ms timeout lasts 100 simulated milliseconds. Forgetting <code>use_sim_time</code> on one node is a classic bug:
+its time stamps are wall-clock, the message filters in the tracker drop its messages as "too old", and nothing
+crashes.</p>
+<p><b>tf2</b> keeps the tree of coordinate frames (<code>map</code>, <code>odom</code>, <code>base_link</code>,
+<code>camera_front</code>) with time-stamped transforms. Static transforms (sensor mounting) are published once on
+<code>/tf_static</code> with transient-local durability, which is exactly the late-joiner case of Table 2.1; moving
+transforms stream on <code>/tf</code>. A node asks "where was the child, in <code>base_link</code>, at the time this
+image was taken", and tf2 interpolates.</p>
+<p><b>rosbag2</b> records topics with their time stamps and replays them. Since the Iron release its default storage is
+MCAP, an open, indexed container format that also serves other ecosystems; before that it was SQLite. For this chapter,
+the closed-loop run of Chapter 10 was written as a real rosbag2 with the <code>rosbags</code> library: 3.59 s of
+simulated time, 496 messages on four topics (<code>/clock</code> and <code>/ego/odom</code> at 50 Hz in the log,
+<code>/perception/child</code>, <code>/aeb/brake_request</code>), 167 KB in one <code>.mcap</code> file plus a
+<code>metadata.yaml</code>. The commands that matter in daily work are short:</p>
+<pre class="hl"><code class="language-bash">ros2 bag record -s mcap -o run_40kmh /clock /tf /tf_static /perception/objects /tracks /aeb/brake_request
+ros2 bag info run_40kmh                    # topics, types, counts, duration
+ros2 bag play run_40kmh --clock            # replay and publish /clock from the bag's time line
+ros2 topic info -v /tracks                 # publishers, subscribers and their QoS: the first check for "no data"</code></pre>
+<div class="box pitfall"><span class="box-title">Pitfall</span><p>Replaying a bag without <code>--clock</code> into nodes
+with <code>use_sim_time</code> true, or with <code>--clock</code> into nodes with it false. In the first case the nodes'
+time never moves; in the second, message stamps are hours in the past compared with the nodes' wall clock. Both look like
+"the tracker ignores everything".</p></div>
+</section>
+
+<section id="s-2-6">
+<h3><span class="num">2.6</span>Performance, determinism and ROS 2 in products</h3>
+<p>Three mechanisms keep large data cheap. Intra-process communication passes a pointer when publisher and subscriber
+share a process. <b>Loaned messages</b> let the middleware hand the publisher a buffer in shared memory, so a 12 MB image
+is written once and read in place (Fast DDS data sharing, Cyclone DDS with iceoryx). Type adaptation lets a node publish
+its own image type and convert only when a message leaves the process. Without these, every subscriber of a camera topic
+costs a serialisation and a copy.</p>
+<p>ROS 2 is not deterministic by default. Callbacks run when messages arrive, messages on different topics arrive in no
+guaranteed order, and a multi-threaded executor adds scheduling freedom. For simulation this matters a great deal
+(Chapter 9): the same scenario can give different results if the order of "image arrives" and "timer fires" changes.
+Deterministic setups use simulated time, single-threaded executors or explicit synchronisation, and a simulator that
+waits for the software before advancing.</p>
+<p>For production, ROS 2 brings a large ecosystem but no safety certification, a heap-allocating API and dynamic
+discovery. Teams either use it only off-board (tools, simulation, data), wrap the certified parts behind an AUTOSAR or
+vendor middleware (<a href="autosar.html#s-12-3">AUTOSAR 12.3</a>), or buy a certified derivative. The practical lesson
+for a camera ECU team is to keep the algorithm code independent of ROS (plain C++ libraries with thin ROS nodes around
+them), so the same code runs in the simulator with ROS and in the ECU without it.</p>
+<div class="box why"><span class="box-title">Why it matters</span><p>The thin-wrapper rule is what makes software-in-the-loop
+honest. If the perception library itself includes ROS headers, the simulated build and the ECU build are different code,
+and a pass in simulation says little about the ECU.</p></div>
+</section>
+<p class="see">Not in this chapter: DDS and SOME/IP on the vehicle network (<a href="automotive-networks.html#s-8-3">Automotive
+networks 8.3</a>) and the AUTOSAR DDS binding (<a href="autosar.html#s-9-5">AUTOSAR 9.5</a>).</p>
+</section>
+
+<section class="chapter" id="ch-3">
+<h2><span class="num">3</span>Driving simulators: what they are made of and which to choose</h2>
+<p class="lead">A driving simulator is a game engine plus everything a game does not need: exact time control, ground
+truth for every object, sensor models instead of a single pretty camera, scenario execution and interfaces to the
+software under test. The tools differ in fidelity, licence and interfaces much more than in structure.</p>
+
+<section id="s-3-1">
+<h3><span class="num">3.1</span>The parts of a simulator</h3>
+<p>Figure 3.1 shows the common structure. A <b>time master</b> owns simulated time. In each step it lets the
+<b>scenario engine</b> check its triggers and start actions (the child starts walking), updates the <b>world state</b>
+(poses of all actors, traffic lights, weather), lets <b>physics and agents</b> move everything (vehicle dynamics,
+collision detection, traffic and pedestrian behaviour), and then asks the <b>sensor simulation</b> to produce the
+measurements of this instant: rendered images on the GPU, ray-cast lidar points, radar detections. <b>Bridges</b> carry
+sensor data to the software under test and its commands back. A <b>recorder</b> keeps the ground truth of every actor in
+every step, which is the raw material of every verdict.</p>
+<figure id="f-3-1" class="paper"><!--FIG:simarch--><figcaption><b>Figure 3.1</b> Inside a driving simulator. The time
+master at the top is the part that makes runs repeatable: if it waits for every participant before advancing, the
+software under test sees the same sequence of inputs on every run.</figcaption></figure>
+<p>The design decisions that separate tools are: how good the rendering and sensor models are (Section 5); whether the
+simulator can run in <b>synchronous</b> (lockstep) mode, where it waits for the client, or only free-running; which
+scenario formats it executes natively; which interfaces it offers (ROS 2, ASAM OSI, FMI, a proprietary API); how it
+scales to thousands of parallel runs in the cloud; and whether its vendor will support a tool qualification argument for
+safety work.</p>
+</section>
+
+<section id="s-3-2">
+<h3><span class="num">3.2</span>CARLA: the open-source reference</h3>
+<p>CARLA (since 2017, MIT-licensed code, CC-BY assets) is built on Unreal Engine: the 0.9 series on UE4 and, since
+version 0.10 (December 2024), on UE5. It runs as a server that owns the world and renders sensors; clients connect over
+TCP through a Python or C++ API, spawn actors, attach sensors and read data. A <b>Traffic Manager</b> drives background
+vehicles, <b>ScenarioRunner</b> executes scenarios written in Python or in OpenSCENARIO 1.x, a ROS bridge exposes
+everything as ROS topics, and a co-simulation bridge to SUMO adds realistic traffic. Its strengths are a large community,
+reasonable camera realism and free access; its weaknesses are radar realism, the effort of building new maps and the
+lack of a qualification story.</p>
+<p>The most important setting is synchronous mode with a fixed time step. Without it, the server runs as fast as it can
+and the client sees whatever frame is current when it asks, so results depend on the speed of the machine. How the
+rendered camera relates to a real one, and how CARLA and Blender differ, is in
+<a href="rasterization-vs-path-tracing.html#ch-7">Rasterization versus path tracing 7</a>.</p>
+<pre class="hl"><code class="language-python">import carla
+
+client = carla.Client("localhost", 2000)
+world = client.get_world()
+settings = world.get_settings()
+settings.synchronous_mode = True          # the server waits for world.tick()
+settings.fixed_delta_seconds = 0.05       # every tick advances exactly 50 ms of simulated time
+world.apply_settings(settings)
+client.get_trafficmanager(8000).set_synchronous_mode(True)   # background traffic must follow the same clock
+
+for step in range(300):                   # 15 s of simulated time
+    world.tick()                          # physics, agents and all sensors advance one step
+    # ... read sensor queues for this frame, run or wait for the software under test, apply its control ...</code></pre>
+<div class="box pitfall"><span class="box-title">Pitfall</span><p>Physics sub-stepping. With a 50 ms rendering step, CARLA
+splits physics into sub-steps (by default at most 10 ms each). If <code>fixed_delta_seconds</code> is larger than the
+sub-step limit allows, vehicle physics becomes unstable or the setting is rejected. A simulation that "works at 20 Hz but
+cars jump at 10 Hz" is usually this.</p></div>
+</section>
+
+<section id="s-3-3">
+<h3><span class="num">3.3</span>Gazebo: robotics first</h3>
+<p>Gazebo comes from robotics. The original "Gazebo Classic" reached end of life in January 2025; its successor (first
+released as Ignition) is a set of libraries with releases such as Harmonic (2023, paired with ROS 2 Jazzy) and Jetty
+(2025). Worlds and robots are described in SDFormat; physics engines are pluggable (DART by default, Bullet, a simple
+"TPE" for kinematics); sensors include cameras, depth cameras, GPU lidar, IMU and contact sensors; and
+<code>ros_gz</code> bridges topics to ROS 2. Gazebo is excellent for robots, mobile platforms and anything with joints and
+contact, and weak for urban traffic, road networks and photorealistic camera data. In automotive work it appears in
+parking robots, logistics vehicles, agricultural machines and research on low-speed automation.</p>
+</section>
+
+<section id="s-3-4">
+<h3><span class="num">3.4</span>NVIDIA Omniverse and Isaac Sim</h3>
+<p>NVIDIA's simulation tools are built on Omniverse, a platform whose scene description is OpenUSD (Universal Scene
+Description, originally from Pixar) and whose renderer uses RTX ray tracing. Isaac Sim is the robotics simulator on this
+platform, with physics (PhysX), ROS 2 bridges and RTX-based camera, lidar and radar models; Isaac Lab adds reinforcement
+learning. Omniverse Replicator is a framework for generating labelled synthetic data with domain randomisation
+(Section 7). For automotive, NVIDIA's DRIVE Sim was the AV-specific simulator; since 2025 NVIDIA has also positioned
+Omniverse "blueprints" for AV simulation and its Cosmos generative world models, which create or vary video data from
+recorded drives. The common thread is physically based ray-traced sensors and tight GPU integration; the price is
+hardware cost and dependence on one vendor's stack.</p>
+</section>
+
+<section id="s-3-5">
+<h3><span class="num">3.5</span>Commercial tools and how to choose</h3>
+<p>Series development mostly uses commercial tools, because they come with validated vehicle models, HIL integration,
+support contracts and arguments for tool qualification. Table 3.1 is a map, not a ranking; every vendor covers more than
+its row says.</p>
+<table class="rows"><caption>Table 3.1 Simulation tools you will meet, by main strength.</caption>
+<thead><tr><th>Tool</th><th>Main strength</th></tr></thead><tbody>
+<tr><th scope="row">IPG CarMaker</th><td>vehicle dynamics and test automation, from SIL to HIL; widely used by OEMs and suppliers</td></tr>
+<tr><th scope="row">dSPACE (ASM, AURELION, SIMPHERA, SCALEXIO)</th><td>vehicle models, physics-based sensor simulation, cloud scenario execution and HIL hardware from one vendor</td></tr>
+<tr><th scope="row">Vector (CANoe, DYNA4)</th><td>network and rest-bus simulation, diagnostics, vehicle dynamics; the ECU-integration view</td></tr>
+<tr><th scope="row">Ansys AVxcelerate (now Synopsys)</th><td>physics-based sensor simulation, especially radar and lidar</td></tr>
+<tr><th scope="row">Hexagon VTD, aiMotive aiSim, rFpro, Cognata</th><td>rendering-heavy environment and sensor simulation; aiSim markets an ISO 26262-qualified simulator, rFpro high-fidelity roads</td></tr>
+<tr><th scope="row">Applied Intuition, Foretellix Foretify</th><td>scenario-based and coverage-driven validation at scale, log-based re-simulation</td></tr>
+<tr><th scope="row">MathWorks RoadRunner, Automated Driving Toolbox</th><td>road and scenario authoring with OpenDRIVE and OpenSCENARIO export; model-based design</td></tr>
+<tr><th scope="row">esmini (open source)</th><td>lightweight OpenSCENARIO XML player, used to check scenario files without a full simulator</td></tr>
+</tbody></table>
+<p>The choice follows from the question being asked. For control and planning functions, vehicle dynamics and scenario
+throughput dominate, and object-level sensor models are enough. For perception, sensor fidelity dominates and the
+simulator must render or ray-trace the sensors. For ECU integration, the HIL interfaces and real-time capability decide.
+Most organisations end up with two or three tools connected by standards, which is why the ASAM formats of Chapter 4
+matter more than any single tool.</p>
+<div class="box talk"><span class="box-title">Talk track</span><p>"We choose simulators by the question: object-level and
+fast for planning and AEB logic, physics-based sensors for perception, and real-time HIL interfaces for the ECU. Keeping
+scenarios in OpenSCENARIO and roads in OpenDRIVE means we are not locked into one tool."</p></div>
+</section>
+<p class="see">Not in this chapter: how the renderer works inside these tools (<a href="rasterization-vs-path-tracing.html#ch-6">Rasterization
+versus path tracing 6</a>).</p>
+</section>
+
+<section class="chapter" id="ch-4">
+<h2><span class="num">4</span>Writing scenarios down: the ASAM standards</h2>
+<p class="lead">A scenario that lives in one tool's GUI cannot be reviewed, versioned, shared with a customer or run in
+another simulator. The ASAM standards give roads, scenarios, labels and simulation interfaces a common, text-based form.
+This chapter follows the running scenario from a sentence to a file that a simulator executes.</p>
+
+<section id="s-4-1">
+<h3><span class="num">4.1</span>Functional, logical and concrete scenarios</h3>
+<p>The German PEGASUS project (2016 to 2019) gave the vocabulary that most of the industry now uses, and ISO 34501 to
+34505 build on it (<a href="standards-regulations.html#s-10-2">Standards and regulations 10.2</a>). A <b>functional
+scenario</b> is a sentence for people: "a child steps out from behind a parked car into the path of the ego vehicle in an
+urban street". A <b>logical scenario</b> turns it into parameters with ranges and, ideally, distributions: ego speed 10 to
+60 km/h, child speed 3 to 10 km/h, van length, where on the bumper the impact would be, day or night. A <b>concrete
+scenario</b> fixes every parameter to one value and can be run: 40 km/h, 5 km/h, 5.2 m, middle of the bumper, day, dry,
+seed 1.</p>
+<figure id="f-4-1" class="paper"><!--FIG:levels--><figcaption><b>Figure 4.1</b> From a sentence to runnable tests. The
+grid at the bottom is the logical scenario of this chapter sampled on 11 ego speeds and 5 child speeds; the circled
+point is the concrete scenario followed through the chapter.</figcaption></figure>
+<p>The distinction matters because the three levels answer different questions. Functional scenarios are what safety
+analysis and requirements talk about; logical scenarios are what a test plan covers; concrete scenarios are what a
+simulator runs and what a verdict refers to. "We tested the child-behind-van scenario" means nothing until someone says
+which parameter ranges, how they were sampled and what fraction passed.</p>
+</section>
+
+<section id="s-4-2">
+<h3><span class="num">4.2</span>OpenDRIVE: the road as a reference line with lanes</h3>
+<p>ASAM OpenDRIVE (current version 1.8, 2023) describes the logical road network in XML. Its central idea is the
+<b>reference line</b>: a curve in the plane built from segments of five kinds (straight line, arc, spiral/clothoid whose
+curvature changes linearly, and two cubic polynomial forms). Every point on the road is then given in
+<b>road coordinates</b>: <i>s</i> is the distance along the reference line, <i>t</i> the lateral offset from it. Lanes
+are stacked to the left (positive ids) and right (negative ids) of the reference line as widths that may vary with
+<i>s</i>; lane 0 is the reference line itself. Junctions connect roads, and signals, objects and road marks hang off the
+same coordinates.</p>
+<figure id="f-4-2" class="paper"><!--FIG:odr--><figcaption><b>Figure 4.2</b> The road of the running example in road
+coordinates: 300 m straight, one driving lane each way and a parking lane (lane −2). The ego starts at <i>s</i> = 20 in
+lane −1; the child stands in lane −2 at <i>s</i> = 83.2, 0.6 m from the lane centre, just past the van's front.</figcaption></figure>
+<p>This representation is why scenarios can say "lane −1, <i>s</i> = 20" instead of x/y coordinates, and why the same
+scenario works on a curved road: positions follow the road. The generated file for this chapter is 46 lines: one
+<code>&lt;road&gt;</code> with a <code>&lt;planView&gt;</code> holding a single <code>&lt;line&gt;</code> of length 300 and a
+lane section with lanes 1, 0, −1 and −2, each 3.5 m wide. The 3D look of the road (meshes, textures, kerbs) is a separate
+asset; OpenDRIVE is the logic that the scenario engine, the traffic simulation and ground-truth labelling share. ASAM
+OpenCRG adds high-resolution road surface elevation, for vehicle dynamics on rough roads.</p>
+<div class="box pitfall"><span class="box-title">Pitfall</span><p>An OpenDRIVE map and the 3D scene that do not agree.
+If the lane marking in the rendered image is 10 cm away from the OpenDRIVE lane border, a lane-keeping test is judged
+against a ground truth that the camera never saw. Build both from one source or check them against each other.</p></div>
+</section>
+
+<section id="s-4-3">
+<h3><span class="num">4.3</span>OpenSCENARIO XML: the storyboard</h3>
+<p>ASAM OpenSCENARIO XML (version 1.3, 2024) describes the dynamic content. A file declares parameters, references the
+road network and entity catalogues, declares the entities (vehicles, pedestrians, objects) and then a
+<b>storyboard</b>. The storyboard has an <b>Init</b> section that places the actors and sets initial speeds, and one or
+more <b>Stories</b>. A story contains <b>Acts</b>; an act contains <b>ManeuverGroups</b>, which name the actors;
+a maneuver group contains <b>Maneuvers</b>, and a maneuver contains <b>Events</b>. An event has a <b>start trigger</b>
+(conditions combined with AND inside a condition group and OR between groups) and one or more <b>actions</b>: speed
+changes, lane changes, following a trajectory, teleporting, changing the weather. A <b>stop trigger</b> ends the run.</p>
+<figure id="f-4-3" class="paper"><!--FIG:storyboard--><figcaption><b>Figure 4.3</b> The storyboard of the running
+example. Init places three actors; one event starts the child when the ego is close enough; the run stops after 15 s or
+at a collision.</figcaption></figure>
+<p>The file for this chapter was generated with the open-source <code>scenariogeneration</code> Python library and is
+196 lines long. The heart of it is the event that makes the child walk. Its trigger is the clever part: the distance at
+which the child starts is not a fixed number but an expression,
+<code>${$EgoSpeed * $LateralGap / $PedSpeed}</code>. The child needs <i>LateralGap</i>/<i>PedSpeed</i> seconds to reach
+the middle of the ego's lane; starting it when the ego is that many seconds away makes the encounter critical at every
+speed, which is how test protocols such as Euro NCAP time their pedestrian targets. At 40 km/h and 5 km/h the trigger
+distance is 11.11 × 2.9 / 1.39 = 23.2 m.</p>
+<pre class="hl"><code class="language-xml">&lt;ParameterDeclarations&gt;
+  &lt;ParameterDeclaration name="EgoSpeed"   parameterType="double" value="11.11"/&gt;   &lt;!-- 40 km/h --&gt;
+  &lt;ParameterDeclaration name="PedSpeed"   parameterType="double" value="1.39"/&gt;    &lt;!-- 5 km/h --&gt;
+  &lt;ParameterDeclaration name="LateralGap" parameterType="double" value="2.9"/&gt;
+&lt;/ParameterDeclarations&gt;
+...
+&lt;Event name="child_starts_walking" priority="override" maximumExecutionCount="1"&gt;
+  &lt;Action name="walk_speed"&gt;&lt;PrivateAction&gt;&lt;LongitudinalAction&gt;&lt;SpeedAction&gt;
+    &lt;SpeedActionDynamics dynamicsShape="step" value="0.0" dynamicsDimension="time"/&gt;
+    &lt;SpeedActionTarget&gt;&lt;AbsoluteTargetSpeed value="$PedSpeed"/&gt;&lt;/SpeedActionTarget&gt;
+  &lt;/SpeedAction&gt;&lt;/LongitudinalAction&gt;&lt;/PrivateAction&gt;&lt;/Action&gt;
+  &lt;Action name="walk_path"&gt;&lt;PrivateAction&gt;&lt;RoutingAction&gt;&lt;FollowTrajectoryAction&gt;
+    &lt;TrajectoryRef&gt;&lt;Trajectory name="cross_road" closed="false"&gt;&lt;Shape&gt;&lt;Polyline&gt;
+      &lt;Vertex&gt;&lt;Position&gt;&lt;LanePosition roadId="0" laneId="-2" s="83.2" offset="0.6"/&gt;&lt;/Position&gt;&lt;/Vertex&gt;
+      &lt;Vertex&gt;&lt;Position&gt;&lt;LanePosition roadId="0" laneId="1"  s="83.2" offset="0.0"/&gt;&lt;/Position&gt;&lt;/Vertex&gt;
+    &lt;/Polyline&gt;&lt;/Shape&gt;&lt;/Trajectory&gt;&lt;/TrajectoryRef&gt;
+    &lt;TimeReference&gt;&lt;None/&gt;&lt;/TimeReference&gt;
+    &lt;TrajectoryFollowingMode followingMode="position"/&gt;
+  &lt;/FollowTrajectoryAction&gt;&lt;/RoutingAction&gt;&lt;/PrivateAction&gt;&lt;/Action&gt;
+  &lt;StartTrigger&gt;&lt;ConditionGroup&gt;
+    &lt;Condition name="ego_close" delay="0.0" conditionEdge="rising"&gt;&lt;ByEntityCondition&gt;
+      &lt;TriggeringEntities triggeringEntitiesRule="any"&gt;&lt;EntityRef entityRef="Ego"/&gt;&lt;/TriggeringEntities&gt;
+      &lt;EntityCondition&gt;&lt;RelativeDistanceCondition entityRef="Child" relativeDistanceType="longitudinal"
+          freespace="true" rule="lessThan" value="${$EgoSpeed * $LateralGap / $PedSpeed}"/&gt;&lt;/EntityCondition&gt;
+    &lt;/ByEntityCondition&gt;&lt;/Condition&gt;
+  &lt;/ConditionGroup&gt;&lt;/StartTrigger&gt;
+&lt;/Event&gt;</code></pre>
+<p>Notice what the file does <i>not</i> contain: the ego vehicle's behaviour after the start. The ego only gets an
+initial speed; from then on the software under test controls it through the simulator's vehicle model. A scenario file
+describes the world and the other actors, and leaves the system under test free. Conditions such as
+<code>conditionEdge="rising"</code> matter here: the event fires once, when the distance first drops below the threshold,
+not in every step afterwards.</p>
+<div class="box detail"><span class="box-title">Interesting detail</span><p>OpenSCENARIO 1.x does not define how a
+simulator moves an actor between trajectory vertices, how fast a "step" speed change really is, or which controller a
+pedestrian uses. Two compliant simulators can therefore produce slightly different child positions from the same file.
+Scenario-based testing across tools needs a check of the actors' ground-truth trajectories, not only of the file.</p></div>
+</section>
+
+<section id="s-4-4">
+<h3><span class="num">4.4</span>Parameter variation: from one scenario to a test space</h3>
+<p>OpenSCENARIO describes the step from logical to concrete scenarios in a separate parameter-value-distribution file.
+It points at the scenario and lists either deterministic variations (value sets and ranges with a step width) or
+stochastic ones (uniform, normal, log-normal, Poisson or histogram distributions with a sample count and a random seed).
+The file generated for this chapter sweeps ego speed from 10 to 60 km/h in 5 km/h steps and child speed from 0.5 to
+2.5 m/s in 0.5 m/s steps, which gives 11 × 5 = 55 concrete scenarios.</p>
+<pre class="hl"><code class="language-xml">&lt;ParameterValueDistribution&gt;
+  &lt;ScenarioFile filepath="ped_behind_parked_car.xosc"/&gt;
+  &lt;Deterministic&gt;
+    &lt;DeterministicSingleParameterDistribution parameterName="EgoSpeed"&gt;
+      &lt;DistributionRange stepWidth="1.39"&gt;&lt;Range lowerLimit="2.78" upperLimit="16.7"/&gt;&lt;/DistributionRange&gt;
+    &lt;/DeterministicSingleParameterDistribution&gt;
+    &lt;DeterministicSingleParameterDistribution parameterName="PedSpeed"&gt;
+      &lt;DistributionRange stepWidth="0.5"&gt;&lt;Range lowerLimit="0.5" upperLimit="2.5"/&gt;&lt;/DistributionRange&gt;
+    &lt;/DeterministicSingleParameterDistribution&gt;
+  &lt;/Deterministic&gt;
+&lt;/ParameterValueDistribution&gt;</code></pre>
+<div class="box pitfall"><span class="box-title">Pitfall</span><p>Floating-point ranges in m/s. The first version of
+this file had <code>upperLimit="16.67"</code> (60 km/h). But 2.78 + 10 × 1.39 = 16.68, which lies above the limit, so
+the 60 km/h case silently disappeared and the sweep had 10 speeds, not 11. Sweep in the unit people think in, or set the
+limit half a step above the last value, and always count the concrete scenarios that were generated.</p></div>
+<p>A full grid explodes quickly: six parameters with ten values each are a million runs. Chapter 10 shows how sweeps are
+used in practice and how search methods put the samples where the pass/fail boundary is.</p>
+</section>
+
+<section id="s-4-5">
+<h3><span class="num">4.5</span>The rest of the family: DSL, OpenLABEL, OpenODD, OSI and FMI</h3>
+<p><b>OpenSCENARIO DSL</b> (2.0 in 2022, 2.1 in 2024) is a different language, not a new XML version. It grew out of
+Foretellix's M-SDL and reads like code: actors, scenarios composed of other scenarios, constraints on parameters
+("speed in [10..60] km/h"), and coverage definitions that say which combinations must have been seen. It describes
+logical scenarios and the intent of a test, and leaves the tool to generate concrete runs. Tool support is narrower than
+for the XML format.</p>
+<p><b>OpenLABEL</b> (1.0, 2021) is a JSON format for annotations: objects, their 2D/3D shapes over time, actions and
+relations, in sensor data and in scenarios. The same format can tag recorded drives with scenario descriptions ("child
+crossing, occluded"), which is how a scenario database is linked to real data. <b>OpenODD</b> aims at a machine-readable
+description of an operational design domain, building on the ISO 34503 taxonomy. <b>OpenMATERIAL 3D</b> standardises the
+material properties that physics-based sensor models need (how a surface reflects light, lidar and radar).</p>
+<p>Two interface standards connect the pieces. <b>ASAM OSI</b> (Open Simulation Interface) defines protobuf messages for
+what flows between simulator and models: <code>GroundTruth</code> (every object, lane and sign), <code>SensorView</code>
+(the ground truth seen from one sensor's mounting position), <code>SensorData</code> (detections or objects a sensor model
+outputs) and traffic messages. <b>FMI</b> (Functional Mock-up Interface, from the Modelica Association; version 3.0,
+2022) packages a model as an FMU, a zip file with an XML description and compiled binaries, which any compliant tool can
+load and step. Packaging an OSI sensor model as an FMU (the OSMP convention) lets a radar supplier deliver its sensor
+model to an OEM without delivering source code, and lets the OEM run it in several simulators.</p>
+<table class="rows"><caption>Table 4.1 The standards around a scenario run.</caption>
+<thead><tr><th>Standard</th><th>Describes</th><th>Form</th></tr></thead><tbody>
+<tr><th scope="row">ASAM OpenDRIVE</th><td>road network logic: reference lines, lanes, junctions, signals</td><td>XML (.xodr)</td></tr>
+<tr><th scope="row">ASAM OpenCRG</th><td>road surface elevation grid</td><td>binary/ASCII grid</td></tr>
+<tr><th scope="row">ASAM OpenSCENARIO XML</th><td>actors, storyboard, triggers, parameter variation</td><td>XML (.xosc)</td></tr>
+<tr><th scope="row">ASAM OpenSCENARIO DSL</th><td>logical scenarios, constraints, coverage</td><td>language (.osc)</td></tr>
+<tr><th scope="row">ASAM OpenLABEL</th><td>annotations and scenario tags</td><td>JSON</td></tr>
+<tr><th scope="row">ASAM OpenODD</th><td>operational design domain</td><td>in development</td></tr>
+<tr><th scope="row">ASAM OSI</th><td>data between simulator, sensor models and SUT</td><td>protobuf</td></tr>
+<tr><th scope="row">FMI / SSP</th><td>model packaging and co-simulation; system structure</td><td>FMU zip / XML</td></tr>
+</tbody></table>
+<div class="box talk"><span class="box-title">Talk track</span><p>"The road is OpenDRIVE, the scenario is OpenSCENARIO,
+labels are OpenLABEL, and models talk OSI and come packaged as FMUs. That stack lets a supplier's sensor model, an OEM's
+scenario catalogue and a tool vendor's simulator work together, and it lets us review scenarios like code."</p></div>
+</section>
+</section>
+
+<section class="chapter" id="ch-5">
+<h2><span class="num">5</span>Sensor models: what the software under test actually sees</h2>
+<p class="lead">The software under test never sees the simulated world; it sees sensor outputs. A sensor model decides
+which situations a simulation can test at all. A perfect model of the world with a naive sensor model tests the
+planner, not the perception.</p>
+
+<section id="s-5-1">
+<h3><span class="num">5.1</span>Three levels of fidelity, three injection points</h3>
+<p>An <b>ideal sensor</b> passes the ground truth of every object in its field of view to the software, without noise or
+misses. It is fast and exactly explainable, and it tests only what comes after perception: tracking, fusion, the AEB
+decision. A <b>phenomenological</b> (or statistical) model starts from the same ground truth but reproduces what the real
+sensor does to it: a detection probability that falls with range and occlusion, position noise that grows with range,
+latency, false alarms and ghost objects, fields of view and blind zones. Its output is an object list or a detection list,
+injected where the real sensor's object list would enter the software. A <b>physical</b> model produces raw data: a
+rendered image with the lens, the noise and the image signal processor applied, a ray-cast point cloud, a radar spectrum
+or detection list from wave propagation. Only this level tests the perception network itself.</p>
+<figure id="f-5-1" class="paper"><!--FIG:fidelity--><figcaption><b>Figure 5.1</b> Fidelity levels of sensor models and where
+each injects into the software under test. The lower the fidelity, the further downstream the injection point and the
+more of the real software is bypassed.</figcaption></figure>
+<p>The level is chosen per question. To test whether the AEB decision brakes early enough when a pedestrian is
+detected 220 ms after it becomes visible, a phenomenological camera model with the measured detection delay is enough
+and runs thousands of times faster than rendering. To test whether the detector finds a child in a dark coat in front of
+a dark van at dusk, nothing short of a physical camera model will do, and even then the result must be checked against
+real images (Chapter 7).</p>
+<div class="box practice"><span class="box-title">In practice</span><p>The phenomenological models are usually fitted from
+real data: drive or track tests give detection probability versus range and occlusion, error distributions versus range
+(<a href="automotive-sensors.html#s-7-4">Automotive sensors 7.4</a>) and latency histograms. The model is only as good as
+that fit, and it is valid only inside the conditions the data covered.</p></div>
+</section>
+
+<section id="s-5-2">
+<h3><span class="num">5.2</span>Camera models: lens, sensor, ISP and timing</h3>
+<p>A physical camera model has four stages after rendering. The <b>lens</b> maps rays to the image plane with distortion:
+Brown-Conrady polynomials for normal lenses, equidistant or Kannala-Brandt models for fisheye lenses (mathematics in
+<a href="mathematics.html#s-5-x4">Mathematics 5</a>; simulating fisheye lenses in a rasteriser in
+<a href="rasterization-vs-path-tracing.html#ch-8">Rasterization versus path tracing 8</a>). Vignetting, flare and the
+point-spread function (blur) belong here too. The <b>sensor</b> turns light into electrons and electrons into numbers:
+photon shot noise grows with the square root of the signal, read noise is a fixed floor, dark current grows with
+temperature, and pixel-to-pixel gain and offset differences add fixed patterns (<a href="camera-pipeline.html#s-3-x3">Camera
+pipeline: noise</a>). With 4 electrons of read noise, the experiment's simple model gives a signal-to-noise ratio of 2.0
+(6 dB) at 10 electrons, 9.3 (19 dB) at 100, 31 (30 dB) at 1,000 and 100 (40 dB) at 10,000 electrons: the dark parts of a
+dusk scene are where the noise model decides what a detector sees.</p>
+<p>The <b>ISP</b> (demosaicing, HDR merge, tone mapping, denoising, sharpening, gamma) shapes the image the network was
+trained on. Either the simulator models the ISP and injects processed images, or it injects raw sensor data and lets the
+real ISP run, which is the cleaner choice on a HIL rack. <b>Timing</b> effects are the ones most often forgotten: a
+rolling shutter reads rows one after another over tens of milliseconds, so a crossing child is sheared; motion blur
+depends on exposure time; HDR sensors merge exposures taken at slightly different times, which gives ghost edges on
+moving objects; and LED traffic lights and headlights flicker at their PWM frequency, so a short exposure can catch them
+dark. A renderer gives none of this for free; each effect has to be modelled explicitly.</p>
+<div class="box pitfall"><span class="box-title">Pitfall</span><p>Training or testing on rendered images that are too
+clean. Rendered images have no noise, perfect focus, no compression and no flicker; a detector that performs well on them
+can drop sharply on real images. Section 7.3 shows a toy version of this effect with numbers.</p></div>
+</section>
+
+<section id="s-5-3">
+<h3><span class="num">5.3</span>Lidar models: ray casting and its imperfections</h3>
+<p>Lidar is the easiest sensor to simulate geometrically: for each laser beam (each elevation channel and azimuth step)
+cast a ray into the scene and return the first hit. The beam pattern, the scan timing and the range limits come from the
+data sheet; how many points land on a child at a given range follows directly from the angular resolution
+(<a href="automotive-sensors.html#s-4-5">Automotive sensors 4.5</a>). In the running example the ray caster gets
+occlusion right automatically: no ray reaches the child through the van.</p>
+<p>The realism is in what pure geometry misses. Real beams have a footprint that grows with range, so a beam hitting the
+van's edge partly returns from the van and partly from the child behind it, giving mixed points between the two. Return
+intensity depends on material reflectivity and angle, and dark or specular surfaces return nothing, so points drop out.
+Rain, fog and spray scatter the beam, producing early returns and fewer points (<a href="automotive-sensors.html#s-8-2">Automotive
+sensors 8.2</a>). Retro-reflective signs cause blooming. A spinning or scanning lidar takes about 100 ms per sweep,
+so a moving scene is distorted unless motion is compensated. A good lidar model adds these effects statistically on top
+of ray casting, with parameters fitted to measurements.</p>
+</section>
+
+<section id="s-5-4">
+<h3><span class="num">5.4</span>Radar models: the hardest sensor to simulate</h3>
+<p>Radar is hard because its wavelength (about 4 mm at 77 GHz) is not small compared with the structures it sees. A car
+does not reflect from its surface like a mirrored box; it reflects from a few strong scattering centres (wheel arches,
+licence plate, corners), and their strength fluctuates strongly with aspect angle. A pedestrian's radar cross-section is
+small and fluctuating, and swinging arms and legs add micro-Doppler. Most important, radar waves bounce: off the road, off
+guard rails, off other cars.</p>
+<figure id="f-5-2" class="paper"><!--FIG:radar--><figcaption><b>Figure 5.2</b> Why radar is hard to model in the running
+example. The van hides the child from the camera, but a radar wave can reach the child through the gap under the van's
+floor by bouncing off the road, and multipath can create ghost targets at the wrong range or angle.</figcaption></figure>
+<p>Figure 5.2 shows what this means for the running example. The camera cannot see the child until it leaves the van's
+shadow. A radar, however, can sometimes receive a weak return from the child's legs through the gap under the van's floor,
+reflected off the road; research prototypes have exploited exactly this to detect occluded pedestrians earlier. A radar
+model that ignores multipath will never show this benefit, and one that models it crudely will show ghosts that the real
+radar does not have. Three modelling approaches exist. Object-level statistical models give detection probability and
+noise as functions of range, angle and RCS, with false alarms added; they are fast and fitted from data. Ray-tracing
+models shoot many rays (shooting and bouncing rays), follow reflections with material properties and build the received
+signal; they capture multipath but are expensive and need material data (OpenMATERIAL 3D exists for this reason).
+Data-driven models learn the mapping from scene to radar output from recorded drives. The radar equation, RCS values and
+what a radar delivers are in <a href="automotive-sensors.html#s-3-7">Automotive sensors 3.7</a>.</p>
+<div class="box numbers"><span class="box-title">Numbers</span><p>Received power in the radar equation falls with the
+fourth power of range: doubling the distance costs 12 dB. Typical radar cross-sections are around −10 to 0 dBsm for a
+pedestrian and 10 to 20 dBsm for a car, so a car at 200 m returns roughly as much power as a pedestrian at well under
+100 m. Any statistical radar model must at least reproduce this range-and-RCS dependence.</p></div>
+</section>
+
+<section id="s-5-5">
+<h3><span class="num">5.5</span>Validating a sensor model</h3>
+<p>A sensor model is itself a piece of software that needs evidence. The usual method is to rebuild a real test in
+simulation (same track, same targets, same trajectories measured with differential GPS) and compare distributions, not
+single frames: detection probability versus range, position and velocity errors, number of points or detections on a
+target, false-alarm rates, and for cameras the detector's own output on real versus rendered images. The comparison
+defines the domain in which the model is credible. Regulations for automated driving now ask for exactly this kind of
+toolchain credibility assessment, and the safety argument (<a href="functional-safety.html#s-8-6">Functional safety
+8.6</a>) can only use simulation results inside the validated domain.</p>
+<div class="box talk"><span class="box-title">Talk track</span><p>"We pick the sensor-model fidelity by what we test:
+ideal or statistical object lists for planning and AEB logic, physics-based rendering only for perception. Every model is
+fitted and validated against real measurements, and its validity domain is part of the result."</p></div>
+</section>
+</section>
+
+<section class="chapter" id="ch-6">
+<h2><span class="num">6</span>Vehicle and traffic simulation</h2>
+<p class="lead">The ego vehicle must react to the software's commands the way a real car would, and the other road users
+must behave plausibly. Neither needs to be perfect; both need to be good enough for the question being asked, and they
+have to run in step with everything else.</p>
+
+<section id="s-6-1">
+<h3><span class="num">6.1</span>Vehicle dynamics: as simple as the test allows</h3>
+<p>Vehicle models span a wide range. A point mass with a speed and an acceleration limit is enough for many traffic
+participants. The kinematic bicycle model (<a href="planning-control.html#s-9-1">Planning and control 9.1</a>) is
+adequate for low lateral acceleration. A dynamic single-track model with a tyre model captures understeer and limit
+handling (<a href="planning-control.html#s-9-2">Planning and control 9.2</a>). Commercial multibody models with dozens of
+degrees of freedom, suspension, powertrain and brake hydraulics (CarMaker, ASM, VI-grade) are used when the function
+interacts with the chassis: stability control, emergency steering, braking on split friction.</p>
+<p>For an AEB test the longitudinal chain is what matters, and the brake actuator dominates it. The model in this chapter
+has a dead time of 150 ms between the brake request and the start of deceleration (pump and hydraulics), then a jerk
+limit of 30 m/s³ up to the friction limit μ·g (8.8 m/s² on a dry road). With it, the car needs 1.55 s from brake request
+to standstill from 40 km/h on a dry road, and 2.49 s on a road with μ = 0.5. Leaving out the dead time would make every
+AEB in the simulation look about 1.7 m better at 40 km/h than it is.</p>
+</section>
+
+<section id="s-6-2">
+<h3><span class="num">6.2</span>Traffic simulation: SUMO and agent behaviour</h3>
+<p>Background traffic gives the software under test realistic surroundings: cars that cut in, queue, accelerate away from
+traffic lights. Eclipse SUMO (Simulation of Urban MObility, started at DLR in 2001) is the standard open-source
+microscopic traffic simulator: every vehicle is simulated individually on a road network, following a
+<b>car-following model</b> (how a driver keeps distance to the vehicle ahead) and a <b>lane-change model</b>. The
+default car-following model, Krauss, drives as fast as is safe and adds random "driver imperfection" (parameter
+<code>sigma</code>); the Intelligent Driver Model (IDM, Treiber et al. 2000) accelerates and brakes smoothly towards a
+desired time gap. External programs control SUMO through TraCI (a TCP protocol) or libsumo (the same API in-process).</p>
+<p>The experiment ran SUMO 1.28 on a 2 km two-lane road with a 50 km/h limit and 1,800 vehicles per hour for 600 s of
+simulated time in 50 ms steps (12,000 steps), stepped through TraCI as a co-simulation master would. With Krauss the mean
+speed was 48.2 km/h and the 5th percentile of time headways was 1.01 s; with IDM, 45.3 km/h and 1.22 s, a measurably
+more cautious traffic stream from one changed line. Two runs with seed 1 produced the identical state hash; seed 2 gave a
+different one (mean speed 47.1 km/h). Querying every vehicle over TCP in every step limited the run to 7 to 8 times real
+time on one core; this per-call overhead is why co-simulations batch their queries or use libsumo.</p>
+<p>Pedestrians and cyclists are usually scripted by the scenario (like the child here) or driven by simple rule-based
+agents. The trend is towards learned agent models trained on large recorded datasets, which react to the ego vehicle
+plausibly; the risk is that such agents are hard to control precisely, which is exactly what a test needs.</p>
+<div class="box pitfall"><span class="box-title">Pitfall</span><p>Reactive agents can make a scenario non-critical. If
+background traffic brakes for the child too, or a smart pedestrian model waits for the car, the "child behind van" test
+passes because the child never steps out. Critical actors are scripted; reactive agents fill the background.</p></div>
+</section>
+
+<section id="s-6-3">
+<h3><span class="num">6.3</span>Co-simulation: making several simulators share one clock</h3>
+<p>A realistic setup often combines tools: CARLA for the world and sensors, SUMO for traffic, a vehicle-dynamics FMU, the
+software under test. Each has its own natural step: vehicle dynamics at 1 kHz, the rendering world at 20 Hz, traffic at
+the same 50 ms, a camera at 30 Hz. <b>Co-simulation</b> runs them as separate solvers that exchange data only at
+agreed synchronisation points, under a <b>master algorithm</b> that advances everybody to the next point and passes the
+outputs across. FMI's co-simulation mode standardises this handshake; CARLA and SUMO's bridge does the same with TraCI.</p>
+<figure id="f-6-1" class="paper"><!--FIG:cosim--><figcaption><b>Figure 6.1</b> Co-simulation in lockstep. Every participant
+advances in its own step size (each small block of the vehicle-dynamics lane stands for 10 steps of 1 ms), but data
+crosses only at the 50 ms synchronisation points. Camera frames at 30 Hz fall between those points.</figcaption></figure>
+<p>Two details decide whether co-simulation is right. The exchange step adds latency: a SUMO car that brakes at 51 ms is
+seen by CARLA only at 100 ms, so the coupling step must be small compared with the dynamics that matter. And sensor frames
+rarely align with the coupling grid: a 30 Hz camera frame at 33.3 ms must be rendered with the world interpolated to
+33.3 ms, or the time stamp must say when the world state really was, otherwise the tracker computes velocities from wrong
+time differences.</p>
+<div class="box talk"><span class="box-title">Talk track</span><p>"Our simulators run in lockstep under one master: the
+world, traffic, vehicle dynamics and the software under test all advance to the same synchronisation points and exchange
+data only there. That keeps time consistent and runs repeatable, at the cost of waiting for the slowest participant."</p></div>
+</section>
+</section>
+
+<section class="chapter" id="ch-7">
+<h2><span class="num">7</span>Synthetic data, domain randomisation and the sim-to-real gap</h2>
+<p class="lead">Simulators are used not only to test networks but to train them. Synthetic data comes with perfect labels
+for free and can contain any rare situation, but a network trained on it learns the simulator's world. The art is to make
+the network learn the task instead.</p>
+
+<section id="s-7-1">
+<h3><span class="num">7.1</span>Why synthetic data</h3>
+<p>Labelling real data is slow and expensive: a 3D box costs seconds to minutes of human time, a pixel-accurate
+segmentation of one image tens of minutes, and some labels (exact depth for every pixel, optical flow, the occluded part
+of a pedestrian) cannot be drawn by a human at all. A simulator knows all of these exactly. It can also produce what is
+rare or dangerous in reality, such as children stepping out from behind vans at dusk in rain, in thousands of variations,
+and data for a new camera position before the first prototype car exists. Real data stays essential, because it defines
+the distribution the network must work on; synthetic data fills the gaps (<a href="deep-learning-vision.html#s-15-1">Deep
+learning vision 15.1</a> describes the data engine; <a href="nn-training.html#s-9-4">Training 9.4</a> the long tail).</p>
+</section>
+
+<section id="s-7-2">
+<h3><span class="num">7.2</span>The domain gap and its four sources</h3>
+<p>The <b>sim-to-real gap</b> is the drop in performance when something developed in simulation meets reality. It has
+four sources. <b>Appearance</b>: textures, lighting, materials and reflections look different, and rendered images are too
+clean (Section 5.2). <b>Content</b>: the simulated world has fewer kinds of objects, less clutter and different
+statistics of where things are (every simulated child wears one of ten outfits). <b>Sensor</b>: the camera model misses
+noise, ISP, compression and timing effects. <b>Behaviour</b>: simulated agents move too regularly, never hesitate and never
+do anything strange. A network can exploit any of these: it may learn that "pedestrians have perfectly sharp edges" and
+then miss blurred real ones.</p>
+</section>
+
+<section id="s-7-3">
+<h3><span class="num">7.3</span>Domain randomisation: making reality one more variation</h3>
+<p>Two strategies attack the gap from opposite sides. <b>Photorealism</b> tries to make the simulation so close to
+reality that the gap disappears; it is expensive and never complete. <b>Domain randomisation</b> (Tobin et al., 2017;
+applied to car detection by NVIDIA's Tremblay et al., 2018) randomises everything the network should not rely on:
+textures, lighting, camera exposure, noise, blur, object colours, distractors. If the training data varies more than
+reality does, reality looks like just another variation. Structured domain randomisation keeps the scene plausible (cars on
+roads, pedestrians on pavements) while randomising appearance.</p>
+<p>The experiment for this chapter shows the effect on a deliberately small problem. A tiny renderer draws 16×16 pixel
+patches that either contain a child silhouette or only background clutter. A camera model applies exposure gain, blur,
+shot and read noise, gamma and 8-bit quantisation. A linear detector on gradient features (a miniature HOG detector) is
+trained on different data and always tested on "real" patches, whose camera is darker, softer and noisier and whose
+backgrounds are busier than the clean simulator's.</p>
+<figure id="f-7-1" class="paper"><!--FIG:dr--><figcaption><b>Figure 7.1</b> Accuracy of the same detector trained on five
+data sets, tested on clean simulated data (grey) and on real data (teal). Trained on clean simulation it scores 91.6% on
+simulation and 64.8% on reality; trained on randomised simulation it scores 75.1% on reality, as much as 6,000 real
+examples give. Toy experiment: numbers illustrate the mechanism, not a real detector.</figcaption></figure>
+<p>Three results carry over to real systems. The detector trained on clean simulation is excellent on simulation (91.6%)
+and poor on reality (64.8%): good simulation results say nothing until checked on real data. Randomising the camera and
+backgrounds costs a little on clean simulation (88.1%) and gains ten points on reality (75.1%), reaching the ceiling that
+6,000 real examples give in this toy (75.1%); 300 real examples alone reach 71.2%. And randomised synthetic data plus a
+small real set (75.0%) is the usual practical recipe, because in real problems the randomisation never covers every
+aspect of reality and the real samples anchor what it misses.</p>
+<div class="box pitfall"><span class="box-title">Pitfall</span><p>Randomising the wrong things. Randomising textures does
+nothing against a sensor gap caused by rolling shutter; randomising noise does nothing against a content gap where the
+simulator has no prams, wheelchairs or children in costumes. Find out which of the four gaps dominates (by training on
+synthetic data and analysing the real-data errors) before deciding what to randomise.</p></div>
+</section>
+
+<section id="s-7-4">
+<h3><span class="num">7.4</span>Digital twins and neural reconstruction</h3>
+<p>"Digital twin" is used for three different things, and it helps to ask which one is meant. A twin of the
+<b>environment</b> is a specific test track, junction or city district reconstructed to centimetre accuracy, so that real
+drives and simulated drives can be compared directly. A twin of the <b>sensor</b> is a sensor model validated against the
+real sensor (Section 5.5). A twin of the <b>ECU or vehicle</b> is a virtual ECU that runs the production software, from
+the application code alone up to the full software stack on an instruction-set simulator of the target processor, and a
+vehicle model that matches the real vehicle.</p>
+<p>Building environment twins by hand is slow, which is why neural reconstruction has spread quickly since 2023. Methods
+such as neural radiance fields and 3D Gaussian splatting reconstruct a drivable scene from the camera and lidar data of a
+recorded drive; the scene can then be re-rendered from slightly different viewpoints, with objects removed, moved or
+inserted. This turns a real drive into a closed-loop test: if the new software brakes earlier, the reconstructed scene can
+render what the camera would have seen from the new position. Generative world models go further and synthesise or vary
+whole video sequences from a text or a layout. Both reduce the appearance gap dramatically for situations close to the
+recordings, and both get unreliable as the viewpoint moves far from the original drive or for objects they never saw.</p>
+<div class="box why"><span class="box-title">Why it matters</span><p>Neural reconstruction blurs the line between replay
+and simulation (Chapter 9): the content comes from reality, the closed loop from simulation. When someone presents such
+results, ask how far from the recorded trajectory the ego moved, because that distance limits how much the rendered
+images can be trusted.</p></div>
+</section>
+
+<section id="s-7-5">
+<h3><span class="num">7.5</span>Measuring the gap</h3>
+<p>The decisive measure is task performance: train on synthetic data, test on real data, and compare with a model trained
+on real data. Cheaper proxies exist (image-statistics distances such as FID between rendered and real images, comparing
+the distributions of detector confidence or of feature activations), but a small FID does not guarantee that the
+detector behaves the same. For testing rather than training, the equivalent question is whether the software under test
+makes the same errors in simulation as in reality on the same scenario; it is answered by running matched real and
+simulated tests and comparing their error distributions. The result decides how much weight simulated test results may
+carry in the safety argument.</p>
+<div class="box talk"><span class="box-title">Talk track</span><p>"Synthetic data gives us perfect labels and rare
+situations. We close the gap with randomisation plus a real-data anchor, and we never accept a simulation-only metric: the
+final number is always on real data."</p></div>
+</section>
+</section>
+
+<section class="chapter" id="ch-8">
+<h2><span class="num">8</span>Software-, hardware- and vehicle-in-the-loop</h2>
+<p class="lead">X-in-the-loop names which parts of the system are real and which are simulated. Each step to the right
+in Figure 8.1 makes the test more realistic, more expensive and slower; a sound validation plan uses each level for what
+only it can find.</p>
+
+<section id="s-8-1">
+<h3><span class="num">8.1</span>The ladder: MIL, SIL, PIL, HIL, VIL</h3>
+<p>In <b>model-in-the-loop</b> (MIL) an algorithm runs as a model or prototype (Simulink, Python) against simulated
+inputs. In <b>software-in-the-loop</b> (SIL) the production source code, compiled for a PC, runs against the simulator.
+In <b>processor-in-the-loop</b> (PIL) the code is compiled with the target compiler and runs on the target processor (an
+evaluation board or an instruction-set simulator), which exposes compiler, numeric and timing differences. In
+<b>hardware-in-the-loop</b> (HIL) the real ECU with its production software and I/O is connected to a real-time
+simulator that pretends to be the rest of the car. In <b>vehicle-in-the-loop</b> (VIL) a real car with real sensors drives
+on a test track while virtual objects are injected into its perception or fused object list, so a virtual child can step
+out in front of a real braking car. Driver-in-the-loop simulators add a human driver for HMI and takeover studies.</p>
+<figure id="f-8-1" class="paper"><!--FIG:xil--><figcaption><b>Figure 8.1</b> What is real at each level. The diagonal of
+"real" cells moving down from MIL to VIL is the whole idea: each level makes one more part of the chain real.</figcaption></figure>
+<p>The planning side of this ladder (what each level typically finds, availability and cost per test hour) is in
+<a href="project-management.html#s-6-3">Project management 6.3</a>. Here the interest is how the setups are built.</p>
+</section>
+
+<section id="s-8-2">
+<h3><span class="num">8.2</span>A SIL setup that can run ten thousand times a night</h3>
+<p>A modern SIL runs in containers on CI runners or cloud nodes (Figure 8.2). The simulator container gets a GPU
+(<a href="build-containers.html#s-10-1">Build and containers 10.1</a>) and runs in synchronous mode. A bridge translates
+between the simulator API and ROS 2 or OSI, publishes simulated time and makes the simulator wait until the software under
+test has processed each step. The software under test is the same source code as the ECU build, compiled for x86, in its
+own containers; the parts of the ECU environment that do not exist on a PC (vehicle bus, diagnostics, time
+synchronisation, health monitoring) are stubbed. A recorder writes ground truth and SUT topics to MCAP, and an evaluator
+turns the log into metrics and a JUnit report. Every container image is pinned by digest, so a run can be repeated a year
+later.</p>
+<figure id="f-8-2" class="paper"><!--FIG:sil--><figcaption><b>Figure 8.2</b> Software-in-the-loop on a CI runner. The
+software under test runs from the same source as the ECU build; everything else is simulation or stub, and all of it
+follows simulated time.</figcaption></figure>
+<p>SIL is where breadth comes from: thousands of concrete scenarios per night, each in seconds to minutes, in parallel.
+What it cannot show is everything that depends on the real target: execution times on the ECU's CPU and accelerator, the
+behaviour of the target compiler and libraries (a different float rounding, a different inference engine), real sensor
+electronics and real I/O. Its timing results are in simulated time and say nothing about whether the ECU meets its 33 ms
+frame budget.</p>
+<div class="box pitfall"><span class="box-title">Pitfall</span><p>Different inference back ends in SIL and on the ECU. The
+SIL often runs the network in a PC framework, the ECU in a vendor inference engine with INT8 quantisation. The two can
+disagree on borderline detections, which are exactly the ones a critical scenario produces. Either run the target engine
+in SIL (on an emulator or a matching GPU) or quantify the difference on a reference data set and include it in the
+sensor model.</p></div>
+</section>
+
+<section id="s-8-3">
+<h3><span class="num">8.3</span>A camera-ECU HIL rack</h3>
+<p>A HIL rack for a camera ECU (Figure 8.3) must convince the ECU that it is in a car, in real time, because the ECU will
+not wait. A <b>real-time computer</b> runs vehicle dynamics at around 1 kHz and simulates the rest of the vehicle network
+(rest-bus simulation): the CAN and Ethernet messages carrying speed, yaw rate and gear arrive with the right timing and
+content, and the ECU's outputs, such as the brake request, are read back into the vehicle model. A <b>render PC</b>
+produces each camera image for the current simulated pose. A <b>video injection unit</b> emulates the camera module: it
+behaves like the image sensor and serialiser on the GMSL or FPD-Link link, answers the ECU's register accesses on the
+back channel, follows the ECU's frame-sync signal, and sends the rendered frames, either as raw sensor data (so the ECU's
+own ISP runs) or as processed images. Programmable power supplies reproduce cranking dips and under-voltage, a fault
+injection unit opens lines, drops frames or corrupts CRCs, and an automation PC sequences tests and collects results.</p>
+<figure id="f-8-3" class="paper"><!--FIG:hil--><figcaption><b>Figure 8.3</b> A camera-ECU HIL rack. The ECU is real and
+unmodified; the cameras are replaced by injected video, the car by a real-time vehicle and bus simulation.</figcaption></figure>
+<p>The hard part is timing. Rendering must keep up with the camera rate for every camera (33 ms at 30 fps, times the
+number of cameras), the injection chain adds its own latency that must be constant and known, and the frame the ECU
+receives must belong to the same simulated instant as the vehicle speed on the bus. A render that occasionally takes
+40 ms produces a dropped or repeated frame, which the ECU may treat as a sensor fault. Alternatives to direct injection
+are over-the-air stimulation (a screen in front of the real camera, limited by the screen's dynamic range and refresh) for
+cameras, and radar target simulators that delay and Doppler-shift the radar's own signal in an anechoic chamber.</p>
+<div class="box numbers"><span class="box-title">Numbers</span><p>A HIL rack runs one scenario in real time, so a 15 s
+scenario takes 15 s plus set-up; a rack does perhaps a few thousand scenario runs per day, compared with tens of
+thousands per night for a cloud SIL. Racks cost hundreds of thousands of euros each, which is why HIL capacity is a
+planning topic (<a href="project-management.html#s-6-3">Project management 6.3</a>).</p></div>
+</section>
+
+<section id="s-8-4">
+<h3><span class="num">8.4</span>Vehicle-in-the-loop and the test track</h3>
+<p>VIL closes the remaining gap: the real vehicle dynamics, real brakes and the real sensors' view of the real world, with
+only the critical actor virtual. The car drives on an empty track; its precise position (differential GNSS and inertial
+measurement) is fed to a simulator that places the virtual child; the child is injected into the object list, or rendered
+into the camera images with the real background. Because nothing physical is in the way, a failed test costs nothing but
+a repeat. The limitation is the injection itself: injecting at object level bypasses perception, and blending rendered
+children into real images is an augmented-reality problem with its own gap. Test-track runs with real soft targets (a
+child dummy on a low platform) remain the final anchor, and they are also what consumer test protocols specify.</p>
+</section>
+
+<section id="s-8-5">
+<h3><span class="num">8.5</span>Choosing the level</h3>
+<p>The level follows from the question. Does the AEB logic brake in time across all parameter combinations? SIL with
+statistical sensor models, thousands of runs. Does the detector find the child in rendered dusk images? SIL with physical
+camera models and real-data comparison. Does the ECU meet its timing with eight cameras, react correctly to a lost camera
+link and keep working at 9 V supply? HIL. Does the complete car stop for a child at 40 km/h on a wet surface? Track, with
+VIL for the cases too dangerous or too expensive to set up physically. A failure found at one level becomes a regression
+test at the cheapest level that can reproduce it.</p>
+<div class="box talk"><span class="box-title">Talk track</span><p>"SIL gives us breadth, HIL gives us the real ECU and
+real-time behaviour, the track gives us reality. Every failure found on the right moves to the left as a regression
+test, so the expensive levels keep finding new things."</p></div>
+</section>
+<p class="see">Not in this chapter: bench levels in production integration and diagnostics on the HIL
+(<a href="production-integration.html#s-10-3">Production integration 10.3</a>).</p>
+</section>
+
+<section class="chapter" id="ch-9">
+<h2><span class="num">9</span>Replay, re-simulation and determinism</h2>
+<p class="lead">Recorded drives are the most realistic test input there is, and simulated runs are the most controllable.
+Both are useful only if a run can be repeated: a test that passes on Monday and fails on Tuesday with the same software
+proves nothing in either direction.</p>
+
+<section id="s-9-1">
+<h3><span class="num">9.1</span>Open-loop replay and closed-loop simulation</h3>
+<p>In <b>open-loop replay</b> (also called re-simulation or reprocessing) recorded sensor data and vehicle bus data are fed
+into a new version of the software, and its outputs are compared with labels or with the old version's outputs. The
+inputs are real, so there is no sim-to-real gap; but the world does not react. If the new AEB decides to brake 300 ms
+earlier, the recorded car still drives on, because it was driven by a human months ago. Replay is therefore excellent for
+perception metrics and for counting <b>false activations</b>: running a new AEB over hundreds of thousands of kilometres
+of normal driving and counting how often it would have braked for nothing is the main evidence that it is not dangerous
+in the other direction (<a href="functional-safety.html#s-8-6">Functional safety 8.6</a>). It cannot show whether a
+correct activation would have avoided the collision.</p>
+<figure id="f-9-1" class="paper"><!--FIG:loops--><figcaption><b>Figure 9.1</b> Open-loop replay versus closed-loop
+simulation. Replay keeps reality and loses the consequences of decisions; closed-loop simulation keeps the consequences
+and replaces reality by models.</figcaption></figure>
+<p><b>Closed-loop simulation</b> answers exactly that question, at the price of models everywhere. The two are
+complementary, and a pedestrian AEB needs both: closed loop for "does it stop for the child", replay for "does it brake
+for shadows, manhole covers and pedestrians on the pavement". Neural reconstruction of recorded drives (Section 7.4) is the
+attempt to get both at once: a recorded scene that can be re-rendered when the ego moves differently.</p>
+</section>
+
+<section id="s-9-2">
+<h3><span class="num">9.2</span>What a recording must contain</h3>
+<p>Replay works only if the recording is complete enough to recreate the software's inputs exactly. That means every
+sensor stream with <b>capture</b> time stamps (when the light hit the sensor), not only arrival times; the vehicle bus
+with its own time stamps on a common time base (PTP-synchronised in the car); the calibration of every sensor at the time
+of recording; the software and configuration versions of the recording car; and, for perception, raw data before any
+lossy step that the new software might do differently. Recording formats include rosbag2/MCAP in ROS-based stacks, ADTF
+DAT files from the ADTF framework common in German automotive, and ASAM MDF4 for measurement data.</p>
+<div class="box numbers"><span class="box-title">Numbers</span><p>One 8.3-megapixel camera delivering raw 12-bit images at
+30 fps produces 12.4 MB per frame, 373 MB/s (about 3 Gbit/s) and 1.3 TB per hour. A data-collection car with several such
+cameras, radars and lidars records tens of terabytes per day, which is why recordings are compressed (losslessly for raw
+sensor data meant for replay), selected by triggers and moved to the data centre by swapping disks rather than over a
+network.</p></div>
+<p>Replay itself has a timing problem: the software expects data at the rate it was recorded. A replay tool can play in
+real time (needed for HIL replay into a real ECU), faster (when the software keeps up) or in lockstep with the software, so
+that a slow PC does not drop frames. The <code>ros2 bag play --clock</code> command of Section 2.5 makes the bag the time
+master; the same idea applies to every replay system.</p>
+</section>
+
+<section id="s-9-3">
+<h3><span class="num">9.3</span>Determinism: same inputs, same verdict</h3>
+<p>A simulation run is deterministic if the same scenario, parameters, seed and software versions always give the same
+result. Without it, nothing else in this chapter works: a regression cannot be bisected, a failure cannot be debugged, a
+fix cannot be confirmed and a pass rate cannot be trusted. Figure 9.2 shows the main mechanism. In <b>free-running</b> mode
+the simulator produces frames at its own pace; when the software is still busy with one frame, the next is dropped or
+queued, and the exact pattern depends on the load of the machine. In <b>lockstep</b> mode the simulator waits until the
+software has processed each step before advancing simulated time; the wall clock may run slower or faster than real time,
+but the software sees the same sequence of inputs on every run.</p>
+<figure id="f-9-2" class="paper"><!--FIG:lockstep--><figcaption><b>Figure 9.2</b> Free-running versus lockstep execution.
+Top: frames arrive at a fixed rate, the software's processing time varies, and frame 2 is dropped because the software is
+still busy. Bottom: the simulator waits, every frame is processed, and the run is repeatable.</figcaption></figure>
+<p>The experiment quantifies this with the closed-loop model of Chapter 10 on a borderline case (child at 8 km/h, ego at
+45 km/h, 100 ms perception latency), 1,000 runs each:</p>
+<table class="rows"><caption>Table 9.1 Verdicts of 1,000 runs of one concrete scenario (experiments/check_interactive.js).</caption>
+<thead><tr><th>Mode</th><th>Collisions</th><th>Spread</th></tr></thead><tbody>
+<tr><th scope="row">lockstep, same seed every run</th><td>0 of 1,000</td><td>every run stops 0.20 m before the child</td></tr>
+<tr><th scope="row">lockstep, seeds 1 to 1,000</th><td>228 of 1,000</td><td>impact 9.7 to 23.7 km/h when it fails</td></tr>
+<tr><th scope="row">free-running (camera phase 0 to 33 ms, latency ±30 ms jitter, 3% dropped frames), same detection seed</th><td>468 of 1,000</td><td>impact 7.0 to 26.9 km/h; passes stop 0.03 to 0.52 m before the child</td></tr>
+</tbody></table>
+<p>Three conclusions follow. Lockstep with a fixed seed makes the run perfectly repeatable, which is what regression tests
+need. The seed is part of the test case: detection noise alone moved this borderline scenario from 0 to 23% failures, so a
+verdict without its seed cannot be reproduced. And free-running timing turned a "pass" into a coin toss: the same software
+and the same scenario failed in 47% of runs. A free-running setup would report this scenario as flaky; in truth the
+software has almost no margin, and that is the real finding.</p>
+<div class="box why"><span class="box-title">Why it matters</span><p>Determinism and realism pull in opposite directions.
+The real car is free-running: frames arrive with jitter, threads compete, the ECU is sometimes busy. Lockstep hides that.
+The practical answer is to use both deliberately: lockstep with fixed seeds for regression and evidence, and randomised
+timing and seeds as a separate test that measures how sensitive a function is to timing, with the variation itself as
+the result.</p></div>
+</section>
+
+<section id="s-9-4">
+<h3><span class="num">9.4</span>Where nondeterminism hides</h3>
+<p>Even in lockstep, many things can make two runs differ, and each needs its own fix. <b>Wall-clock time</b> in the
+software (a timeout measured with the system clock, a time stamp taken from <code>std::chrono::system_clock</code>) is the
+most common; everything must use the simulated clock. <b>Threads</b> and multi-threaded executors process callbacks in a
+different order on every run; deterministic setups use single-threaded executors or explicit sequencing. <b>Message
+order across topics</b> is not guaranteed by DDS; when a node's output depends on whether the image or the vehicle-speed
+message came first, it must synchronise on time stamps. <b>Random numbers</b> without a logged seed: in the simulator
+(traffic, sensor noise), in the software and in libraries. <b>Floating-point summation order</b>: a parallel reduction on a
+GPU that uses atomic additions sums in a different order each time, and the last bits differ; some deep-learning
+operations are nondeterministic for this reason unless deterministic algorithms are forced. <b>Build differences</b>: an
+inference engine that selects its kernels by timing measurements at build time can produce a slightly different engine on
+every build, so the engine file, not just the model, must be pinned. <b>Physics</b> with variable sub-steps, and
+<b>rendering</b> with temporal effects (anti-aliasing that accumulates over frames) also carry state between runs.</p>
+<div class="box practice"><span class="box-title">In practice</span><p>Test determinism directly: run a fixed set of
+scenarios twice in every nightly build and compare hashes of the recorded SUT outputs, as the SUMO experiment did with
+its state hash (seed 1 gave the same hash twice; seed 2 a different one). A changed hash with unchanged inputs is a
+determinism bug and is treated like any other failing test.</p></div>
+</section>
+</section>
+
+<section class="chapter" id="ch-10">
+<h2><span class="num">10</span>Scenario-based validation and CI: following the child to a verdict</h2>
+<p class="lead">This chapter puts the pieces together. The OpenSCENARIO file from Chapter 4 runs in a simulator with a
+camera model, the software under test decides, the vehicle model brakes, and the evaluator returns a verdict. Then the
+single run becomes a swept logical scenario, and the sweep becomes a CI job.</p>
+
+<section id="s-10-1">
+<h3><span class="num">10.1</span>From requirement to pass criteria</h3>
+<p>A verdict needs a criterion that comes from a requirement, not from what the software happens to do. For pedestrian
+AEB the typical requirements combine three things: avoid the collision up to a certain speed; above it, reduce the impact
+speed by a required amount; and do not brake without a reason more often than a tolerated rate. The evaluator computes
+<b>metrics</b> from the ground-truth log: whether a collision occurred and at what speed, the minimum distance, the time to
+collision when braking started, the deceleration and jerk applied. Criticality metrics such as time to collision (TTC),
+post-encroachment time (PET, the time between one road user leaving a conflict point and the other arriving) and
+required deceleration also describe how dangerous the scenario was, which matters when comparing runs. The false-activation
+side cannot be tested with this scenario at all; it comes from replay of normal driving (Section 9.1).</p>
+<div class="box pitfall"><span class="box-title">Pitfall</span><p>Pass criteria defined after looking at results. If the
+team first runs the sweep and then sets "avoid collisions up to 45 km/h" because that is where the software currently
+fails, the test documents the software instead of testing it. Criteria come from the requirement, which comes from the
+safety analysis and the customer.</p></div>
+</section>
+
+<section id="s-10-2">
+<h3><span class="num">10.2</span>One run, step by step</h3>
+<p>Figure 10.1 runs the concrete scenario with a small closed-loop model written for this chapter. It contains everything
+from Figure 1.1 in miniature: the scenario trigger with the OpenSCENARIO expression, a camera model that casts seven rays
+from the camera to points across the child and counts how many miss the van, a detection probability of 95% per frame
+once at least 40% of the child is visible, a tracker that confirms after three consecutive detections and estimates
+lateral velocity from the last five, a perception latency, an AEB function that requests full braking when the child's
+predicted path crosses the car's path and the time to reach it drops below 1.4 s, and the brake actuator of Section 6.1.
+Every number in this section comes from that model; move the sliders to see how the event chain stretches.</p>
+<figure id="f-10-1" class="paper"><!--FIG:cl-plot-->
+<div class="g-controls" data-no-mark>
+  <label>Ego speed <input type="range" id="cl-v" min="10" max="60" step="5" value="40"> <output for="cl-v">40 km/h</output></label>
+  <label>Child speed <input type="range" id="cl-p" min="3" max="10" step="1" value="5"> <output for="cl-p">5 km/h</output></label>
+  <label>Perception latency <input type="range" id="cl-l" min="0" max="400" step="25" value="100"> <output for="cl-l">100 ms</output></label>
+  <label>Confirm after <input type="range" id="cl-m" min="1" max="6" step="1" value="3"> <output for="cl-m">3</output> frames</label>
+  <label>Road <select id="cl-mu"><option value="0.9">dry (μ 0.9)</option><option value="0.6">wet (μ 0.6)</option><option value="0.5">wet, worn tyres (μ 0.5)</option><option value="0.3">snow (μ 0.3)</option></select></label>
+</div>
+<p data-no-mark id="cl-read" style="font-size:.9rem;line-height:1.55"></p>
+<figcaption><b>Figure 10.1</b> One closed-loop run. Top: bird's-eye view with the camera's sight line at the first frame
+in which the child is visible (teal), and the ego's final position. Bottom: ego speed after the child starts walking, with
+the moments the child becomes visible, is confirmed, reaches the AEB function, and braking is requested. Try child speed
+8 km/h, then raise the latency.</figcaption></figure>
+<p>At the default point (40 km/h, child at 5 km/h, 100 ms latency, dry road) the child starts walking when the car is
+23.2 m away. It is hidden for 220 ms, until it has moved far enough out of the van's shadow; the tracker confirms it
+100 ms later; the track reaches the AEB function after the 100 ms latency; and the AEB waits a further 265 ms, until the
+time to reach the child falls below its 1.4 s threshold. The car stops 5.33 m before the child: a comfortable pass. The
+margin is the 265 ms the AEB spent waiting. Make the child run at 8 km/h and that margin disappears: the trigger distance
+shrinks to 14.5 m, the child is visible after 120 ms, and by the time the track arrives the time to collision is already
+below the threshold, so braking starts at once and the car stops 0.70 m before the child. At 50 km/h the same child is
+hit at 17.6 km/h; at 40 km/h with 300 ms latency instead of 100 ms, at 18.7 km/h. On a wet road with μ = 0.5 the
+5 km/h case still passes, but with 0.61 m to spare, because stopping takes 2.49 s instead of 1.55 s.</p>
+<div class="box detail"><span class="box-title">Interesting detail</span><p>Reducing the confirmation to a single frame does
+not help as much as expected. The tracker needs several measurements to estimate the child's lateral velocity, and
+without a velocity the AEB cannot predict that a child at the edge of the lane will enter the car's path. Detection,
+confirmation and velocity estimation together set the delay, which is why perception latency budgets are written for the
+whole chain, not for the detector.</p></div>
+</section>
+
+<section id="s-10-3">
+<h3><span class="num">10.3</span>Sweeping the logical scenario</h3>
+<p>One concrete pass says little. Figure 10.2 sweeps two parameters of the logical scenario, ego speed (10 to 60 km/h)
+and perception latency (0 to 400 ms), and runs the closed loop for each of the 99 combinations, in your browser, each
+time you move a control.</p>
+<figure id="f-10-2" class="paper"><!--FIG:sw-plot-->
+<div class="g-controls" data-no-mark>
+  <label>Child speed <input type="range" id="sw-p" min="3" max="10" step="1" value="8"> <output for="sw-p">8 km/h</output></label>
+  <label>Confirm after <input type="range" id="sw-m" min="1" max="6" step="1" value="3"> <output for="sw-m">3</output> frames</label>
+  <label>Road <select id="sw-mu"><option value="0.9">dry (μ 0.9)</option><option value="0.6">wet (μ 0.6)</option><option value="0.5">wet, worn tyres (μ 0.5)</option></select></label>
+</div>
+<p data-no-mark id="sw-read" style="font-size:.9rem;line-height:1.55"></p>
+<figcaption><b>Figure 10.2</b> Pass/fail map of the logical scenario. Each cell is one closed-loop run; green cells show
+the remaining gap in metres, red cells the impact speed. Compare child speed 5 km/h with 8 km/h, then switch the road to
+wet.</figcaption></figure>
+<p>The map tells a story that no single run can. With the child at 5 km/h on a dry road, all 99 combinations pass, and
+the smallest gap is 1.9 m; a test report could say "the AEB passes the child-behind-van scenario from 10 to 60 km/h with
+up to 400 ms latency". With the child at 8 km/h, which is a child running rather than walking, 42 of 99 fail, with impact
+speeds up to 47 km/h, and the boundary runs diagonally: every 50 ms of latency costs a few km/h of avoidable speed.
+Confirming after six frames instead of three raises the failures to 53; on a wet road (μ = 0.6) even the walking child
+produces 24 failures. The pass/fail result is a property of the chosen parameter ranges as much as of the software,
+which is why the logical scenario, its ranges and their justification belong in the test specification.</p>
+<div class="box talk"><span class="box-title">Talk track</span><p>"We don't report 'scenario passed'. We report the
+logical scenario, the parameter ranges and why, how we sampled them, and where the pass/fail boundary lies. The
+boundary is the interesting part: it tells us how much margin we have and which parameter eats it."</p></div>
+</section>
+
+<section id="s-10-4">
+<h3><span class="num">10.4</span>Beyond grids: search, sampling and coverage</h3>
+<p>A grid wastes most runs far from the boundary and explodes with the number of parameters. Three families of methods
+do better. <b>Adaptive sampling</b> places new runs where neighbouring results disagree, refining the boundary of
+Figure 10.2 with a fraction of the runs. <b>Falsification</b> treats testing as optimisation: search the parameter space
+for the run with the smallest margin (or the highest impact speed), using Bayesian optimisation, evolutionary search or
+gradient-free methods, often with requirements written in signal temporal logic so that the margin is a number, not a
+yes/no. <b>Importance sampling</b> answers the statistical question: if parameters follow real-world distributions,
+what is the failure rate? It samples rare, critical combinations more often and re-weights the results, which turns
+billions of equivalent kilometres into thousands of runs.</p>
+<p><b>Coverage</b> is the counterpart: which parts of the operational design domain and which scenario types have been
+exercised, in which combinations? OpenSCENARIO DSL's coverage definitions, scenario tags in OpenLABEL and an ODD
+description are the tools; the result is a coverage report next to the pass rates, so that "98% pass" cannot hide
+"nothing tested at night".</p>
+</section>
+
+<section id="s-10-5">
+<h3><span class="num">10.5</span>The CI pipeline for virtual tests</h3>
+<p>Virtual tests are only useful if they run automatically on every relevant change. Figure 10.3 shows a typical
+staging. Every merge request builds the containers and runs unit and component tests plus a SIL smoke suite of a few
+dozen scenarios that finishes in minutes. Every night the main branch runs the full scenario catalogue, tens of
+thousands of concrete scenarios in parallel on cloud GPUs, plus replay of recorded data. Release candidates go to HIL racks
+for timing and fault-injection tests, and finally to the track and the fleet. All results land in one store with
+everything needed to reproduce them.</p>
+<figure id="f-10-3" class="paper"><!--FIG:ci--><figcaption><b>Figure 10.3</b> CI pipeline for virtual testing. Cost per
+run grows to the right and runs per day shrink; every result is stored with the exact versions and seed that produced
+it.</figcaption></figure>
+<p>A merge-request job can look like this (GitLab CI syntax; <code>run_scenarios</code> stands for an in-house runner
+that starts the simulator and SUT containers, executes a shard of the suite and writes JUnit XML):</p>
+<pre class="hl"><code class="language-yaml">sil-smoke:
+  stage: test
+  image: registry.example.com/sim/runner@sha256:4f0c...      # pinned by digest, never ":latest"
+  tags: [gpu]
+  parallel:
+    matrix:
+      - SHARD: ["1", "2", "3", "4"]
+  script:
+    - run_scenarios --suite aeb_vru_smoke --shard "$SHARD/4"
+        --sut-image "registry.example.com/adas/sut@$SUT_DIGEST"
+        --seeds seeds/aeb_vru_smoke.txt --junit "results-$SHARD.xml" --log-dir logs/
+  artifacts:
+    when: always
+    reports:
+      junit: results-*.xml
+    paths: [logs/]
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"</code></pre>
+<p>The JUnit output is what makes the CI system show failures like any other test. One failing concrete scenario from the
+sweep reads:</p>
+<pre class="hl"><code class="language-xml">&lt;testsuite name="aeb_vru.ped_behind_parked_car" tests="99" failures="42"&gt;
+  &lt;testcase classname="ped_behind_parked_car" name="ego50_child8_lat100_mu0.9_seed1" time="2.7"&gt;
+    &lt;failure message="collision at 17.6 km/h (criterion: no collision)"&gt;log: logs/ego50_child8_lat100.mcap&lt;/failure&gt;
+  &lt;/testcase&gt;
+  ...
+&lt;/testsuite&gt;</code></pre>
+<div class="box practice"><span class="box-title">In practice</span><p>The test name encodes the concrete parameters and
+the seed, and the failure links to the log. A developer who sees the red test can download the MCAP file and open it in
+a visualiser, or rerun exactly that scenario on a laptop with the same container digests, without asking anyone.</p></div>
+</section>
+
+<section id="s-10-6">
+<h3><span class="num">10.6</span>Turning runs into evidence</h3>
+<p>Each stored result needs the scenario file and its version, the parameter values, the seed, the simulator version,
+the sensor-model versions, the SUT version and the verdict with its metrics. With that, results can be traced to
+requirements (which runs support "avoid collisions with crossing children up to 40 km/h"), aggregated into pass rates per
+logical scenario and per ODD slice, and compared between software versions. Failures found at any level become new
+concrete scenarios in the catalogue, so the catalogue grows from experience.</p>
+<p>Flaky virtual tests are handled like flaky unit tests (<a href="software-quality.html#s-4-6">Software quality 4.6</a>),
+with one difference: in simulation, flakiness is usually information. Either the setup is not deterministic (fix it,
+Section 9.4) or the scenario is close to the boundary and timing variation decides (Table 9.1), in which case retrying
+until green hides exactly the risk the test was built to find. Finally, the simulation results enter the safety case only
+together with the evidence for the toolchain's credibility: validated sensor models, a vehicle model checked against track
+data, and correlation between simulated and real results on a set of reference scenarios.</p>
+<div class="box talk"><span class="box-title">Talk track</span><p>"Every virtual test result is reproducible from its
+record: scenario, parameters, seed, simulator, models and software versions. That is what lets us bisect regressions,
+trace results to requirements and use simulation in the safety case."</p></div>
+</section>
+</section>
+
+<section class="chapter" id="ch-cheat">
+<h2><span class="num">11</span>Cheat sheet</h2>
+<p class="lead">The numbers and one-sentence explanations worth having ready.</p>
+<section id="s-11-1">
+<h3><span class="num">11.1</span>Numbers and facts</h3>
+<table class="rows"><thead><tr><th>Quantity</th><th>Value</th></tr></thead><tbody>
+<tr><th scope="row">Failure-free miles to show a fatality rate ≤ 1.09 per 100 M miles (95%)</th><td>≈ 275 million (rule of three, RAND 2016)</td></tr>
+<tr><th scope="row">ROS 2 LTS releases</th><td>Humble (2022), Jazzy (2024), Lyrical (2026); 5 years of support each</td></tr>
+<tr><th scope="row">DDS discovery port, domain 0</th><td>7400 (SPDP multicast); safe <code>ROS_DOMAIN_ID</code> 0 to 101 on Linux</td></tr>
+<tr><th scope="row">ROS 2 default QoS / sensor-data QoS</th><td>reliable, volatile, keep last 10 / best effort, volatile, keep last 5</td></tr>
+<tr><th scope="row">QoS matching</th><td>reader may not request more than writer offers: BE writer + reliable reader and volatile writer + transient-local reader never match</td></tr>
+<tr><th scope="row">rosbag2 default storage</th><td>MCAP since Iron (2023); SQLite before</td></tr>
+<tr><th scope="row">Standards versions</th><td>OpenDRIVE 1.8 (2023), OpenSCENARIO XML 1.3 (2024), DSL 2.1 (2024), OpenLABEL 1.0 (2021), FMI 3.0 (2022)</td></tr>
+<tr><th scope="row">Running example trigger distance</th><td>EgoSpeed × LateralGap / PedSpeed = 11.11 × 2.9 / 1.39 = 23.2 m</td></tr>
+<tr><th scope="row">Running example, default run</th><td>hidden 220 ms, confirmed +100 ms, latency 100 ms, AEB waits 265 ms, stops 5.33 m short</td></tr>
+<tr><th scope="row">Sweep, 99 runs, dry</th><td>child 5 km/h: 0 fail; child 8 km/h: 42 fail (up to 47 km/h impact)</td></tr>
+<tr><th scope="row">Brake model</th><td>150 ms dead time, 30 m/s³ jerk, μ·g; 40 km/h to stop in 1.55 s (μ 0.9), 2.49 s (μ 0.5)</td></tr>
+<tr><th scope="row">Borderline scenario, 1,000 runs</th><td>lockstep same seed 0% fail; seeds varied 23%; free-running timing 47%</td></tr>
+<tr><th scope="row">Camera SNR, 4 e⁻ read noise</th><td>2.0 at 10 e⁻, 9.3 at 100 e⁻, 31 at 1,000 e⁻, 100 at 10,000 e⁻</td></tr>
+<tr><th scope="row">Radar range dependence</th><td>received power ∝ 1/R⁴: −12 dB per doubling of range</td></tr>
+<tr><th scope="row">Sim-to-real toy experiment (real test accuracy)</th><td>clean sim 64.8%, randomised sim 75.1%, 300 real 71.2%, 6,000 real 75.1%</td></tr>
+<tr><th scope="row">SUMO, 2 km road, 1,800 veh/h</th><td>Krauss 48.2 km/h, IDM 45.3 km/h mean speed; same seed, same state hash</td></tr>
+<tr><th scope="row">Raw 8.3 MP camera, 12 bit, 30 fps</th><td>373 MB/s ≈ 3 Gbit/s ≈ 1.3 TB per hour</td></tr>
+<tr><th scope="row">HIL vs cloud SIL</th><td>real time, a few thousand runs per rack-day vs tens of thousands per night in parallel</td></tr>
+</tbody></table>
+</section>
+<section id="s-11-2">
+<h3><span class="num">11.2</span>One-sentence explanations</h3>
+<table class="rows"><thead><tr><th>Term</th><th>In one sentence</th></tr></thead><tbody>
+<tr><th scope="row">Closed loop</th><td>the software's decisions change the simulated world and therefore its next inputs.</td></tr>
+<tr><th scope="row">Topic / service / action</th><td>continuous stream / short request-response / long goal with feedback and cancel.</td></tr>
+<tr><th scope="row">RMW</th><td>the thin API that lets ROS 2 run on Fast DDS, Cyclone DDS, Connext or Zenoh.</td></tr>
+<tr><th scope="row">use_sim_time</th><td>makes a node's clock follow <code>/clock</code> from the simulator or a bag.</td></tr>
+<tr><th scope="row">Functional / logical / concrete scenario</th><td>a sentence / parameter ranges / one runnable point.</td></tr>
+<tr><th scope="row">OpenDRIVE</th><td>roads as reference lines with lanes in s-t coordinates.</td></tr>
+<tr><th scope="row">OpenSCENARIO storyboard</th><td>Init, then Story, Act, ManeuverGroup, Maneuver, Event with triggers and actions.</td></tr>
+<tr><th scope="row">OSI / FMI</th><td>protobuf messages between simulator and models / packaging of models as FMUs.</td></tr>
+<tr><th scope="row">Phenomenological sensor model</th><td>ground truth plus measured detection probability, noise, latency and ghosts.</td></tr>
+<tr><th scope="row">Domain randomisation</th><td>vary everything irrelevant so reality is just another variation.</td></tr>
+<tr><th scope="row">SIL / HIL / VIL</th><td>production code on a PC / real ECU with simulated car / real car with virtual objects.</td></tr>
+<tr><th scope="row">Open-loop replay</th><td>real recorded inputs, but the world cannot react; best for false activations.</td></tr>
+<tr><th scope="row">Lockstep</th><td>the simulator waits for every participant before advancing simulated time.</td></tr>
+</tbody></table>
+</section>
+</section>
+
+<section class="chapter interview" id="ch-interview">
+<h2><span class="num">Q</span>Self-check questions</h2>
+<section id="s-q-1">
+<h3><span class="num">Q.1</span>Core questions</h3>
+<details><summary>Why can't we validate ADAS and automated driving by driving test kilometres alone?<span class="level">Basic</span></summary><div class="answer"><p>Critical events are too rare. Showing a fatality rate no worse than human drivers (about one per 100 million miles) with 95% confidence needs roughly 275 million failure-free miles, and every software change restarts the count. Dangerous situations can also not be staged with real people. Simulation explores many chosen situations cheaply; track and road tests anchor it in reality.</p></div></details>
+<details><summary>Explain nodes, topics, services and actions in ROS 2, and when you use each.<span class="level">Basic</span></summary><div class="answer"><p>Nodes are units of computation. Topics are anonymous publish-subscribe streams for continuous data like images and tracks. Services are request-response calls for short operations like resetting a simulation. Actions are long-running goals with feedback, result and cancel, like running a scenario or driving to a pose. Parameters configure nodes at runtime.</p></div></details>
+<details><summary>What is DDS and how does ROS 2 use it?<span class="level">Basic</span></summary><div class="answer"><p>DDS is a data-centric publish-subscribe middleware standard with decentralised discovery, QoS policies and a common wire protocol (RTPS). ROS 2 uses it through the RMW interface, so the same code runs on Fast DDS, Cyclone DDS or Connext; Zenoh is now an alternative transport. Discovery finds matching readers and writers, which then exchange data directly.</p></div></details>
+<details><summary>My subscriber receives nothing although the topic exists. How do you debug it?<span class="level">Intermediate</span></summary><div class="answer"><p>First <code>ros2 topic info -v</code> to compare QoS: a reliable reader does not match a best-effort writer, and a transient-local reader does not match a volatile writer. Then check the domain id, the message type, <code>use_sim_time</code> (stamps out of range get filtered), network or multicast restrictions, and whether the publisher really publishes (<code>ros2 topic hz</code>).</p></div></details>
+<details><summary>Explain the QoS policies reliability, durability and history.<span class="level">Intermediate</span></summary><div class="answer"><p>Reliability decides whether lost samples are retransmitted. Durability decides whether late-joining readers get earlier samples (transient local) or only new ones (volatile). History with depth decides how many samples are queued per instance: keep last N drops old ones, keep all keeps everything up to resource limits. Matching follows requested-versus-offered.</p></div></details>
+<details><summary>What is simulated time in ROS 2 and why does it matter?<span class="level">Basic</span></summary><div class="answer"><p>With <code>use_sim_time</code> true, a node's ROS clock follows the <code>/clock</code> topic published by the simulator or a bag player. Timers, time stamps and timeouts then run in simulated time, so the software behaves the same whether the simulator runs faster or slower than real time. One node left on wall time breaks time stamps and filtering.</p></div></details>
+<details><summary>Compare CARLA, Gazebo and a commercial simulator.<span class="level">Intermediate</span></summary><div class="answer"><p>CARLA is open-source, Unreal-based, strong in urban driving and camera rendering, with Traffic Manager, ScenarioRunner, ROS and SUMO bridges. Gazebo is robotics-focused, strong in physics and robot sensors, weak in traffic and photorealism. Commercial tools bring validated vehicle models, physics-based sensors, HIL integration, cloud scale, support and qualification arguments. The choice follows the question being tested.</p></div></details>
+<details><summary>What are functional, logical and concrete scenarios?<span class="level">Basic</span></summary><div class="answer"><p>A functional scenario is a natural-language description. A logical scenario defines its parameters with ranges and distributions. A concrete scenario fixes all parameters to one value and can be executed. Verdicts belong to concrete scenarios; coverage and pass rates belong to logical ones.</p></div></details>
+<details><summary>What do OpenDRIVE and OpenSCENARIO describe, and how do they relate?<span class="level">Basic</span></summary><div class="answer"><p>OpenDRIVE describes the static road network: reference lines from lines, arcs, spirals and polynomials, lanes as widths in s-t coordinates, junctions and signals. OpenSCENARIO describes the dynamic content: entities, initial positions, a storyboard of events with triggers and actions, and stop conditions. The scenario references the road file and uses its lane coordinates for positions.</p></div></details>
+<details><summary>Walk me through the structure of an OpenSCENARIO storyboard.<span class="level">Intermediate</span></summary><div class="answer"><p>Init places actors and sets initial states. Stories contain Acts, Acts contain ManeuverGroups that name actors, ManeuverGroups contain Maneuvers, Maneuvers contain Events. Each Event has a start trigger made of condition groups (AND inside, OR between) and actions. A stop trigger on the storyboard ends the run, for example on timeout or collision.</p></div></details>
+<details><summary>What is ASAM OSI and why package sensor models as FMUs?<span class="level">Advanced</span></summary><div class="answer"><p>OSI defines protobuf messages for ground truth, sensor views and sensor outputs, so a sensor model can be connected to any compliant simulator. FMI packages the model as an FMU with a standard stepping interface and compiled binaries. Together a supplier can deliver a validated sensor model without source code, and an OEM can run it in several tools.</p></div></details>
+<details><summary>Describe the fidelity levels of sensor models.<span class="level">Intermediate</span></summary><div class="answer"><p>Ideal models pass ground truth in the field of view. Phenomenological models add measured detection probability, noise, latency, occlusion and false alarms at object or detection level. Physical models produce raw data by rendering or ray tracing. Lower levels test downstream logic quickly; only physical models test perception, and only if validated against real data.</p></div></details>
+<details><summary>Why is radar harder to simulate than lidar or camera?<span class="level">Advanced</span></summary><div class="answer"><p>Radar's millimetre wavelength makes reflections depend on scattering centres, material and aspect angle, with strong fluctuation. Multipath via road, guard rails and other vehicles creates ghosts and sometimes lets radar see under or around obstacles. Capturing that needs ray tracing with material data; statistical models miss it and naive ray tracing invents effects.</p></div></details>
+<details><summary>What is the sim-to-real gap and how do you reduce it?<span class="level">Intermediate</span></summary><div class="answer"><p>It is the performance drop when moving from simulated to real data, caused by appearance, content, sensor and behaviour differences. Remedies: more realistic rendering and sensor models, domain randomisation, mixing synthetic data with real data, fine-tuning on real data, neural reconstruction from real drives. Always measure the final performance on real data.</p></div></details>
+<details><summary>What is domain randomisation?<span class="level">Basic</span></summary><div class="answer"><p>Training with simulated data in which everything irrelevant to the task (textures, lighting, exposure, noise, blur, distractors) varies more than in reality, so that the network learns the task rather than the simulator's appearance and treats reality as one more variation.</p></div></details>
+<details><summary>Explain MIL, SIL, PIL, HIL and VIL.<span class="level">Basic</span></summary><div class="answer"><p>MIL: algorithm as a model against simulation. SIL: production source compiled for a PC. PIL: target-compiled code on the target processor. HIL: real ECU with production software, I/O connected to a real-time simulator. VIL: real vehicle and sensors on a track with virtual objects injected. Realism and cost rise, throughput falls.</p></div></details>
+<details><summary>How does a camera-ECU HIL rack feed images to the ECU?<span class="level">Advanced</span></summary><div class="answer"><p>A render PC creates each camera frame for the current simulated pose; a video injection unit emulates the camera module on the serialiser link (GMSL or FPD-Link), answers register accesses, follows the ECU's frame sync and delivers raw or processed frames. A real-time computer runs vehicle dynamics and rest-bus simulation so bus signals match the images in time.</p></div></details>
+<details><summary>What is the difference between open-loop replay and closed-loop simulation?<span class="level">Basic</span></summary><div class="answer"><p>Replay feeds recorded real data to the software; inputs are realistic but the world does not react to its decisions. Closed-loop simulation feeds the software's commands back into a simulated vehicle and world; it tests consequences but every input is a model. Replay suits perception metrics and false activations, closed loop suits avoidance.</p></div></details>
+<details><summary>How do you make simulation runs deterministic?<span class="level">Intermediate</span></summary><div class="answer"><p>Run in lockstep with a fixed step, use simulated time everywhere, log and fix all random seeds, process callbacks in a defined order (single-threaded executor or explicit synchronisation on time stamps), force deterministic GPU algorithms, pin container images and inference engines, and check determinism by hashing outputs of repeated runs.</p></div></details>
+<details><summary>How would you set up CI for virtual testing?<span class="level">Intermediate</span></summary><div class="answer"><p>Stage it: a minutes-long SIL smoke suite on every merge request, the full scenario catalogue and replay nightly in parallel on cloud GPUs, HIL for release candidates, track and fleet for releases. Pin all images by digest, encode parameters and seed in test names, emit JUnit, store every result with its versions, and link failures to logs.</p></div></details>
+<details><summary>Which metrics would you use to evaluate a pedestrian AEB scenario?<span class="level">Intermediate</span></summary><div class="answer"><p>Collision yes or no, impact speed and speed reduction, minimum distance, time to collision at brake onset, deceleration and jerk. Criticality metrics such as TTC and post-encroachment time describe how hard the scenario was. False activation rates come separately from replay of normal driving.</p></div></details>
+<details><summary>How do you choose which concrete scenarios to run when a full grid is too large?<span class="level">Advanced</span></summary><div class="answer"><p>Use adaptive sampling to refine the pass/fail boundary, falsification (optimisation for the smallest margin, often with temporal-logic requirements) to find worst cases, importance sampling with real-world parameter distributions to estimate failure rates, and coverage metrics over the ODD to make sure nothing important is untested.</p></div></details>
+<details><summary>What does a SIL test not tell you about the ECU?<span class="level">Intermediate</span></summary><div class="answer"><p>Real execution times on the target CPU and accelerators, the effect of the target compiler, libraries and inference engine (for example INT8 quantisation), behaviour of real sensor electronics, interfaces and power, and anything that depends on real-time interaction with hardware. Timing in SIL is simulated time.</p></div></details>
+<details><summary>What is co-simulation and what can go wrong?<span class="level">Advanced</span></summary><div class="answer"><p>Several simulators with their own solvers and step sizes exchange data only at synchronisation points under a master algorithm, as standardised by FMI co-simulation. The coupling step adds delay, so it must be small relative to the relevant dynamics, and sensor frames between sync points must be rendered or stamped at their true time.</p></div></details>
+<details><summary>What is a digital twin in simulation-based validation?<span class="level">Intermediate</span></summary><div class="answer"><p>It can mean a precisely reconstructed environment (test track or district), a validated model of a specific sensor, or a virtual ECU or vehicle running the production software. Clarify which one is meant; each needs its own evidence that it matches the real counterpart.</p></div></details>
+</section>
+<section id="s-q-2">
+<h3><span class="num">Q.2</span>Why and what if</h3>
+<details><summary>Why does the child's start trigger use an expression instead of a fixed distance?<span class="level">Why</span></summary><div class="answer"><p>With a fixed distance, the encounter is critical only at one ego speed: at low speed the child crosses before the car arrives, at high speed the car passes first. Starting the child when the ego is LateralGap/PedSpeed seconds away keeps the would-be impact point in the middle of the bumper at every speed, so every concrete scenario tests the function.</p></div></details>
+<details><summary>Why can a best-effort tool subscriber see both best-effort and reliable publishers, but a reliable subscriber cannot see a best-effort one?<span class="level">Why</span></summary><div class="answer"><p>Matching is requested-versus-offered. A reliable writer offers more than a best-effort reader requests, so they match. A best-effort writer cannot provide the retransmissions a reliable reader requests, so DDS refuses the match and raises an incompatible-QoS event.</p></div></details>
+<details><summary>What if one node in the SIL forgets use_sim_time?<span class="level">What if</span></summary><div class="answer"><p>Its timers and stamps run on wall time while everything else runs on simulated time. Synchronisers and transform lookups reject its messages as too old or in the future, timeouts fire at the wrong moments, and the run silently degrades instead of crashing. It is also nondeterministic, because wall time differs on every run.</p></div></details>
+<details><summary>Why did reducing the confirmation from three frames to one barely help in the sweep?<span class="level">Why</span></summary><div class="answer"><p>The AEB needs the child's lateral velocity to predict that it will enter the car's path, and a velocity needs several measurements. The single-frame track has no useful velocity, so the decision still waits for more frames. The whole perception chain sets the delay, not the confirmation rule alone.</p></div></details>
+<details><summary>What if the scenario passes in SIL but fails on the HIL rack?<span class="level">What if</span></summary><div class="answer"><p>Look for what differs: target execution time and dropped frames (free-running timing), a different inference engine or quantisation changing borderline detections, ISP processing of injected raw data, bus timing and signal content, or the injection chain's latency. The HIL result is the more realistic one; reproduce the cause in SIL as a regression test once found.</p></div></details>
+<details><summary>Why is a flaky virtual test often more important than a stable failure?<span class="level">Why</span></summary><div class="answer"><p>If the setup is deterministic, flakiness means timing or noise decides the outcome, so the function has almost no margin in that scenario, as in Table 9.1 where free-running timing made 47% of runs fail. Retrying until green hides exactly that risk. If the setup is not deterministic, the flakiness is a toolchain bug that undermines every other result.</p></div></details>
+<details><summary>What if the simulator's 3D scene and its OpenDRIVE map disagree by 20 cm?<span class="level">What if</span></summary><div class="answer"><p>The camera sees lane markings where the ground truth does not put them. Lane-keeping or lane-assignment tests are then judged against a wrong truth, and the error looks like a perception bug. Generate both from one source or check their consistency as part of the map pipeline.</p></div></details>
+<details><summary>Why can't open-loop replay show that the AEB avoids a collision?<span class="level">Why</span></summary><div class="answer"><p>The recorded vehicle was driven by a human or an older software version; when the new software brakes earlier, the recording still shows the car moving on. The consequence of the decision is not in the data, so only closed-loop simulation, reconstruction-based re-simulation or a physical test can show avoidance.</p></div></details>
+<details><summary>What if the sweep shows 0 failures?<span class="level">What if</span></summary><div class="answer"><p>Check the ranges before celebrating. In this chapter the same AEB passes all 99 runs with a walking child and fails 42 with a running one. Zero failures may mean robust software or a parameter space that leaves out the hard cases; the ranges must be justified from the ODD and accident data.</p></div></details>
+<details><summary>Why does domain randomisation lower accuracy on clean simulated data?<span class="level">Why</span></summary><div class="answer"><p>The model can no longer rely on the simulator's specific appearance and must spend capacity on invariance to the randomised factors. That costs a little on the clean domain (91.6% to 88.1% in the toy) but generalises to reality (64.8% to 75.1%), which is the domain that matters.</p></div></details>
+<details><summary>What if a radar sensor model never produces ghost targets?<span class="level">What if</span></summary><div class="answer"><p>Tests will overestimate the fusion's robustness, because real radars report multipath ghosts near guard rails, tunnels and parked cars, and the tracker or AEB must reject them. The model also cannot show genuine multipath benefits such as detections under a parked vehicle. Its validity domain excludes multipath-heavy scenes until fixed.</p></div></details>
+<details><summary>Why does every 50 ms of perception latency cost speed in the sweep?<span class="level">Why</span></summary><div class="answer"><p>When the child appears late, braking starts as soon as the track arrives, so every millisecond of latency is distance travelled at full speed: 50 ms at 45 km/h is 0.63 m, which must then be absorbed by braking. Near the boundary that distance decides between stopping short and an impact.</p></div></details>
+</section>
+</section>
+
+<section class="chapter" id="ch-glossary">
+<h2><span class="num">G</span>Glossary</h2>
+<dl class="glossary">
+<dt id="gl-action">Action (ROS 2)</dt><dd>Long-running request with goal, periodic feedback, result and cancellation.</dd>
+<dt id="gl-aeb">AEB</dt><dd>Autonomous emergency braking: brakes automatically when a collision is imminent.</dd>
+<dt id="gl-carla">CARLA</dt><dd>Open-source driving simulator on Unreal Engine with Python/C++ API, Traffic Manager and ScenarioRunner.</dd>
+<dt id="gl-closed-loop">Closed loop</dt><dd>Simulation in which the software's outputs change the world and thus its future inputs.</dd>
+<dt id="gl-cosim">Co-simulation</dt><dd>Coupling several simulators that exchange data at synchronisation points under a master algorithm.</dd>
+<dt id="gl-concrete">Concrete scenario</dt><dd>Scenario with every parameter fixed; runnable and yields one verdict.</dd>
+<dt id="gl-dds">DDS</dt><dd>Data Distribution Service: publish-subscribe middleware standard with discovery, QoS and the RTPS wire protocol.</dd>
+<dt id="gl-determinism">Determinism</dt><dd>Same scenario, parameters, seed and versions always give the same result.</dd>
+<dt id="gl-digital-twin">Digital twin</dt><dd>Validated virtual counterpart of an environment, sensor, ECU or vehicle.</dd>
+<dt id="gl-dr">Domain randomisation</dt><dd>Training with simulated data whose irrelevant factors vary widely, so reality appears as one more variation.</dd>
+<dt id="gl-durability">Durability (QoS)</dt><dd>Whether late-joining readers receive earlier samples (transient local) or not (volatile).</dd>
+<dt id="gl-executor">Executor</dt><dd>ROS 2 component that waits for events and runs callbacks, single- or multi-threaded.</dd>
+<dt id="gl-fmi">FMI / FMU</dt><dd>Functional Mock-up Interface; an FMU is a packaged model with a standard stepping API.</dd>
+<dt id="gl-functional">Functional scenario</dt><dd>Natural-language description of a traffic situation.</dd>
+<dt id="gl-gazebo">Gazebo</dt><dd>Robotics simulator with pluggable physics, SDFormat worlds and ROS 2 bridges.</dd>
+<dt id="gl-hil">HIL</dt><dd>Hardware-in-the-loop: real ECU connected to a real-time simulation of sensors, vehicle and network.</dd>
+<dt id="gl-idm">IDM</dt><dd>Intelligent Driver Model, a smooth car-following model aiming for a desired time gap.</dd>
+<dt id="gl-lockstep">Lockstep</dt><dd>Execution in which simulated time advances only after every participant has finished the current step.</dd>
+<dt id="gl-logical">Logical scenario</dt><dd>Scenario with parameters given as ranges or distributions.</dd>
+<dt id="gl-mcap">MCAP</dt><dd>Open, indexed container format for time-stamped messages; default rosbag2 storage since Iron.</dd>
+<dt id="gl-mil">MIL / SIL / PIL</dt><dd>Model-, software- and processor-in-the-loop: algorithm model, production code on PC, target-compiled code on the target CPU.</dd>
+<dt id="gl-ncap">Euro NCAP</dt><dd>European consumer test programme whose AEB protocols include pedestrians emerging from behind parked cars.</dd>
+<dt id="gl-open-loop">Open-loop replay</dt><dd>Feeding recorded data to new software without the world reacting to its outputs; also re-simulation.</dd>
+<dt id="gl-opendrive">OpenDRIVE</dt><dd>ASAM format for road networks: reference lines, lanes in s-t coordinates, junctions, signals.</dd>
+<dt id="gl-openlabel">OpenLABEL</dt><dd>ASAM JSON format for annotations and scenario tags.</dd>
+<dt id="gl-openscenario">OpenSCENARIO</dt><dd>ASAM formats for dynamic scenario content: XML storyboard (1.x) and a declarative DSL (2.x).</dd>
+<dt id="gl-osi">OSI</dt><dd>ASAM Open Simulation Interface: protobuf messages for ground truth, sensor views and sensor data.</dd>
+<dt id="gl-phenomenological">Phenomenological sensor model</dt><dd>Ground truth transformed by measured sensor effects: detection probability, noise, latency, false alarms.</dd>
+<dt id="gl-qos">QoS (DDS/ROS 2)</dt><dd>Policies such as reliability, durability, history and deadline that writers offer and readers request.</dd>
+<dt id="gl-rmw">RMW</dt><dd>ROS middleware interface that separates ROS 2 from the DDS or Zenoh implementation.</dd>
+<dt id="gl-rosbag2">rosbag2</dt><dd>ROS 2 tool and format for recording and replaying topics.</dd>
+<dt id="gl-rtps">RTPS</dt><dd>Real-Time Publish-Subscribe, the DDS wire protocol with SPDP/SEDP discovery.</dd>
+<dt id="gl-sim-time">Simulated time</dt><dd>Clock driven by the simulator (<code>/clock</code>), independent of wall-clock speed.</dd>
+<dt id="gl-sim2real">Sim-to-real gap</dt><dd>Performance difference between simulated and real conditions caused by appearance, content, sensor and behaviour mismatch.</dd>
+<dt id="gl-storyboard">Storyboard</dt><dd>OpenSCENARIO structure of Init, Stories, Acts, ManeuverGroups, Maneuvers and Events.</dd>
+<dt id="gl-sumo">SUMO</dt><dd>Eclipse open-source microscopic traffic simulator, controlled via TraCI or libsumo.</dd>
+<dt id="gl-ttc">TTC</dt><dd>Time to collision: distance divided by closing speed.</dd>
+<dt id="gl-vil">VIL</dt><dd>Vehicle-in-the-loop: real vehicle and sensors on a track with virtual objects injected.</dd>
+</dl>
+</section>
+
+<section class="chapter" id="ch-reading">
+<h2><span class="num">R</span>Further reading</h2>
+<ul>
+<li>ROS 2 documentation, especially "About Quality of Service settings", "Using the ros2 param/bag tools" and the RMW design articles (docs.ros.org).</li>
+<li>OMG DDS 1.4 and DDSI-RTPS 2.5 specifications; Eclipse Cyclone DDS and eProsima Fast DDS documentation.</li>
+<li>ASAM OpenDRIVE 1.8, OpenSCENARIO XML 1.3 and DSL 2.1, OpenLABEL 1.0 and OSI user guides (asam.net).</li>
+<li>Modelica Association, FMI 3.0 specification (fmi-standard.org).</li>
+<li>CARLA documentation: synchronous mode and fixed time step, Traffic Manager, ScenarioRunner, SUMO co-simulation.</li>
+<li>Eclipse SUMO documentation: car-following models, TraCI and libsumo.</li>
+<li>N. Kalra and S. M. Paddock, "Driving to Safety", RAND Corporation, 2016.</li>
+<li>T. Menzel, G. Bagschik, M. Maurer, "Scenarios for development, test and validation of automated vehicles", IEEE IV 2018.</li>
+<li>J. Tobin et al., "Domain randomization for transferring deep neural networks from simulation to the real world", IROS 2017; J. Tremblay et al., "Training deep networks with synthetic data: bridging the reality gap by domain randomization", CVPR Workshops 2018.</li>
+<li>ISO 34501 to 34505 (scenario-based safety evaluation), summarised in <a href="standards-regulations.html#s-10-2">Standards and regulations 10.2</a>.</li>
+<li>Experiments for this chapter: tools/write/simulation-validation/experiments (dds_qos.py with Cyclone DDS, scenario_gen.py with scenariogeneration and its out/ files, check_interactive.js for the closed-loop runs, sweeps and determinism, rosbag_record.py for the MCAP bag, sumo_traffic.py, domain_randomization.py).</li>
+</ul>
+</section>
+</main>
+</div>
+<script>
+<!--FIG:interactive-js-->
+</script>
+</body>
+</html>

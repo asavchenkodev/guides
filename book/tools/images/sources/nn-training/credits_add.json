@@ -1,0 +1,58 @@
+[
+ {
+  "id": "comma10k-nn-training-search",
+  "files": [
+   "nn-training/de-search-top.jpg"
+  ],
+  "route": "reproduce",
+  "title": "Top six comma10k frames for a text query, from whole-frame and tiled CLIP embeddings (our search run)",
+  "author": "comma.ai (frames); selection and layout made for this book",
+  "source_name": "comma10k dataset",
+  "source_url": "https://github.com/commaai/comma10k",
+  "license": "MIT",
+  "copyright": "Copyright (c) 2018 comma.ai",
+  "license_files": [
+   "tools/images/sources/nn-training/LICENSE-comma10k.txt"
+  ],
+  "original_url": "https://raw.githubusercontent.com/commaai/comma10k/6c205fe4c43cc53b2b1befafb1060d0606555027/imgs/",
+  "modifications": "12 frames (names in tools/write/nn-training/experiments/data_engine/clip_search.json, key sheet.names) resized to 150x113 and tiled 6x2, JPEG (clip_search.py).",
+  "retrieved": "2026-11-19",
+  "used_in": [
+   {
+    "chapter": "nn-training",
+    "figures": [
+     "f-15-4"
+    ]
+   }
+  ],
+  "credit_mark": "comma10k"
+ },
+ {
+  "id": "comma2k19-nn-training-kcenter",
+  "files": [
+   "nn-training/de-dedup-kcenter.jpg"
+  ],
+  "route": "reproduce",
+  "title": "Eight frames of the comma2k19 example segment chosen by k-centre selection on CLIP embeddings (our run)",
+  "author": "comma.ai (frames); selection made for this book",
+  "source_name": "comma2k19 dataset",
+  "source_url": "https://github.com/commaai/comma2k19",
+  "license": "MIT",
+  "copyright": "Copyright (c) 2018 comma.ai",
+  "license_files": [
+   "tools/images/sources/nn-training/LICENSE-comma2k19.txt"
+  ],
+  "original_url": "https://raw.githubusercontent.com/commaai/comma2k19/4c7f1a6e1957745beadc1def0e7225f559b09a2a/Example_1/b0c9d2329ad1606b%7C2018-08-02--08-34-47/40/video.hevc",
+  "modifications": "Frames decoded from video.hevc at 320 px width, eight frames picked by k-centre selection, cropped to 4:3 and tiled 8x1, JPEG (clip_search.py).",
+  "retrieved": "2026-11-19",
+  "used_in": [
+   {
+    "chapter": "nn-training",
+    "figures": [
+     "f-15-5"
+    ]
+   }
+  ],
+  "credit_mark": "comma2k19"
+ }
+]

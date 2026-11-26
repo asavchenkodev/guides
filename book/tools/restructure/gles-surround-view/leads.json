@@ -1,0 +1,4 @@
+{"ch-30": "A surround view is tested at three levels: logic that needs no GPU, rendered images compared against references, and long soak runs that expose leaks, drift and rare synchronisation bugs.",
+ "ch-31": "Three small patterns keep a GLES code base predictable: a capability object filled once at start-up, RAII wrappers that tie GL and EGL object lifetimes to C++ scopes, and a frame descriptor that travels with every buffer.",
+ "ch-34": "A ten-step hands-on project that builds the whole surround view from a first triangle to a robust four-camera renderer, one deliverable per step.",
+ "ch-A": "The formulas used most often when sizing buffers, frame budgets and pixel workloads."}

@@ -1,0 +1,12 @@
+t= 999 SNR=4.04e-05 effective #images averaged= 1944.4 top weight=0.001
+t= 877 SNR=4.09e-04 effective #images averaged= 1573.7 top weight=0.002
+t= 754 SNR=3.12e-03 effective #images averaged=  542.6 top weight=0.007
+t= 693 SNR=7.64e-03 effective #images averaged=  153.2 top weight=0.025
+t= 632 SNR=1.75e-02 effective #images averaged=   48.1 top weight=0.067
+t= 571 SNR=3.74e-02 effective #images averaged=   12.2 top weight=0.176
+t= 510 SNR=7.55e-02 effective #images averaged=    4.3 top weight=0.350
+t= 449 SNR=1.45e-01 effective #images averaged=    2.5 top weight=0.562
+t= 326 SNR=5.01e-01 effective #images averaged=    1.0 top weight=1.000
+t=   0 SNR=1.00e+04 effective #images averaged=    1.0 top weight=1.000
+final image = training image # 82  squared distance 0.0
+steps listed: [999, 979, 958, 938, 917, 897, 877, 856, 836, 816, 795, 775] ...

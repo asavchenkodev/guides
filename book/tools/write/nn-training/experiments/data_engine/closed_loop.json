@@ -1,0 +1,19 @@
+{
+ "variants": 20000,
+ "collisions": 989,
+ "unavoidable": 405,
+ "detector": 338,
+ "confirmation": 246,
+ "night_share_all": 0.30145,
+ "night_share_det": 0.4556213017751479,
+ "ttc_det": 1.4883011492474867,
+ "ttc_all": 2.8353558443576636,
+ "recall_all": 0.8763274089135981,
+ "recall_day": 0.9222105375213309,
+ "night_recall_before": 0.7694731899708893,
+ "night_recall_after": 0.8930246848818213,
+ "collisions_after": 918,
+ "night_col_before": 340,
+ "night_col_after": 269,
+ "rho0_still": 771
+}

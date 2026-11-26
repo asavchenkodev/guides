@@ -1,0 +1,22 @@
+3/5 K=15 r=0.8: ind 5.25e-5 L3 9.03e-3 L5 2.91e-2 L10 7.45e-2 L20 1.22e-1
+3/5 K=15 r=0.9: ind 1.37e-7 L3 2.85e-3 L5 1.24e-2 L10 3.59e-2 L20 6.03e-2
+3/5 K=15 r=0.95: ind 3.04e-10 L3 1.12e-3 L5 5.75e-3 L10 1.77e-2 L20 3.00e-2
+3/5 K=24 r=0.8: ind 7.40e-8 L3 5.90e-4 L5 5.14e-3 L10 3.06e-2 L20 7.76e-2
+3/5 K=24 r=0.9: ind 4.20e-12 L3 1.22e-4 L5 1.90e-3 L10 1.43e-2 L20 3.82e-2
+3/5 K=24 r=0.95: ind 2.06e-16 L3 3.78e-5 L5 8.24e-4 L10 6.94e-3 L20 1.90e-2
+2/3 K=15 r=0.8: ind 2.15e-6 L3 2.94e-3 L5 1.65e-2 L10 5.87e-2 L20 1.09e-1
+2/3 K=15 r=0.9: ind 2.19e-9 L3 1.05e-3 L5 7.47e-3 L10 2.87e-2 L20 5.42e-2
+2/3 K=15 r=0.95: ind 2.12e-12 L3 4.47e-4 L5 3.58e-3 L10 1.42e-2 L20 2.71e-2
+2/3 K=24 r=0.8: ind 5.63e-10 L3 1.25e-4 L5 2.54e-3 L10 2.34e-2 L20 6.91e-2
+2/3 K=24 r=0.9: ind 7.60e-15 L3 3.44e-5 L5 1.07e-3 L10 1.13e-2 L20 3.43e-2
+2/3 K=24 r=0.95: ind 9.68e-20 L3 1.31e-5 L5 4.94e-4 L10 5.55e-3 L20 1.71e-2
+MC r=0.9 L=10 3/5 K=24: 0.01468 DP 1.43e-2
+MC r=0.9 ind 3/5 K=15: 0 DP 1.37e-7
+guardrail reg 0.2: need 1.60e+5 km; power at 100k km 0.63
+guardrail reg 0.5: need 2.67e+4 km; power at 100k km 1.00
+takeover reg 0.2: need 3.19e+6 km; power at 100k km 0.13
+takeover reg 0.5: need 5.35e+5 km; power at 100k km 0.32
+near-coll reg 0.2: need 3.19e+7 km; power at 100k km 0.08
+near-coll reg 0.5: need 5.35e+6 km; power at 100k km 0.12
+collision reg 0.2: need 3.19e+8 km; power at 100k km 0.06
+collision reg 0.5: need 5.35e+7 km; power at 100k km 0.09

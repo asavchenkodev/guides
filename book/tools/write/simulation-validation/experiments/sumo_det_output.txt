@@ -1,0 +1,2 @@
+Krauss seed=1  steps=12000  mean speed 48.2 km/h  5th-pct time headway 1.01 s  7x real time  state hash b7bfe8e29a7d
+Krauss seed=1  steps=12000  mean speed 48.2 km/h  5th-pct time headway 1.01 s  7x real time  state hash b7bfe8e29a7d

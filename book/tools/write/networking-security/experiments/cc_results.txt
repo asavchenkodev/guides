@@ -1,0 +1,20 @@
+# 1) throughput (Mbit/s, receiver) vs random loss on the data path; 20 Mbit/s, RTT 40 ms, buffer 100 kB
+loss                reno           cubic             bbr   Mathis(reno)
+  0.0%     18.86 (  144)   18.93 (   26)   18.61 (  148)      nan
+  0.1%     12.13 (  150)    9.90 (   40)   18.95 (  172)    11.17
+  0.5%      6.69 (  165)    4.81 (   27)   18.54 (  200)     5.00
+  1.0%      3.62 (   55)    3.14 (   63)   18.54 (  310)     3.53
+  2.0%      2.37 (   68)    2.02 (   56)   18.39 (  647)     2.50
+  5.0%      1.12 (   87)    0.77 (   68)   17.71 ( 1453)     1.58
+
+# 2) RTT under load, no random loss, buffer 500 kB (5 BDP): ping every 100 ms during a 15 s transfer
+buf  100 kB cubic : 18.93 Mbit/s, retrans   28, ping RTT median   70.8 ms, p95   79.3 ms, max   81.3 ms
+buf  100 kB bbr   : 18.61 Mbit/s, retrans  152, ping RTT median   44.3 ms, p95   55.8 ms, max   81.0 ms
+buf  500 kB cubic : 18.96 Mbit/s, retrans   25, ping RTT median  199.0 ms, p95  239.0 ms, max  240.0 ms
+buf  500 kB bbr   : 18.61 Mbit/s, retrans    0, ping RTT median   44.3 ms, p95   57.4 ms, max  125.0 ms
+
+# 3) cwnd traces, buffer 100 kB, loss 0 (reno, cubic) and 1% (cubic), 12 s
+reno   loss 0%: 18.85 Mbit/s, 460 samples, cwnd max 260, median 101 -> cwnd_reno_0.csv
+cubic  loss 0%: 18.93 Mbit/s, 451 samples, cwnd max 152, median 115 -> cwnd_cubic_0.csv
+bbr    loss 0%: 18.54 Mbit/s, 459 samples, cwnd max 206, median 144 -> cwnd_bbr_0.csv
+cubic  loss 1%: 3.83 Mbit/s, 456 samples, cwnd max 134, median 13 -> cwnd_cubic_10.csv

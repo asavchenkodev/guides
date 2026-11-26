@@ -1,0 +1,6 @@
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+5 passed, 1 warning in 1.29s
+sku='ABC-1234' quantity=7 note=None
+('sku',) string_pattern_mismatch - String should match pattern '^[A-Z]{3}-\d{4}$'
+('quantity',) greater_than - Input should be greater than 0

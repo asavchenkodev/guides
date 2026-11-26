@@ -1,0 +1,21 @@
+<section class="chapter" id="ch-cheat">
+<h2><span class="num">C</span>Cheat sheet</h2>
+<p class="lead">The rules of thumb and numbers from the chapter on one page.</p>
+<table class="rows"><tbody>
+<tr><th scope="row">Data movement</th><td>Moving a byte from DRAM costs far more energy and time than computing on it; optimise for bytes moved first.</td></tr>
+<tr><th scope="row">Bandwidth budget</th><td>Bytes per pixel × pixels × fps × number of readers and writers per stage; keep peak DRAM use well below the theoretical maximum.</td></tr>
+<tr><th scope="row">Memory hierarchy</th><td>Registers ~1 cycle, L1 ~4 cycles, L2 ~10–20 cycles, DRAM ~100 ns; SRAM is fast and small, DRAM dense and slow.</td></tr>
+<tr><th scope="row">Cache coherence</th><td>Before a DMA engine reads, clean the CPU cache; before the CPU reads DMA output, invalidate it.</td></tr>
+<tr><th scope="row">Engine choice</th><td>Fixed-function for fixed jobs (ISP, LDC, scaler), DSP for custom pixel and signal loops, NPU for neural networks, GPU for rendering, CPU for control.</td></tr>
+<tr><th scope="row">MCU and lockstep</th><td>A small safety MCU with lockstep cores supervises the SoC, owns vehicle communication and reaches the safe state.</td></tr>
+<tr><th scope="row">Real-time</th><td>Real-time means a bounded worst case, not speed; schedulability analysis checks deadlines with worst-case execution times.</td></tr>
+<tr><th scope="row">Arm vs x86</th><td>Arm has a weaker memory order: shared data needs atomics or barriers, not just volatile.</td></tr>
+<tr><th scope="row">SIMD</th><td>NEON: 128-bit registers, 16 × 8-bit lanes; widen before multiply, narrow with saturation; fixed-point beats float for pixels.</td></tr>
+<tr><th scope="row">Intrinsics</th><td>Worth it only where a profiler shows a compute-bound hot loop; memory-bound loops gain little.</td></tr>
+<tr><th scope="row">Roofline</th><td>Arithmetic intensity (operations per byte) decides whether a kernel is limited by compute or by memory.</td></tr>
+<tr><th scope="row">VLIW DSP</th><td>The compiler schedules parallel instructions; software pipelining and streaming engines keep the units busy.</td></tr>
+<tr><th scope="row">TOPS</th><td>Peak dense INT8 operations; real throughput depends on layer types, memory traffic and compiler support.</td></tr>
+<tr><th scope="row">Glass to glass</th><td>Latency adds exposure, readout, ISP, queues, processing, rendering and display scan; processing time alone is a fraction.</td></tr>
+<tr><th scope="row">Rear camera</th><td>Image within 2 s of selecting reverse (FMVSS 111), so boot is staged and the camera path starts first.</td></tr>
+</tbody></table>
+</section>

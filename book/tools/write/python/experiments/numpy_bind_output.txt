@@ -1,0 +1,17 @@
+a                shape=(3, 4) strides=(16, 4) C=True F=False view=True offset=0
+a.T              shape=(4, 3) strides=(4, 16) C=False F=True view=True offset=0
+a[:, ::2]        shape=(3, 2) strides=(16, 8) C=False F=False view=True offset=0
+a[1]             shape=(4,) strides=(4,) C=True F=True view=True offset=16
+a[:, 1]          shape=(3,) strides=(16,) C=False F=False view=True offset=4
+a[::-1]          shape=(3, 4) strides=(-16, 4) C=False F=False view=True offset=32
+a[[0,2]] (fancy) shape=(2, 4) strides=(16, 4) C=True F=False view=False offset=-277360
+a[a>5] (mask)    shape=(6,) strides=(4,) C=True F=True view=False offset=3933232
+a.reshape(4,3)   shape=(4, 3) strides=(12, 4) C=True F=False view=True offset=0
+a.T.copy()       shape=(4, 3) strides=(12, 4) C=True F=False view=False offset=-6992
+broadcast_to strides (0, 8)
+after v[:] = -1, a[0] = [0, -1, 2, 3]
+2x+1 on 1e6: python list 54 ms, numpy 2.06 ms, python loop over numpy array 126 ms
+4000x4000 float64 (128 MB): copy 25 ms, transpose-copy 48 ms; 4000 row sums 17 ms, 4000 column sums 32 ms
+1080p blur: pybind11 naive C++ 18.5 ms, tuned C++ 2.3 ms, numpy shifted sums 4.8 ms, pure python on 60x80 5 ms (= 2 s scaled to 1080p)
+non-contiguous input -> forcecast copy, result shape (1080, 960)
+pybind11 call overhead (1x1 image) 611 ns

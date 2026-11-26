@@ -1,0 +1,19 @@
+traverse 1M ints: vector 0.26 ms (0.25 ns/elem), list in-order 2.92 ms (2.78 ns/elem), list shuffled 146.08 ms (139.31 ns/elem)
+4096x4096 sum: row-major 9.7 ms, column-major 143.4 ms, ratio 14.7x
+push_back 1M: 21 reallocations, 1048575 element moves (1.00 per push), final capacity 1048576
+n=    8  linear 8.82 ns/query  binary 14.60 ns/query
+n=   16  linear 11.48 ns/query  binary 24.87 ns/query
+n=   32  linear 16.14 ns/query  binary 27.04 ns/query
+n=   64  linear 20.40 ns/query  binary 34.22 ns/query
+n=  128  linear 26.60 ns/query  binary 41.76 ns/query
+n=  256  linear 37.89 ns/query  binary 46.28 ns/query
+n= 1024  linear 98.97 ns/query  binary 57.88 ns/query
+1M random lookups in 1M keys: map 1315 ns, unordered_map 54 ns, sorted vector 355 ns per lookup; um buckets 1056323 load 0.99
+lookups in 1000 keys: map 59.4 ns, unordered_map 12.5 ns, sorted vector 57.9 ns
+std::sort                    73.9 ms
+std::stable_sort             93.1 ms
+heap sort (make+sort_heap)   135.1 ms
+qsort                        139.6 ms
+partial_sort top 100         0.5 ms
+nth_element (median)         8.4 ms
+std::sort on sorted input 9.4 ms

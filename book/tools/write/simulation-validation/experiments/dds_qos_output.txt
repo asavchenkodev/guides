@@ -1,0 +1,13 @@
+-- reliability (request-vs-offered: reader may not ask for more than the writer offers)
+writer BE, reader RELIABLE         matched=0 incompatible=1 received=  0 first..last=[]..[]
+writer RELIABLE, reader BE         matched=1 incompatible=0 received= 10 first..last=[10]..[19]
+writer RELIABLE, reader RELIABLE   matched=1 incompatible=0 received= 10 first..last=[10]..[19]
+-- durability: late-joining reader (20 samples written before it exists, writer keeps last 5)
+writer TL depth5, late reader TL   matched=1 incompatible=0 received=  1 first..last=[19]..[19]
+same + durability_service depth5   matched=1 incompatible=0 received=  5 first..last=[15]..[19]
+writer TL depth5, late reader VOLATILE matched=1 incompatible=0 received=  0 first..last=[]..[]
+writer VOLATILE, late reader TL    matched=0 incompatible=1 received=  0 first..last=[]..[]
+-- history depth: 100 samples written, reader takes once afterwards
+reader KEEP_LAST(1)                matched=1 incompatible=0 received=  1 first..last=[99]..[99]
+reader KEEP_LAST(10)               matched=1 incompatible=0 received= 10 first..last=[90]..[99]
+reader KEEP_ALL                    matched=1 incompatible=0 received=100 first..last=[0]..[99]

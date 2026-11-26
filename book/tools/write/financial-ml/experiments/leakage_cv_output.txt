@@ -1,0 +1,5 @@
+shuffled 5-fold K-fold                         accuracy mean 0.688  (seeds: 0.706 0.665 0.696 0.682 0.690)
+contiguous 5-fold, no purge                    accuracy mean 0.513  (seeds: 0.537 0.467 0.565 0.526 0.471)
+contiguous 5-fold, purge 20 + embargo 20       accuracy mean 0.508  (seeds: 0.533 0.457 0.556 0.525 0.469)
+walk-forward (train past, test next 250 d)     accuracy mean 0.504  (seeds: 0.516 0.466 0.550 0.514 0.474)
+true skill: 0.5 (random walk); majority-class rate ~ 0.442

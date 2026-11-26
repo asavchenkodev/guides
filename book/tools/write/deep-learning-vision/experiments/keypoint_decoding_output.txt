@@ -1,0 +1,4 @@
+stride 4 noise 0.0: argmax mean 1.53 p95 2.39, quarter mean 0.76 p95 1.19, taylor mean 0.00 p95 0.00
+stride 4 noise 0.02: argmax mean 1.62 p95 2.69, quarter mean 0.88 p95 1.56, taylor mean 0.43 p95 0.87
+stride 8 noise 0.0: argmax mean 3.06 p95 4.79, quarter mean 1.52 p95 2.39, taylor mean 0.00 p95 0.00
+stride 8 noise 0.02: argmax mean 3.25 p95 5.40, quarter mean 1.75 p95 3.12, taylor mean 0.85 p95 1.76

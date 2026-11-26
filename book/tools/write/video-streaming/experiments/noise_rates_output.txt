@@ -1,0 +1,12 @@
+Raw stream rates (uncompressed):
+  1080p30 YUV 4:2:0 8-bit (display path)          0.75 Gbit/s =    336 GB per hour
+  720p30 YUV 4:2:0 8-bit (this chapter)           0.33 Gbit/s =    149 GB per hour
+  8 MP RAW12 at 30 fps (front camera)             2.99 Gbit/s =   1344 GB per hour
+  8 MP YUV 4:2:2 8-bit at 30 fps (after ISP)      3.98 Gbit/s =   1792 GB per hour
+  4K60 YUV 4:2:0 10-bit (streaming master)        7.46 Gbit/s =   3359 GB per hour
+  vehicle with 8 x 8 MP + 4 x 3 MP RAW12 cameras: 28.1 Gbit/s = 12.7 TB per hour
+x264 medium, 90 frames, kbit/s at CRF 18 / 23:
+  sigma 0              2810 /   1699
+  sigma 2              3358 /   1757
+  sigma 5             17942 /   1933
+  sigma 5 + hqdn3d     6383 /   1772

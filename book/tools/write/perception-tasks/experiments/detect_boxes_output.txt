@@ -1,0 +1,11 @@
+YOLO11n conf>=0.25, NMS IoU 0.7: 13 boxes; letterboxed input (450, 1164) ->  {'preprocess': 3.3968500000582935, 'inference': 56.95906500000092, 'postprocess': 1.4482689999795184}
+YOLO11n conf>=0.25, NMS IoU 0.999: 57 boxes; letterboxed input (450, 1164) ->  {'preprocess': 1.4257059999636112, 'inference': 25.332875000003696, 'postprocess': 1.036850999980743}
+YOLO26n conf>=0.25: 9 boxes
+yoloe_a 13 boxes
+yoloe_b 5 boxes
+yolo11n_iou0.7 13 {'car': 10, 'traffic light': 3} 
+yolo11n_iou0.999 57 {'car': 47, 'traffic light': 10} 
+yolo26n 9 {'car': 6, 'traffic light': 2, 'person': 1} 
+rtdetr 33 {'car': 22, 'traffic light': 7, 'person': 1, 'truck': 3} 
+yoloe_a 13 {'traffic light': 4, 'car': 6, 'person': 2, 'street sign': 1} [('traffic light', 0.78), ('car', 0.58), ('car', 0.57), ('car', 0.46), ('person', 0.43), ('street sign', 0.41), ('car', 0.4), ('traffic light', 0.31), ('car', 0.29), ('traffic light', 0.27), ('person', 0.25), ('traffic light', 0.19)]
+yoloe_b 5 {'traffic signal': 1, 'road sign': 1, 'SUV': 2, 'vehicle': 1} [('traffic signal', 0.46), ('road sign', 0.38), ('SUV', 0.35), ('SUV', 0.21), ('vehicle', 0.19)]

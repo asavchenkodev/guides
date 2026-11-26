@@ -1,0 +1,14 @@
+<!-- append: ch-A -->
+<section id="s-A-6">
+<h3><span class="num">A.6</span>Compute shaders and Vulkan at a glance</h3>
+<table class="rows"><thead><tr><th>Item</th><th>Value and meaning</th></tr></thead><tbody>
+<tr><th scope="row">Work groups for 1280&times;720 at 16&times;16</th><td>80 &times; 45 = 3,600 groups of 256 invocations: <code>((W+15)/16, (H+15)/16, 1)</code></td></tr>
+<tr><th scope="row">Max invocations per group</th><td>ES 3.1 guarantees at least 128; 1024 is common (Mesa reported 1024 in both APIs)</td></tr>
+<tr><th scope="row">ES 3.1 image formats</th><td>no <code>r8</code>: read 8-bit camera planes with <code>texelFetch</code>, write <code>r32f</code>, <code>r32ui</code>, <code>rgba8</code> or buffers</td></tr>
+<tr><th scope="row">glMemoryBarrier bit</th><td>names how the result is read next (texture fetch, shader storage, buffer update ...)</td></tr>
+<tr><th scope="row">Vulkan versions</th><td>1.0 (2016), 1.1 YCbCr conversion core, 1.2 timeline semaphores, 1.3 dynamic rendering and synchronization2, 1.4 current; Vulkan SC 1.0 (2022) based on 1.2</td></tr>
+<tr><th scope="row">Frames in flight</th><td>usually 2: one fence, command buffer and uniform copy per slot; one "rendered" semaphore per swapchain image</td></tr>
+<tr><th scope="row">Camera import</th><td><code>VK_EXT_external_memory_dma_buf</code> + <code>VK_EXT_image_drm_format_modifier</code> + YCbCr conversion as immutable sampler + sync_file semaphore + foreign queue-family transfer</td></tr>
+<tr><th scope="row">Start-up</th><td>ship pipeline caches per GPU and driver version; Vulkan SC requires offline-compiled pipelines</td></tr>
+</tbody></table>
+</section>

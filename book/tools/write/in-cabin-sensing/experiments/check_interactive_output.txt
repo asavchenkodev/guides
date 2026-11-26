@@ -1,0 +1,14 @@
+trace: 145 blink events, 7 long closures; ordinary blink true duration 0.12-0.40 s
+win 60s thr 0.15 fps 30: first warning -, false in alert 0, alert-phase max PERCLOS 3.7%, end PERCLOS 13.7%, blinks missed 0/138, dur err 12%
+win 20s thr 0.15 fps 30: first warning 9.50 min, false in alert 0, alert-phase max PERCLOS 4.8%, end PERCLOS 16.8%, blinks missed 0/138, dur err 12%
+win 120s thr 0.15 fps 30: first warning -, false in alert 0, alert-phase max PERCLOS 3.3%, end PERCLOS 10.3%, blinks missed 0/138, dur err 12%
+win 60s thr 0.08 fps 30: first warning 8.08 min, false in alert 0, alert-phase max PERCLOS 3.7%, end PERCLOS 13.7%, blinks missed 0/138, dur err 12%
+win 60s thr 0.25 fps 30: first warning -, false in alert 0, alert-phase max PERCLOS 3.7%, end PERCLOS 13.7%, blinks missed 0/138, dur err 12%
+win 60s thr 0.15 fps 10: first warning -, false in alert 0, alert-phase max PERCLOS 3.5%, end PERCLOS 13.8%, blinks missed 0/138, dur err 23%
+win 60s thr 0.15 fps 60: first warning -, false in alert 0, alert-phase max PERCLOS 3.8%, end PERCLOS 13.8%, blinks missed 0/138, dur err 11%
+glances n=1 g=4 r=1 v=80: ADDW 9.5  NCAP long 9.0  VATS -  R171 -
+glances n=1 g=4 r=1 v=30: ADDW -  NCAP long 9.0  VATS -  R171 -
+glances n=8 g=2 r=1 v=80: ADDW -  NCAP long -  VATS 20.0  R171 -
+glances n=8 g=2 r=0.25 v=80: ADDW 9.5  NCAP long -  VATS 17.0  R171 -
+glances n=6 g=1.5 r=1.5 v=80: ADDW -  NCAP long -  VATS -  R171 -
+glances n=1 g=5.5 r=1 v=30: ADDW -  NCAP long 9.0  VATS -  R171 11.0

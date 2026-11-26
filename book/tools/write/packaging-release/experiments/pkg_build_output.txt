@@ -1,0 +1,66 @@
+== dpkg-shlibdeps (computes Depends from the ELF's NEEDED entries) ==
+shlibs:Depends=libc6 (>= 2.34), zlib1g (>= 1:1.2.0)
+== ar t (outer container) ==
+debian-binary
+control.tar.xz
+data.tar.xz
+== dpkg-deb -I ==
+ new Debian package, version 2.0.
+ size 3484 bytes: control archive=512 bytes.
+     266 bytes,     9 lines      control
+     135 bytes,     3 lines   *  postinst             #!/bin/sh
+ Package: framegrab
+ Version: 1.4.0-1
+ Architecture: amd64
+ Maintainer: Example <dev@example.org>
+ Depends: libc6 (>= 2.34), zlib1g (>= 1:1.2.0)
+ Section: graphics
+ Priority: optional
+ Description: grab and compress camera frames
+  Example package for the packaging chapter.
+== dpkg-deb -c ==
+drwxr-xr-x root/root         0 2026-11-13 21:40 ./
+drwxr-xr-x root/root         0 2026-11-13 21:40 ./usr/
+drwxr-xr-x root/root         0 2026-11-13 21:40 ./usr/bin/
+-rwxr-xr-x root/root     14472 2026-11-13 21:40 ./usr/bin/framegrab
+drwxr-xr-x root/root         0 2026-11-13 21:40 ./usr/share/
+drwxr-xr-x root/root         0 2026-11-13 21:40 ./usr/share/applications/
+-rw-r--r-- root/root       112 2026-11-13 21:40 ./usr/share/applications/framegrab.desktop
+drwxr-xr-x root/root         0 2026-11-13 21:40 ./usr/share/doc/
+drwxr-xr-x root/root         0 2026-11-13 21:40 ./usr/share/doc/framegrab/
+-rw-r--r-- root/root        27 2026-11-13 21:40 ./usr/share/doc/framegrab/copyright
+deb size 3484
+== rpm -qpi ==
+Name        : framegrab
+Version     : 1.4.0
+Release     : 1
+Architecture: x86_64
+Install Date: (not installed)
+Group       : Unspecified
+Size        : 24157
+License     : MIT
+== rpm -qp --requires (auto-generated from the ELF) ==
+/bin/sh
+libc.so.6()(64bit)
+libc.so.6(GLIBC_2.2.5)(64bit)
+libc.so.6(GLIBC_2.3.4)(64bit)
+libc.so.6(GLIBC_2.34)(64bit)
+libc.so.6(GLIBC_2.4)(64bit)
+libz.so.1()(64bit)
+libz.so.1(ZLIB_1.2.0)(64bit)
+rpmlib(CompressedFileNames) <= 3.0.4-1
+rpmlib(FileDigests) <= 4.6.0-1
+rpmlib(PayloadFilesHavePrefix) <= 4.0-1
+rtld(GNU_HASH)
+== rpm -qp --provides ==
+application()
+application(framegrab.desktop)
+framegrab = 1.4.0-1
+framegrab(x86-64) = 1.4.0-1
+== rpm -qp --scripts ==
+postinstall scriptlet (using /bin/sh):
+/usr/bin/update-desktop-database -q &>/dev/null || :
+rpm size 14588
+== file ==
+deb/framegrab_1.4.0-1_amd64.deb:              Debian binary package (format 2.0), with control.tar.xz , data compression xz
+rpm/RPMS/x86_64/framegrab-1.4.0-1.x86_64.rpm: RPM v3.0 bin i386/x86_64

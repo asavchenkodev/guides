@@ -1,0 +1,18 @@
+cpu   gil  n=1: 1.00x  n=2: 1.00x  n=4: 1.00x  n=8: 1.00x  switches(n=4,200ms): 40
+cpu   ft   n=1: 1.00x  n=2: 2.00x  n=4: 4.00x  n=8: 4.00x  switches(n=4,200ms): 0
+io    gil  n=1: 1.00x  n=2: 2.00x  n=4: 4.00x  n=8: 6.90x  switches(n=4,200ms): 116
+io    ft   n=1: 1.00x  n=2: 2.00x  n=4: 4.00x  n=8: 8.00x  switches(n=4,200ms): 0
+cext  gil  n=1: 1.00x  n=2: 2.00x  n=4: 3.98x  n=8: 3.98x  switches(n=4,200ms): 160
+cext  ft   n=1: 1.00x  n=2: 2.00x  n=4: 4.00x  n=8: 4.00x  switches(n=4,200ms): 0
+a                              [3,4] [16,4] 0 view C true F false src 0,1,2,3,4,5,6,7,8,9,10,11
+a.T                            [4,3] [4,16] 0 view C false F true src 0,4,8,1,5,9,2,6,10,3,7,11
+a[:, ::2]                      [3,2] [16,8] 0 view C false F false src 0,2,4,6,8,10
+a[1]                           [4] [4] 16 view C true F true src 4,5,6,7
+a[:, 1]                        [3] [16] 4 view C false F false src 1,5,9
+a[::-1]                        [3,4] [-16,4] 32 view C false F false src 8,9,10,11,4,5,6,7,0,1,2,3
+a[1:, 1:3]                     [2,2] [16,4] 20 view C false F false src 5,6,9,10
+a.reshape(2, 6)                [2,6] [24,4] 0 view C true F false src 0,1,2,3,4,5,6,7,8,9,10,11
+np.broadcast_to(a[0], (3, 4))  [3,4] [0,4] 0 view C false F false src 0,1,2,3,0,1,2,3,0,1,2,3
+a[[0, 2]]                      [2,4] [16,4] 0 copy C true F false src 0,1,2,3,8,9,10,11
+a[a > 5]                       [6] [4] 0 copy C true F true src 6,7,8,9,10,11
+a.T.reshape(12)                [12] [4] 0 copy C true F true src 0,4,8,1,5,9,2,6,10,3,7,11

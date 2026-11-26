@@ -1,0 +1,54 @@
+rosbag2_bagfile_information:
+  compression_format: ''
+  compression_mode: ''
+  custom_data: null
+  duration:
+    nanoseconds: 3590000000
+  files:
+  - duration:
+      nanoseconds: 3590000000
+    message_count: 496
+    path: run_40kmh_bag.mcap
+    starting_time:
+      nanoseconds_since_epoch: 1000000000
+  message_count: 496
+  relative_file_paths:
+  - run_40kmh_bag.mcap
+  ros_distro: rosbags
+  starting_time:
+    nanoseconds_since_epoch: 1000000000
+  storage_identifier: mcap
+  topics_with_message_count:
+  - message_count: 181
+    topic_metadata:
+      name: /clock
+      offered_qos_profiles: []
+      serialization_format: cdr
+      type: rosgraph_msgs/msg/Clock
+      type_description_hash: 
+        RIHS01_692f7a66e93a3c83e71765d033b60349ba68023a8c689a79e48078bcb5c58564
+  - message_count: 181
+    topic_metadata:
+      name: /ego/odom
+      offered_qos_profiles: []
+      serialization_format: cdr
+      type: nav_msgs/msg/Odometry
+      type_description_hash: 
+        RIHS01_3cc97dc7fb7502f8714462c526d369e35b603cfc34d946e3f2eda2766dfec6e0
+  - message_count: 55
+    topic_metadata:
+      name: /perception/child
+      offered_qos_profiles: []
+      serialization_format: cdr
+      type: geometry_msgs/msg/PointStamped
+      type_description_hash: 
+        RIHS01_4c0296af86e01e562e9e0405d138a01537247580076c58ea38d7923ac1045897
+  - message_count: 79
+    topic_metadata:
+      name: /aeb/brake_request
+      offered_qos_profiles: []
+      serialization_format: cdr
+      type: std_msgs/msg/Float32
+      type_description_hash: 
+        RIHS01_7170d3d8f841f7be3172ce5f4f59f3a4d7f63b0447e8b33327601ad64d83d6e2
+  version: 9

@@ -1,0 +1,28 @@
+<!-- append: ch-20 -->
+<section id="s-20-1">
+<h3><span class="num">20.1</span>What a compute dispatch is</h3>
+<p>A compute shader drops everything that makes the graphics pipeline a pipeline: no vertices, no rasterizer, no fixed output pixel. What remains is a program that the GPU runs many times in parallel, with an index telling each copy which piece of work it is. The work is organised in two levels (Figure 20.1). A <b>dispatch</b> launches a grid of <b>work groups</b>; each work group is a fixed number of <b>invocations</b> (threads) declared in the shader with <code>layout(local_size_x = 16, local_size_y = 16) in;</code>. The two levels exist because they map onto the hardware: a work group runs on one shader core, so its invocations can share fast on-chip memory (<code>shared</code> variables) and wait for each other with <code>barrier()</code>. Different work groups run in any order, possibly at the same time on different cores, and cannot synchronise with each other inside one dispatch.</p>
+<figure id="f-20-1" class="paper"><!--FIG:cs-dispatch-->
+<figcaption><b>Figure 20.1</b> A luminance histogram as a compute dispatch. 80&times;45 work groups of 16&times;16 invocations cover a 1280&times;720 frame. Each group counts its 256 pixels in shared memory, then adds its partial histogram to the global one with one atomic per non-empty bin.</figcaption></figure>
+<p>The histogram is a good first example because it is exactly the kind of algorithm the graphics pipeline handles badly: many pixels write to few, data-dependent locations. The shader below is the one from <code>experiments/hist_gles.c</code>, which runs it on Mesa's software GPU and checks every bin. Each invocation reads one pixel and increments a counter in shared memory; the barriers make sure the counters are cleared before anyone adds and complete before they are merged.</p>
+<pre class="hl"><code class="language-glsl">#version 310 es
+layout(local_size_x = 16, local_size_y = 16) in;
+layout(binding = 0) uniform highp sampler2D luma;          // Y plane of the camera frame
+layout(std430, binding = 1) buffer Hist { uint bins[256]; };
+shared uint local_bins[256];
+
+void main() {
+  uint i = gl_LocalInvocationIndex;                        // 0..255: one bin per invocation
+  local_bins[i] = 0u;
+  barrier();                                               // all bins cleared before anyone adds
+  ivec2 p = ivec2(gl_GlobalInvocationID.xy);
+  if (all(lessThan(p, textureSize(luma, 0)))) {
+    uint y = uint(texelFetch(luma, p, 0).r * 255.0 + 0.5);
+    atomicAdd(local_bins[y], 1u);                          // cheap: on-chip shared memory
+  }
+  barrier();                                               // all adds done before the merge
+  if (local_bins[i] != 0u) atomicAdd(bins[i], local_bins[i]);   // one global atomic per bin
+}</code></pre>
+<p>On the CPU side the dispatch is three calls: bind the program and resources, <code>glDispatchCompute((W + 15) / 16, (H + 15) / 16, 1)</code>, and a memory barrier. The barrier is the part people forget. Compute shaders write through paths that the driver does not track the way it tracks render targets, so before anything reads the results, the application must call <code>glMemoryBarrier</code> with the bit that names <i>how the result will be read next</i>: <code>GL_SHADER_STORAGE_BARRIER_BIT</code> if another shader reads the buffer, <code>GL_TEXTURE_FETCH_BARRIER_BIT</code> if a later pass samples an image the compute shader wrote, <code>GL_BUFFER_UPDATE_BARRIER_BIT</code> before mapping the buffer on the CPU. With the wrong bit the code often works on one GPU and reads stale data on another.</p>
+<div class="box pitfall"><span class="box-title">Pitfall</span><p>The first version of the experiment declared the luma plane as <code>layout(r8) image2D</code> and failed to compile with "unrecognized layout identifier r8". OpenGL ES 3.1 supports only a short list of image formats for load and store (32-bit single channel, and 4-channel formats such as <code>rgba8</code>, <code>rgba16f</code>, <code>rgba32f</code>); single-channel 8-bit images are not among them. Camera planes are therefore read with <code>texelFetch</code> on a sampler, which also works with external YUV images, and compute outputs are written to <code>r32f</code>, <code>r32ui</code> or <code>rgba8</code> images or to buffers.</p></div>
+</section>

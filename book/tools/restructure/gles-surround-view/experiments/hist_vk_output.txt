@@ -1,0 +1,5 @@
+device llvmpipe (LLVM 20.1.2, 256 bits), Vulkan 1.4, maxComputeWorkGroupInvocations 1024
+dispatch 20 x 45 groups of 16x16; total 921600 pixels (expected 921600), bins != 3600: 0
+spirv bytes 2776
+hist_gles.c: 74 non-comment lines, 32 distinct API functions
+hist_vk.c: 107 non-comment lines, 32 distinct API functions

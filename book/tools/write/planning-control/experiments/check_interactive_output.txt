@@ -1,0 +1,39 @@
+rear 25 T=3: aMax 2.25 minLead 28.6 tEnter 1.04 gapEnter 20.6 aRear Infinity ok false
+rear 25 T=4: aMax 1.26 minLead 24.9 tEnter 1.40 gapEnter 19.1 aRear Infinity ok false
+rear 25 T=5: aMax 0.81 minLead 21.1 tEnter 1.74 gapEnter 17.7 aRear Infinity ok false
+rear 25 T=6: aMax 0.56 minLead 17.3 tEnter 2.08 gapEnter 16.3 aRear Infinity ok false
+rear 25 T=8: aMax 0.32 minLead 9.7 tEnter 2.78 gapEnter 13.3 aRear Infinity ok false
+rear 40 T=3: aMax 2.25 minLead 28.6 tEnter 1.04 gapEnter 35.6 aRear 1.13 ok false
+rear 40 T=4: aMax 1.26 minLead 24.9 tEnter 1.40 gapEnter 34.1 aRear 1.40 ok true
+rear 40 T=5: aMax 0.81 minLead 21.1 tEnter 1.74 gapEnter 32.7 aRear 1.80 ok true
+rear 40 T=6: aMax 0.56 minLead 17.3 tEnter 2.08 gapEnter 31.3 aRear 2.55 ok true
+rear 40 T=8: aMax 0.32 minLead 9.7 tEnter 2.78 gapEnter 28.3 aRear 16.83 ok false
+rear 60 T=3: aMax 2.25 minLead 28.6 tEnter 1.04 gapEnter 55.6 aRear 0.32 ok false
+rear 60 T=4: aMax 1.26 minLead 24.9 tEnter 1.40 gapEnter 54.1 aRear 0.34 ok true
+rear 60 T=5: aMax 0.81 minLead 21.1 tEnter 1.74 gapEnter 52.7 aRear 0.35 ok true
+rear 60 T=6: aMax 0.56 minLead 17.3 tEnter 2.08 gapEnter 51.3 aRear 0.38 ok true
+rear 60 T=8: aMax 0.32 minLead 9.7 tEnter 2.78 gapEnter 48.3 aRear 0.43 ok false
+v 27.8 delay 0 ld 5: rms 0.058 max 0.03 over 0.00 aMax 16.29 unstable false
+v 27.8 delay 0 ld 10: rms 0.074 max 0.02 over 0.00 aMax 4.83 unstable false
+v 27.8 delay 0 ld 20: rms 0.109 max 0.14 over 0.01 aMax 1.92 unstable false
+v 27.8 delay 0 ld 30: rms 0.161 max 0.35 over 0.10 aMax 1.44 unstable false
+v 27.8 delay 0 ld 50: rms 0.300 max 0.70 over 0.13 aMax 0.85 unstable false
+v 27.8 delay 0.1 ld 5: rms 17.732 max 20.00 over 0.00 aMax 150.41 unstable true
+v 27.8 delay 0.1 ld 10: rms 0.114 max 0.22 over 0.08 aMax 8.18 unstable false
+v 27.8 delay 0.1 ld 20: rms 0.108 max 0.07 over 0.00 aMax 2.31 unstable false
+v 27.8 delay 0.1 ld 30: rms 0.148 max 0.27 over 0.06 aMax 1.58 unstable false
+v 27.8 delay 0.1 ld 50: rms 0.283 max 0.66 over 0.13 aMax 0.93 unstable false
+v 27.8 delay 0.2 ld 5: rms 17.477 max 0.00 over 0.00 aMax 150.66 unstable true
+v 27.8 delay 0.2 ld 10: rms 6.343 max 9.90 over 9.89 aMax 150.24 unstable true
+v 27.8 delay 0.2 ld 20: rms 0.123 max 0.14 over 0.05 aMax 3.25 unstable false
+v 27.8 delay 0.2 ld 30: rms 0.139 max 0.17 over 0.00 aMax 1.82 unstable false
+v 27.8 delay 0.2 ld 50: rms 0.264 max 0.61 over 0.13 aMax 1.02 unstable false
+v 27.8 delay 0.3 ld 5: rms 16.093 max 0.00 over 0.00 aMax 150.66 unstable true
+v 27.8 delay 0.3 ld 10: rms 10.068 max 32.12 over 0.00 aMax 150.33 unstable true
+v 27.8 delay 0.3 ld 20: rms 0.558 max 1.09 over 1.09 aMax 9.27 unstable true
+v 27.8 delay 0.3 ld 30: rms 0.149 max 0.22 over 0.05 aMax 2.44 unstable false
+v 27.8 delay 0.3 ld 50: rms 0.244 max 0.55 over 0.14 aMax 1.14 unstable false
+v10 ld 3: rms 0.503 over 0.72 unstable true
+v10 ld 5: rms 0.056 over 0.00 unstable false
+v10 ld 10: rms 0.073 over 0.00 unstable false
+rss 100 69.4 rho1 91.4

@@ -1,0 +1,7 @@
+bag: run_40kmh_bag  files: ['metadata.yaml', 'run_40kmh_bag.mcap']  size: 167167 bytes
+duration: 3.590 s  start: 1.000 s (sim time)  messages: 496
+  /clock                 rosgraph_msgs/msg/Clock        count=181
+  /ego/odom              nav_msgs/msg/Odometry          count=181
+  /perception/child      geometry_msgs/msg/PointStamped count=55
+  /aeb/brake_request     std_msgs/msg/Float32           count=79
+first /perception/child: 2 780000000 -2.296

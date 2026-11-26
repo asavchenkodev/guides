@@ -1,0 +1,7 @@
+HIL full run: 60 h = 3.0 rack-days; per release (4 variants x 2 RCs): 24 rack-days
+  racks needed to finish in a 10-day release window: 2.4
+Little's law: WIP 30, throughput 10/week -> lead time 3.0 weeks; WIP 15 -> 1.5 weeks
+R1: exposure 0.6 x 8 weeks = 4.8 weeks
+R2: exposure 0.4 x 12 weeks = 4.8 weeks
+R4: exposure 0.6 x 3 weeks = 1.8 weeks
+MTA: forecast for B1 by report month [(1, 12), (2, 12), (3, 12.5), (4, 13), (5, 13.5)] -> slope 0.5 months per month

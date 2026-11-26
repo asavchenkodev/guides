@@ -1,0 +1,43 @@
+--- trigger (Figure 8.3)
+aMax 18 pB 5.0 | event 14.0..21.0 mean 17.5 jit 7.0 | time 14.3..25.3 mean 20.0 jit 11.0 | let 38.3..41.7 mean 40.0 jit 3.3
+aMax 18 pB 8.3 | event 14.0..21.0 mean 17.5 jit 7.0 | time 17.7..27.0 mean 21.4 jit 9.3 | let 41.7..41.7 mean 41.7 jit 0.0
+aMax 18 pB 10.0 | event 14.0..21.0 mean 17.5 jit 7.0 | time 14.3..28.7 mean 22.6 jit 14.3 | let 43.3..50.0 mean 46.7 jit 6.7
+aMax 18 pB 16.7 | event 14.0..21.0 mean 17.5 jit 7.0 | time 17.7..35.3 mean 24.6 jit 17.7 | let 50.0..50.0 mean 50.0 jit 0.0
+aMax 24 pB 5.0 | event 14.0..27.0 mean 20.5 jit 12.9 | time 14.3..30.3 mean 23.0 jit 16.0 | let 38.3..41.7 mean 40.0 jit 3.3
+aMax 24 pB 8.3 | event 14.0..27.0 mean 20.5 jit 12.9 | time 17.7..27.0 mean 24.0 jit 9.3 | let 41.7..41.7 mean 41.7 jit 0.0
+aMax 24 pB 10.0 | event 14.0..27.0 mean 20.5 jit 12.9 | time 14.3..35.3 mean 25.5 jit 21.0 | let 43.3..50.0 mean 46.7 jit 6.7
+aMax 24 pB 16.7 | event 14.0..27.0 mean 20.5 jit 12.9 | time 17.7..35.3 mean 29.8 jit 17.7 | let 50.0..50.0 mean 50.0 jit 0.0
+aMax 30 pB 5.0 | event 14.0..32.9 mean 23.5 jit 18.9 | time 14.3..37.0 mean 26.0 jit 22.6 | let 38.3..41.7 mean 40.0 jit 3.3
+aMax 30 pB 8.3 | event 14.0..32.9 mean 23.5 jit 18.9 | time 17.7..35.3 mean 27.5 jit 17.7 | let 41.7..41.7 mean 41.7 jit 0.0
+aMax 30 pB 10.0 | event 14.0..32.9 mean 23.5 jit 18.9 | time 14.3..42.0 mean 28.5 jit 27.6 | let 43.3..50.0 mean 46.7 jit 6.7
+aMax 30 pB 16.7 | event 14.0..32.9 mean 23.5 jit 18.9 | time 17.7..35.3 mean 31.4 jit 17.7 | let 50.0..50.0 mean 50.0 jit 0.0
+--- retry (Figure 9.2)
+{"layers":3,"attempts":3,"pf":0.01}                            load 1.01 fail 0.000% worst 5400 ms
+{"layers":3,"attempts":3,"pf":0.3}                             load 1.43 fail 0.000% worst 5400 ms
+{"layers":3,"attempts":3,"pf":0.9}                             load 9.42 fail 5.815% worst 5400 ms
+{"layers":3,"attempts":3,"pf":1}                               load 27.00 fail 100.000% worst 5400 ms
+{"layers":3,"attempts":3,"pf":1,"onlyLowest":true}             load 3.00 fail 100.000% worst 600 ms
+{"layers":3,"attempts":3,"pf":1,"budget":true}                 load 1.33 fail 100.000% worst 5400 ms
+{"layers":3,"attempts":3,"pf":0.01,"budget":true}              load 1.01 fail 0.000% worst 5400 ms
+{"layers":3,"attempts":3,"pf":0.3,"budget":true}               load 1.33 fail 6.830% worst 5400 ms
+{"layers":4,"attempts":4,"pf":1}                               load 256.00 fail 100.000% worst 51200 ms
+{"layers":1,"attempts":3,"pf":0.3}                             load 1.39 fail 2.700% worst 600 ms
+--- latency (Figure 11.2)
+{}                                                       best 57.3 typ 88.8 worst 122.3 waits 50.0
+{"render":"arrival"}                                     best 57.3 typ 73.2 worst 91.0 waits 18.7
+{"render":"arrival","isp":"inline"}                      best 52.8 typ 68.0 worst 84.0 waits 18.7
+{"path":"headunit"}                                      best 74.0 typ 113.8 worst 155.7 waits 83.3
+{"render":"arrival","path":"headunit"}                   best 74.0 typ 98.2 worst 124.3 waits 52.0
+{"render":"arrival","isp":"inline","path":"headunit"}    best 69.5 typ 93.0 worst 117.3 waits 52.0
+{"exposure":33}                                          best 63.8 typ 95.3 worst 128.8 waits 50.0
+{"exposure":33,"render":"arrival"}                       best 63.8 typ 79.7 worst 97.5 waits 18.7
+{"exposure":2}                                           best 48.3 typ 79.8 worst 113.3 waits 50.0
+   Exposure, counted from mid-exposure                  10.0 / 10.0 / 10.0
+   Sensor readout to the last line                      22.0 / 22.0 / 22.0
+   Serializer link, CSI-2 capture, frame-done IRQ       1.0 / 1.5 / 2.0
+   ISP memory to memory                                 5.0 / 6.0 / 8.0
+   Wait: free-running 30 Hz render timer                0.0 / 16.7 / 33.3
+   GPU: stitch, 3D car, overlays                        6.0 / 8.0 / 12.0
+   Wait for vsync (60 Hz)                               0.0 / 8.3 / 16.7
+   Scan-out to mid-screen                               8.3 / 8.3 / 8.3
+   Panel response (LCD)                                 5.0 / 8.0 / 10.0

@@ -1,0 +1,221 @@
+######## cortex-m7
+Disassembly of section .text:
+00000000 <wait_rx_plain>:
+0:	ldr	r3, [pc, #8]	@ (c <wait_rx_plain+0xc>)
+2:	ldr	r3, [r3, #8]
+4:	lsls	r3, r3, #31
+6:	bmi.n	a <wait_rx_plain+0xa>
+8:	b.n	8 <wait_rx_plain+0x8>
+a:	bx	lr
+c:	.word	0x40013000
+00000010 <wait_rx>:
+10:	ldr	r2, [pc, #8]	@ (1c <wait_rx+0xc>)
+12:	ldr	r3, [r2, #8]
+14:	lsls	r3, r3, #31
+16:	bpl.n	12 <wait_rx+0x2>
+18:	bx	lr
+1a:	nop
+1c:	.word	0x40013000
+00000020 <wait_flag_plain>:
+20:	ldr	r3, [pc, #8]	@ (2c <wait_flag_plain+0xc>)
+22:	ldr	r3, [r3, #0]
+24:	cbnz	r3, 28 <wait_flag_plain+0x8>
+26:	b.n	26 <wait_flag_plain+0x6>
+28:	bx	lr
+2a:	nop
+2c:	.word	0x00000000
+00000030 <wait_flag>:
+30:	ldr	r2, [pc, #8]	@ (3c <wait_flag+0xc>)
+32:	ldr	r3, [r2, #4]
+34:	cmp	r3, #0
+36:	beq.n	32 <wait_flag+0x2>
+38:	bx	lr
+3a:	nop
+3c:	.word	0x00000000
+00000040 <led_on_rmw>:
+40:	ldr	r2, [pc, #8]	@ (4c <led_on_rmw+0xc>)
+42:	ldr	r3, [r2, #20]
+44:	orr.w	r3, r3, #32
+48:	str	r3, [r2, #20]
+4a:	bx	lr
+4c:	.word	0x40020000
+00000050 <led_on_bsrr>:
+50:	ldr	r3, [pc, #4]	@ (58 <led_on_bsrr+0x8>)
+52:	movs	r2, #32
+54:	str	r2, [r3, #24]
+56:	bx	lr
+58:	.word	0x40020000
+0000005c <get_packed>:
+5c:	ldr.w	r0, [r0, #1]
+60:	bx	lr
+62:	nop
+00000064 <get_natural>:
+64:	ldr	r0, [r0, #4]
+66:	bx	lr
+00000068 <sizes>:
+68:	mov.w	r0, #712	@ 0x2c8
+6c:	bx	lr
+6e:	nop
+00000070 <be32_shift>:
+70:	ldr	r0, [r0, #0]
+72:	rev	r0, r0
+74:	bx	lr
+76:	nop
+00000078 <be32_bswap>:
+78:	rev	r0, r0
+7a:	bx	lr
+0000007c <read64_primask>:
+7c:	mrs	r2, PRIMASK
+80:	cpsid	i
+82:	ldr	r3, [pc, #12]	@ (90 <read64_primask+0x14>)
+84:	ldr	r1, [r3, #8]
+86:	ldr	r0, [r3, #12]
+88:	msr	PRIMASK, r2
+8c:	bx	lr
+8e:	nop
+90:	.word	0x00000000
+00000094 <read64_basepri>:
+94:	movs	r3, #64	@ 0x40
+96:	mrs	r2, BASEPRI
+9a:	msr	BASEPRI_MAX, r3
+9e:	ldr	r3, [pc, #12]	@ (ac <read64_basepri+0x18>)
+a0:	ldr	r1, [r3, #8]
+a2:	ldr	r0, [r3, #12]
+a4:	msr	BASEPRI, r2
+a8:	bx	lr
+aa:	nop
+ac:	.word	0x00000000
+000000b0 <tim2_isr_late_clear>:
+b0:	mov.w	r3, #1073741824	@ 0x40000000
+b4:	mvn.w	r2, #1
+b8:	str	r2, [r3, #16]
+ba:	bx	lr
+000000bc <tim2_isr_late_clear_dsb>:
+bc:	mov.w	r3, #1073741824	@ 0x40000000
+c0:	mvn.w	r2, #1
+c4:	str	r2, [r3, #16]
+c6:	dsb	sy
+ca:	bx	lr
+######## cortex-m0plus
+Disassembly of section .text:
+00000000 <wait_rx_plain>:
+0:	ldr	r3, [pc, #8]	@ (c <wait_rx_plain+0xc>)
+2:	ldr	r3, [r3, #0]
+4:	lsls	r3, r3, #31
+6:	bmi.n	a <wait_rx_plain+0xa>
+8:	b.n	8 <wait_rx_plain+0x8>
+a:	bx	lr
+c:	.word	0x40013008
+00000010 <wait_rx>:
+10:	movs	r2, #1
+12:	ldr	r1, [pc, #8]	@ (1c <wait_rx+0xc>)
+14:	ldr	r3, [r1, #0]
+16:	tst	r2, r3
+18:	beq.n	14 <wait_rx+0x4>
+1a:	bx	lr
+1c:	.word	0x40013008
+00000020 <wait_flag_plain>:
+20:	ldr	r3, [pc, #8]	@ (2c <wait_flag_plain+0xc>)
+22:	ldr	r3, [r3, #0]
+24:	cmp	r3, #0
+26:	bne.n	2a <wait_flag_plain+0xa>
+28:	b.n	28 <wait_flag_plain+0x8>
+2a:	bx	lr
+2c:	.word	0x00000000
+00000030 <wait_flag>:
+30:	ldr	r2, [pc, #8]	@ (3c <wait_flag+0xc>)
+32:	ldr	r3, [r2, #4]
+34:	cmp	r3, #0
+36:	beq.n	32 <wait_flag+0x2>
+38:	bx	lr
+3a:	nop			@ (mov r8, r8)
+3c:	.word	0x00000000
+00000040 <led_on_rmw>:
+40:	movs	r1, #32
+42:	ldr	r2, [pc, #8]	@ (4c <led_on_rmw+0xc>)
+44:	ldr	r3, [r2, #0]
+46:	orrs	r3, r1
+48:	str	r3, [r2, #0]
+4a:	bx	lr
+4c:	.word	0x40020014
+00000050 <led_on_bsrr>:
+50:	movs	r2, #32
+52:	ldr	r3, [pc, #4]	@ (58 <led_on_bsrr+0x8>)
+54:	str	r2, [r3, #0]
+56:	bx	lr
+58:	.word	0x40020018
+0000005c <get_packed>:
+5c:	ldrb	r2, [r0, #2]
+5e:	ldrb	r3, [r0, #1]
+60:	lsls	r2, r2, #8
+62:	orrs	r2, r3
+64:	ldrb	r3, [r0, #3]
+66:	ldrb	r0, [r0, #4]
+68:	lsls	r3, r3, #16
+6a:	orrs	r3, r2
+6c:	lsls	r0, r0, #24
+6e:	orrs	r0, r3
+70:	bx	lr
+72:	nop			@ (mov r8, r8)
+00000074 <get_natural>:
+74:	ldr	r0, [r0, #4]
+76:	bx	lr
+00000078 <sizes>:
+78:	movs	r0, #178	@ 0xb2
+7a:	lsls	r0, r0, #2
+7c:	bx	lr
+7e:	nop			@ (mov r8, r8)
+00000080 <be32_shift>:
+80:	ldrb	r2, [r0, #1]
+82:	ldrb	r3, [r0, #0]
+84:	lsls	r2, r2, #8
+86:	orrs	r2, r3
+88:	ldrb	r3, [r0, #2]
+8a:	ldrb	r0, [r0, #3]
+8c:	lsls	r3, r3, #16
+8e:	orrs	r3, r2
+90:	lsls	r0, r0, #24
+92:	orrs	r0, r3
+94:	rev	r0, r0
+96:	bx	lr
+00000098 <be32_bswap>:
+98:	rev	r0, r0
+9a:	bx	lr
+0000009c <read64_primask>:
+9c:	mrs	r2, PRIMASK
+a0:	cpsid	i
+a2:	ldr	r3, [pc, #12]	@ (b0 <read64_primask+0x14>)
+a4:	ldr	r1, [r3, #8]
+a6:	ldr	r0, [r3, #12]
+a8:	msr	PRIMASK, r2
+ac:	bx	lr
+ae:	nop			@ (mov r8, r8)
+b0:	.word	0x00000000
+000000b4 <read64_basepri>:
+b4:	movs	r3, #64	@ 0x40
+b6:	mrs	r2, BASEPRI
+ba:	msr	BASEPRI_MAX, r3
+be:	ldr	r3, [pc, #12]	@ (cc <read64_basepri+0x18>)
+c0:	ldr	r1, [r3, #8]
+c2:	ldr	r0, [r3, #12]
+c4:	msr	BASEPRI, r2
+c8:	bx	lr
+ca:	nop			@ (mov r8, r8)
+cc:	.word	0x00000000
+000000d0 <tim2_isr_late_clear>:
+d0:	movs	r2, #2
+d2:	ldr	r3, [pc, #8]	@ (dc <tim2_isr_late_clear+0xc>)
+d4:	negs	r2, r2
+d6:	str	r2, [r3, #0]
+d8:	bx	lr
+da:	nop			@ (mov r8, r8)
+dc:	.word	0x40000010
+000000e0 <tim2_isr_late_clear_dsb>:
+e0:	movs	r2, #2
+e2:	ldr	r3, [pc, #12]	@ (f0 <tim2_isr_late_clear_dsb+0x10>)
+e4:	negs	r2, r2
+e6:	str	r2, [r3, #0]
+e8:	dsb	sy
+ec:	bx	lr
+ee:	nop			@ (mov r8, r8)
+f0:	.word	0x40000010

@@ -1,0 +1,6 @@
+v1 v2    max |diff| 0.0000  mean 0.00000  (in 8-bit levels: max 0.00)
+         worst at c=0 r=0 x=0: -0.166 vs -0.166
+v2 v3    max |diff| 0.0000  mean 0.00000  (in 8-bit levels: max 0.00)
+         worst at c=0 r=0 x=0: -0.166 vs -0.166
+v0 v2    max |diff| 0.5327  mean 0.00750  (in 8-bit levels: max 30.70)
+         worst at c=2 r=2 x=789: 0.952 vs 1.484

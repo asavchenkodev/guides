@@ -1,0 +1,13 @@
+    1   0.000000    127.0.0.1 → 127.0.0.1    DoIP 50 Vehicle identification request
+    2   0.000147    127.0.0.1 → 127.0.0.1    DoIP 83 Vehicle announcement message/vehicle identification response message
+    6   0.000517    127.0.0.1 → 127.0.0.1    DoIP 81 Routing activation request
+    8   0.000643    127.0.0.1 → 127.0.0.1    DoIP 83 Routing activation response
+   10   0.000754    127.0.0.1 → 127.0.0.1    UDS 81 Request   Read Data By Identifier                0xf189 (vehicleManufacturerECUSoftwareVersionNumberDataIdentifier)
+   11   0.000797    127.0.0.1 → 127.0.0.1    DoIP 82 Diagnostic message ACK
+   13   0.042367    127.0.0.1 → 127.0.0.1    UDS 88 Reply     Read Data By Identifier                0xf189 (vehicleManufacturerECUSoftwareVersionNumberDataIdentifier)   30 34 2e 31 32 2e 30
+   15   0.042641    127.0.0.1 → 127.0.0.1    UDS 81 Request   Read Data By Identifier                0xf18c (ECUSerialNumberDataIdentifier)
+   16   0.042727    127.0.0.1 → 127.0.0.1    DoIP 82 Diagnostic message ACK
+   18   0.090264    127.0.0.1 → 127.0.0.1    UDS 94 Reply     Read Data By Identifier                0xf18c (ECUSerialNumberDataIdentifier)   43 41 4d 32 34 57 31 31 30 30 38 37 33
+   20   0.090576    127.0.0.1 → 127.0.0.1    UDS 81 Request   Read DTC Information                   Report DTC by Status Mask    0x08
+   21   0.090744    127.0.0.1 → 127.0.0.1    DoIP 82 Diagnostic message ACK
+   23   0.134390    127.0.0.1 → 127.0.0.1    UDS 89 Reply     Read DTC Information                   Report DTC by Status Mask    0xff 0x9a1f29:0x28 0xc12387:0x2f

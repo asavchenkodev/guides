@@ -1,0 +1,40 @@
+{
+ "day_noaug": {
+  "day_acc": 0.9886666536331177,
+  "night_acc": 0.5203333497047424,
+  "day_ap": 0.9990059992587765,
+  "night_ap": 0.5546563235560825,
+  "ood_auroc_msp": 0.5030964444444445,
+  "ood_auroc_energy": 0.4774426666666667,
+  "ood_auroc_mahalanobis": 0.9994604444444445,
+  "mean_conf_day": 0.9800940155982971,
+  "mean_conf_night": 0.9537931084632874
+ },
+ "day_photometric": {
+  "day_acc": 0.9800000190734863,
+  "night_acc": 0.7026666402816772,
+  "day_ap": 0.9969872890277012,
+  "night_ap": 0.6819707871981482,
+  "ood_auroc_msp": 0.7944495555555555,
+  "ood_auroc_energy": 0.7998106666666667,
+  "ood_auroc_mahalanobis": 0.9561231111111111,
+  "mean_conf_day": 0.9644231796264648,
+  "mean_conf_night": 0.8194248080253601
+ },
+ "day_geometric_only": {
+  "day_acc": 0.987333357334137,
+  "night_acc": 0.531000018119812,
+  "day_ap": 0.9990000371356142,
+  "night_ap": 0.573152763676918,
+  "ood_auroc_msp": 0.6325594444444445,
+  "ood_auroc_energy": 0.6149498888888889,
+  "ood_auroc_mahalanobis": 0.9996756666666666,
+  "mean_conf_day": 0.9789490699768066,
+  "mean_conf_night": 0.9362481832504272
+ },
+ "psi_brightness": {
+  "day_vs_day": 0.06093375072325506,
+  "day_vs_night": 8.283089355027482,
+  "day_vs_10pct_night": 0.17405227040548776
+ }
+}

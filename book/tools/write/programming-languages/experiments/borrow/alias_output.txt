@@ -1,0 +1,14 @@
+g++ -std=c++20 -Wall -Wextra alias.cpp: no warnings
+-O0 run: 1688350891
+-O2 runs: 1507202390 1666932459 1569158993
+ASan:
+==3183==ERROR: AddressSanitizer: heap-use-after-free on address 0x… at pc 0x… bp 0x… sp 0x…
+READ of size 4 at 0x… thread T0
+    #0 0x… in main alias.cpp:8
+    #1 0x… in __libc_start_call_main ../sysdeps/nptl/libc_start_call_main.h:58
+    #2 0x… in __libc_start_main_impl ../csu/libc-start.c:360
+freed by thread T0 here:
+    #0 0x… in operator delete(void*, unsigned long) ../../../../src/libsanitizer/asan/asan_new_delete.cpp:164
+    #1 0x… in std::__new_allocator<int>::deallocate(int*, unsigned long) /usr/include/c++/13/bits/new_allocator.h:172
+    #2 0x… in std::allocator<int>::deallocate(int*, unsigned long) /usr/include/c++/13/bits/allocator.h:210
+    #0 0x… in operator new(unsigned long) ../../../../src/libsanitizer/asan/asan_new_delete.cpp:95

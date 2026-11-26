@@ -1,0 +1,19 @@
+<section class="chapter" id="ch-reading">
+<h2><span class="num">R</span>Further reading</h2>
+<p>Product figures in this chapter were checked against these pages in October 2026. Vendor datasheets, technical reference manuals and the MIPI specifications are the authoritative references.</p>
+<ul class="refs"><li>Analog Devices — MAX96793 CSI-2 to GMSL3/2 serializer: analog.com/en/products/max96793.html</li><li>Analog Devices — MAX96792A dual GMSL3/2 to CSI-2 deserializer data sheet: analog.com/MAX96792A/datasheet</li><li>Texas Instruments — DS90UB971-Q1 FPD-Link IV serializer: ti.com/product/DS90UB971-Q1</li><li>Texas Instruments — TDA4VH-Q1 product page and data sheet: ti.com/product/TDA4VH-Q1</li><li>TI E2E forum — "TDA4VM: How to evaluate the processing capability of ISP (VPAC)": e2e.ti.com (thread 1163842)</li><li>Qualcomm — Snapdragon Ride Elite (QAM8797P): qualcomm.com/automotive/products/qam8797p</li><li>Thundercomm — SA8255P / SA8775P Ride SX 4.0 development platform: thundercomm.com</li><li>NVIDIA Developer Forums — Jetson Thor camera stream limits (thread 360991); NVIDIA Jetson Thor camera software /Camera-over-Ethernet documentation: docs.nvidia.com/jetson</li><li>RidgeRun Developer Wiki — NVIDIA Jetson Thor overview: developer.ridgerun.com</li><li>MIPI Alliance — MIPI and ASA liaison on native CSI-2 over ASA Motion Link; A-PHY v2.0 announcement: mipi.org</li><li>EE Times / Embedded.com — ASA Motion Link line-rate range (2–16 Gb/s)</li></ul>
+<ul>
+<li>MIPI Alliance: CSI-2, D-PHY, C-PHY and A-PHY specifications (mipi.org); the overview documents are public, the full specifications are member documents.</li>
+<li>J. Nakamura (ed.), <i>Image Sensors and Signal Processing for Digital Still Cameras</i>, CRC Press. Pixel circuits, noise and the classic ISP chain.</li>
+<li>EMVA Standard 1288: the standard way to measure and report sensor QE, noise, dark current and dynamic range.</li>
+<li>IEEE P2020 Automotive Image Quality: KPIs for flicker, dynamic range and contrast detection in automotive cameras.</li>
+<li>In this book: <a href="optics.html">Light, lenses and the sensor plane</a> for the optics, <a href="isp-engineering.html">ISP engineering</a> for every ISP block in tuning depth, <a href="video-streaming.html">Video compression and streaming</a> for encoders, <a href="embedded-compute.html">Embedded compute for automotive vision</a> for the SoCs, and <a href="calibration-fusion.html">Multi-sensor calibration, synchronisation and fusion</a> for timestamps and gPTP.</li>
+<li>IEC 61966-2-1 (sRGB), ITU-R BT.601, BT.709, BT.2020 and BT.2100 (PQ, HLG): the definitions of the colour spaces, matrices, ranges and transfer functions used in Chapter 4.</li>
+<li>C. Poynton, <i>Digital Video and HD: Algorithms and Interfaces</i>, Morgan Kaufmann. Luma versus luminance, ranges, chroma subsampling and transfer functions explained carefully.</li>
+<li>R. W. G. Hunt and M. R. Pointer, <i>Measuring Colour</i>, Wiley. CIE colorimetry, CIELAB and colour-difference formulae.</li>
+<li>ISO 12233 (SFR), ISO 14524 (OECF), ISO 15739 (noise), ISO 17321-1 (colour characterisation), ISO 17957 (shading), ISO 18844 (flare), ISO 19567-2 (texture): the camera image-quality measurement standards behind Section 10.</li>
+<li>IEEE Std 2020-2024, Standard for Automotive System Image Quality: flicker, contrast detection probability and other automotive metrics.</li>
+<li>TI E2E forum thread 1508326, "TDA4AEN-Q1: OTP calibration for AWB/LSC" (2025): TI states that per-unit OTP calibration is not part of its SDK.</li>
+<li>Experiments for Chapters 3.5, 4.3–4.5 and 14: tools/restructure/camera-pipeline/supplement/experiments (cp_numbers.py: CCM fit and ΔE, code values per stop, photons per lux and SNR, unit-spread Monte Carlo with two- and three-light ratios, shading spread; check_interactive.js for Figure 3.4).</li>
+</ul>
+</section>

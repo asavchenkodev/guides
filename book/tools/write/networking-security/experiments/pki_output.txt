@@ -1,0 +1,32 @@
+## leaf certificate (trimmed)
+ASN1 OID: prime256v1
+CA:FALSE
+DNS:api.example.com
+Digital Signature
+TLS Web Server Authentication
+Not After : Feb 10 10:53:10 2027 GMT
+Not Before: Nov 12 10:53:10 2026 GMT
+Public Key Algorithm: id-ecPublicKey
+Issuer: CN = Example Issuing CA 1
+Signature Algorithm: ecdsa-with-SHA256
+Subject: CN = api.example.com
+Signature Algorithm: ecdsa-with-SHA256
+## sizes (DER bytes)
+root 413
+int 421
+srv 463
+## verify with the intermediate supplied
+srv.crt: OK
+## verify without the intermediate
+error 20 at 0 depth lookup: unable to get local issuer certificate
+error srv.crt: verification failed
+## hostname check
+srv.crt: OK
+error 62 at 0 depth lookup: hostname mismatch
+error srv.crt: verification failed
+## 100 days from now
+error 10 at 0 depth lookup: certificate has expired
+error srv.crt: verification failed
+## client cert used as server cert (purpose check)
+error 26 at 0 depth lookup: unsuitable certificate purpose
+error cli.crt: verification failed

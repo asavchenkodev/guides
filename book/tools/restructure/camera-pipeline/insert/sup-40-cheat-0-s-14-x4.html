@@ -1,0 +1,17 @@
+<!-- append: ch-cheat -->
+<section id="s-14-x4">
+<h3>Colour, low light and production numbers</h3>
+<table>
+<tr><th>Topic</th><th>Rule of thumb</th></tr>
+<tr><td>Colour path order</td><td>Raw → white balance (diagonal) → CCM (3 × 3, linear) → transfer function → Y′CbCr</td></tr>
+<tr><td>CCM</td><td>Rows sum to 1; diagonal ~1.5–2, negative off-diagonals; noise gain ≈ 2 per channel (simulated camera: ΔE00 7.5 → 2.4 mean)</td></tr>
+<tr><td>sRGB curve</td><td>12.92·L below 0.0031308, else 1.055·L<sup>1/2.4</sup> − 0.055; 18 % grey → code 0.46</td></tr>
+<tr><td>Bit depth</td><td>Linear needs ~12 bits to match 8-bit sRGB in the shadows (ΔL* per code at 1 % grey: 8-bit linear 2.7, 8-bit sRGB 0.5, 12-bit linear 0.2)</td></tr>
+<tr><td>Y′CbCr</td><td>BT.709: K<sub>R</sub> 0.2126, K<sub>B</sub> 0.0722; BT.601: 0.299, 0.114; limited range 16–235 (Y), 16–240 (C); NV12 = 1.5 bytes/pixel</td></tr>
+<tr><td>Light on the sensor</td><td>E<sub>sensor</sub> ≈ E<sub>scene</sub>·ρ·T / (4N²): 1.6 % of scene lux at f/1.6 with 18 % grey</td></tr>
+<tr><td>Photons per lux</td><td>D65, 400–700 nm: ≈ 10 850 photons/s/µm² per lux at the sensor; green pixel (QE 0.6) ≈ 2 330 e⁻</td></tr>
+<tr><td>Night example</td><td>3 µm, f/1.6, 33 ms, 18 % grey at 1 lx: 11 e⁻, SNR 2.8; SNR10 at ~10 lx</td></tr>
+<tr><td>Unit spread</td><td>Few-% R/G and B/G spread is normal; correct with stored ratios under 2–3 lights, shading with a per-unit 17 × 17 table</td></tr>
+<tr><td>Calibration record</td><td>Magic, version, serial, black, defects, WB ratios, shading, intrinsics, focus data, CRC; fall back to golden with a DTC</td></tr>
+</table>
+</section>

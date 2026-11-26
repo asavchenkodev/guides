@@ -1,0 +1,1 @@
+Test images from github.com/udacity/CarND-Advanced-Lane-Lines (test_images/) and github.com/udacity/CarND-LaneLines-P1 (test_images/), both MIT licensed (licence texts alongside). Fetched 2026-11-13 from raw.githubusercontent.com.

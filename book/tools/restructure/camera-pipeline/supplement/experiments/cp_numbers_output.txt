@@ -1,0 +1,68 @@
+=== A. colour: why a CCM is needed (24 ColorChecker patches, D65) ===
+CCM (white preserving):
+ [[ 1.917 -0.717 -0.2  ]
+ [-0.168  1.808 -0.64 ]
+ [ 0.07  -0.614  1.544]]
+dE00 WB only:  mean 7.5  max 13.1
+dE00 WB + CCM: mean 2.4  max 5.8
+CCM noise gain per output channel: [ 2.06  1.92  1.66]
+  light skin     dE raw   6.2  dE ccm  3.0
+  blue sky       dE raw   5.5  dE ccm  3.7
+  foliage        dE raw   8.8  dE ccm  1.9
+  bluish green   dE raw  10.7  dE ccm  2.1
+  red            dE raw   8.4  dE ccm  1.5
+  yellow         dE raw  13.1  dE ccm  0.8
+
+=== B. transfer functions and bit depth ===
+ 8-bit linear codes per stop (top..8th): [128, 64, 32, 16, 8, 4, 2, 1]  dL* at 1%: 2.66  at 18%: 0.472
+ 8-bit sRGB   codes per stop (top..8th): [68, 51, 37, 29, 21, 16, 12, 9]  dL* at 1%: 0.50  at 18%: 0.397
+10-bit linear codes per stop (top..8th): [512, 256, 128, 64, 32, 16, 8, 4]  dL* at 1%: 0.75  at 18%: 0.118
+10-bit sRGB   codes per stop (top..8th): [271, 203, 152, 114, 85, 64, 48, 36]  dL* at 1%: 0.13  at 18%: 0.099
+12-bit linear codes per stop (top..8th): [2048, 1024, 512, 256, 128, 64, 32, 16]  dL* at 1%: 0.20  at 18%: 0.030
+12-bit sRGB   codes per stop (top..8th): [1084, 812, 608, 456, 341, 256, 192, 143]  dL* at 1%: 0.03  at 18%: 0.025
+BT.709 OETF at 0.18: 0.409  sRGB at 0.18: 0.461
+
+=== C. SNR versus scene illuminance (green pixel) ===
+D65: 10854.73 photons/s/um^2 per lux (400-700 nm); green electrons/s/um^2 per lux: 2327
+  3.0 um f/1.6 33 ms:     0.1 lx ->       1.1 e-  SNR    0.5 ( -6.3 dB)
+  3.0 um f/1.6 33 ms:     1.0 lx ->      10.9 e-  SNR    2.8 (  9.0 dB)
+  3.0 um f/1.6 33 ms:    10.0 lx ->     109.3 e-  SNR   10.3 ( 20.2 dB)
+  3.0 um f/1.6 33 ms:   100.0 lx ->    1093.5 e-  SNR   33.0 ( 30.4 dB)
+  3.0 um f/1.6 33 ms:  1000.0 lx ->   10934.9 e-  SNR  104.6 ( 40.4 dB)
+  3.0 um f/1.6 33 ms: SNR1 at 0.234 lx, SNR10 at 9.52 lx (scene, 18 % grey)
+  2.1 um f/1.6 33 ms:     0.1 lx ->       0.5 e-  SNR    0.3 (-12.0 dB)
+  2.1 um f/1.6 33 ms:     1.0 lx ->       5.4 e-  SNR    1.8 (  4.9 dB)
+  2.1 um f/1.6 33 ms:    10.0 lx ->      53.6 e-  SNR    7.1 ( 17.0 dB)
+  2.1 um f/1.6 33 ms:   100.0 lx ->     535.8 e-  SNR   23.1 ( 27.3 dB)
+  2.1 um f/1.6 33 ms:  1000.0 lx ->    5358.1 e-  SNR   73.2 ( 37.3 dB)
+  2.1 um f/1.6 33 ms: SNR1 at 0.479 lx, SNR10 at 19.43 lx (scene, 18 % grey)
+  3.0 um f/1.6 11 ms:     0.1 lx ->       0.4 e-  SNR    0.2 (-15.2 dB)
+  3.0 um f/1.6 11 ms:     1.0 lx ->       3.6 e-  SNR    1.3 (  2.4 dB)
+  3.0 um f/1.6 11 ms:    10.0 lx ->      36.4 e-  SNR    5.7 ( 15.2 dB)
+  3.0 um f/1.6 11 ms:   100.0 lx ->     364.5 e-  SNR   19.0 ( 25.6 dB)
+  3.0 um f/1.6 11 ms:  1000.0 lx ->    3645.0 e-  SNR   60.3 ( 35.6 dB)
+  3.0 um f/1.6 11 ms: SNR1 at 0.705 lx, SNR10 at 28.50 lx (scene, 18 % grey)
+
+=== D. end of line: unit-to-unit colour spread (Monte Carlo, 2000 modules) ===
+R/G spread sigma 3.59 %, B/G sigma 2.50 %  (D65)
+R/G: Cpk vs +-6 % limits = 0.56; fraction outside = 9.40 %
+B/G: Cpk vs +-6 % limits = 0.79; fraction outside = 2.20 %
+D65  golden: unit vs golden, neutral dE00 mean 2.73 p95 5.41; 24-patch mean 1.59 p95 3.21
+D65  otp2  : unit vs golden, neutral dE00 mean 0.04 p95 0.10; 24-patch mean 0.14 p95 0.33
+D65  otp3  : unit vs golden, neutral dE00 mean 0.04 p95 0.10; 24-patch mean 0.14 p95 0.33
+TL84 golden: unit vs golden, neutral dE00 mean 2.07 p95 3.97; 24-patch mean 1.13 p95 2.23
+TL84 otp2  : unit vs golden, neutral dE00 mean 1.38 p95 3.30; 24-patch mean 0.70 p95 1.65
+TL84 otp3  : unit vs golden, neutral dE00 mean 0.01 p95 0.02; 24-patch mean 0.03 p95 0.07
+A    golden: unit vs golden, neutral dE00 mean 2.85 p95 5.67; 24-patch mean 1.68 p95 3.41
+A    otp2  : unit vs golden, neutral dE00 mean 0.05 p95 0.12; 24-patch mean 0.14 p95 0.35
+A    otp3  : unit vs golden, neutral dE00 mean 0.05 p95 0.12; 24-patch mean 0.14 p95 0.35
+LED  golden: unit vs golden, neutral dE00 mean 2.42 p95 4.72; 24-patch mean 1.36 p95 2.74
+LED  otp2  : unit vs golden, neutral dE00 mean 0.75 p95 1.78; 24-patch mean 0.35 p95 0.85
+LED  otp3  : unit vs golden, neutral dE00 mean 0.24 p95 0.57; 24-patch mean 0.20 p95 0.48
+
+=== E. end of line: lens shading spread ===
+golden corner relative illumination: 42 %
+golden table: worst-pixel flatness error mean 5.7 %, p95 10.7 %
+per-unit 17x17 table: worst-pixel error mean 0.3 %, p95 0.4 %
+
+wrote data_cp.json

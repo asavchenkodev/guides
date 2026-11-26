@@ -1,0 +1,433 @@
+<!-- append: s-1-x1 -->
+<p class="see" id="p-1-sup">Chapters 14 to 19 extend the toolkit towards learning, estimation and validation: the distributions behind counts and waiting times, information theory (entropy, cross-entropy, KL divergence), the statistics of validation campaigns, rotations as Lie groups for optimisation, automatic differentiation, and how a real least-squares problem is set up in Ceres Solver and SciPy.</p>
+
+<!-- after: ch-13 -->
+<section class="chapter" id="ch-dist">
+<h2><span class="num">14</span>Distributions and probability puzzles</h2>
+<p class="lead">Chapter 8 used the Gaussian for noise. Many quantities in a camera product are not sums of small errors but counts of rare events, waiting times between failures or rounding errors, and each of those has its own distribution. Knowing a handful of them, and how they are related, turns many "how likely is…" questions into one line of arithmetic.</p>
+
+<section id="s-14-1">
+<h3>Why a handful of distributions is enough</h3>
+<p>A distribution is a model of how a random quantity spreads. Choosing the right one is not a matter of taste: it follows from how the quantity is produced. If you count how many of \(n\) independent frames contain a missed pedestrian, each frame is a coin flip with a small probability, and the count is <b>binomial</b>. If you count events that happen at random moments in continuous time, such as false brake alarms per hour of driving or photons per exposure, the count is <b>Poisson</b>, and the time between two events is <b>exponential</b>. If a value is rounded to a grid, the rounding error is <b>uniform</b>. If many small independent effects add up, the sum is <b>Gaussian</b> (the central limit theorem of Chapter 8). And if a process occasionally produces wild values, such as feature matches on repeated structures, the tails are <b>heavy</b>, which is the reason robust losses exist (Chapter 9).</p>
+<table>
+<tr><th>Distribution</th><th>Models</th><th>Mean; variance</th><th>Where it appears</th></tr>
+<tr><td>Bernoulli(\(p\))</td><td>One yes/no trial</td><td>\(p\); \(p(1-p)\)</td><td>Is this object detected?</td></tr>
+<tr><td>Binomial(\(n, p\))</td><td>Successes in \(n\) independent trials</td><td>\(np\); \(np(1-p)\)</td><td>Misses in a test set, recall error bars</td></tr>
+<tr><td>Poisson(\(\lambda\))</td><td>Count of rare events in a window</td><td>\(\lambda\); \(\lambda\)</td><td>Photon shot noise, false alarms per hour, defects per wafer</td></tr>
+<tr><td>Geometric(\(p\))</td><td>Trials until the first success</td><td>\(1/p\); \((1-p)/p^2\)</td><td>Retries, RANSAC iterations until a clean sample</td></tr>
+<tr><td>Exponential(\(\lambda\))</td><td>Waiting time between Poisson events</td><td>\(1/\lambda\); \(1/\lambda^2\)</td><td>Time between failures, packet inter-arrival times</td></tr>
+<tr><td>Uniform(\(a, b\))</td><td>No preferred value in an interval</td><td>\((a+b)/2\); \((b-a)^2/12\)</td><td>Quantization error, random phase, random sampling</td></tr>
+<tr><td>Gaussian(\(\mu, \sigma^2\))</td><td>Sum of many small effects</td><td>\(\mu\); \(\sigma^2\)</td><td>Read noise, calibration residuals, Kalman states</td></tr>
+<tr><td>Student-t, Cauchy</td><td>Gaussian with occasional wild values</td><td>heavy tails (Cauchy has no mean)</td><td>Residuals with outliers; robust losses are their negative log-likelihoods</td></tr>
+</table>
+<p>The family is connected, and the connections are worth more than the formulas. A binomial with many trials and a small probability becomes a Poisson with \(\lambda = np\): 100 000 frames with a miss probability of \(2\times10^{-5}\) give binomial and Poisson(2) probabilities that agree to four decimals for every count. Events that arrive as a Poisson process have exponential gaps. The geometric distribution is the discrete cousin of the exponential. And a binomial, a Poisson with large \(\lambda\) and a sum of uniforms all approach the Gaussian, which is why the normal approximation works for large counts and fails for the small counts that safety arguments are about.</p>
+</section>
+
+<section id="s-14-2">
+<h3>Counting rare events: binomial and Poisson</h3>
+<p>Imagine logging an emergency-braking function on public roads and recording every false alarm. False alarms are triggered by rare coincidences (a manhole cover at the wrong angle, a reflection), so they arrive at random moments with a roughly constant average rate \(\lambda\) per hour. Three assumptions define a <b>Poisson process</b>: events are independent, two events never happen at exactly the same instant, and the rate does not change over the period considered. From those alone it follows that the number of events \(k\) in a window of length \(t\) is Poisson distributed and the gap between events is exponential:</p>
+\[ P(k) = \frac{(\lambda t)^k e^{-\lambda t}}{k!}, \qquad P(\text{gap} > s) = e^{-\lambda s} \]
+<figure id="f-14-1" class="paper"><!--FIG:poisson-process--><figcaption><b>Figure 14.1</b> One Poisson process seen two ways. Top: 19 false alarms in a 40-hour log at an average rate of 0.5 per hour; the counts per 4-hour window vary from 0 to 4 although nothing about the system changes. Bottom: over 20 000 simulated windows and gaps the counts follow Poisson(2) and the gaps the exponential with mean 2 h. Clustering (three alarms within an hour) is normal for random events and is not evidence of a fault.</figcaption></figure>
+<p>The figure carries the most useful intuition: random events look clumpy. People expect them to be evenly spaced and read clusters as causes. A test driver who sees three false alarms in one hour and none in the next eight has not necessarily found a bad road; at 0.5 alarms per hour that pattern is ordinary. The second property is that the variance of a Poisson count equals its mean. The spread of 100 expected events is \(\sqrt{100} = 10\), so a measured 85 or 115 is unremarkable, while 0 instead of the expected 2 happens with probability \(e^{-2} = 13.5\%\). This is the same square-root law that makes photon shot noise grow as \(\sqrt{S}\) (<a href="#s-8-x2">Chapter 8</a>): photons are Poisson events too.</p>
+<p>The binomial is the right model when the number of opportunities is fixed and countable: 2 000 pedestrians in a test set, each detected or missed. Its standard deviation \(\sqrt{np(1-p)}\) gives the familiar error bar on a recall (<a href="#ch-valid">Chapter 16</a>). When \(n\) is large and \(p\) small the two models agree, and the Poisson is easier to compute and to reason with.</p>
+<div class="box pitfall"><span class="box-title">Pitfall</span><p>Both models assume independence. Frames of the same drive are not independent: if a pedestrian in dark clothing is missed in one frame, the next 30 frames of the same scene are likely to be missed too. Counting those as 31 independent misses overstates the information in the data and understates the error bar. Count events (tracks, scenes, drives) or use the methods of <a href="#s-16-4">Chapter 16</a>.</p></div>
+</section>
+
+<section id="s-14-3">
+<h3>Waiting times: the exponential and memorylessness</h3>
+<p>Hardware reliability uses the same model in the time domain. A component with a constant failure rate \(\lambda\) survives a time \(t\) with probability \(e^{-\lambda t}\), and its mean time to failure is \(1/\lambda\). Rates are quoted in FIT, failures per \(10^9\) device hours, which is the unit of the FMEDA in <a href="functional-safety.html#s-5-4">Functional safety 5.4</a>. The numbers look tiny until they are multiplied by a fleet: 100 000 vehicles driving 500 hours a year with a 100 FIT part produce on average \(10^5 \times 500 \times 10^{-7} = 5\) failures per year, and the probability of at least one is 99.3%. A single unit with \(\lambda = 10^{-5}\)/h survives 10 000 hours with probability \(e^{-0.1} = 90.5\%\).</p>
+<p>The exponential is the only continuous distribution without memory: \(P(T > s + t \mid T > s) = P(T > t)\). A part that has survived 5 years is as good as new under this model. That sounds absurd and is often wrong for wear-out (connectors, electrolytic capacitors, image sensors under heat), which is why reliability engineers use the "bathtub curve": early failures, a flat random-failure period where the exponential holds, and wear-out at the end. Memorylessness is the reason the constant-rate model is so convenient, and also the first assumption to challenge in a review.</p>
+<div class="box detail"><span class="box-title">Interesting detail</span><p>The Poisson count and the exponential gap give two equivalent ways to state a test result. "No false alarm in 10 000 km" is a Poisson count of zero; it is also a waiting time of at least 10 000 km. Both lead to the same bound, \(\lambda &lt; 3/10\,000\) km at 95% confidence, because \(e^{-\lambda N} = 0.05\) gives \(\lambda N = \ln 20 = 3.0\). That number is the "rule of three" of <a href="#s-8-x7">Chapter 8</a>.</p></div>
+</section>
+
+<section id="s-14-4">
+<h3>Uniform: rounding errors and random sampling</h3>
+<p>When a continuous value is rounded to a grid of step \(\Delta\), and the value is busy enough that it does not prefer any position between grid points, the rounding error is uniform on \([-\Delta/2, \Delta/2]\). Its variance is \(\Delta^2/12\), so its RMS is \(\Delta/\sqrt{12} \approx 0.29\,\Delta\). For an 8-bit pixel scaled to \([0, 1]\), \(\Delta = 1/255\) and the RMS rounding error is 0.0011. For a full-scale sine wave this gives the classic signal-to-quantization-noise ratio of \(6.02N + 1.76\) dB for \(N\) bits, about 50 dB at 8 bits: every extra bit buys 6 dB. Chapter 11 and <a href="edge-ai.html#s-5-2">Edge AI 5.2</a> use this when they budget INT8 errors.</p>
+<p>The "busy enough" condition matters. A smooth sky gradient that changes by less than one step over many pixels does not produce uniform, independent errors; it produces visible bands. <b>Dithering</b> adds a little noise before rounding precisely to make the error uniform and uncorrelated with the signal, trading a slightly higher noise floor for the removal of structured artefacts. Uniform distributions also appear whenever something has no preferred value: the phase of an LED's PWM relative to the exposure (Chapter 10), or the position of a random crop in data augmentation.</p>
+</section>
+
+<section id="s-14-5">
+<h3>Seven puzzles that train intuition</h3>
+<p>Probability puzzles are worth practising because each one isolates a reasoning error that also appears in engineering. The numbers below come from the experiment scripts of this chapter.</p>
+<h4>1. The complement trick: "at least one"</h4>
+<p>A detector has a false-positive probability of \(10^{-5}\) per frame. How likely is at least one false positive in an hour at 30 fps? Counting all the ways to get one or more is hard; the complement, zero false positives in 108 000 frames, is easy: \(1 - (1 - 10^{-5})^{108\,000} = 66\%\). The expected number is 1.08. Tiny per-frame rates become near-certainties at frame rate, which is why per-frame metrics must be translated into per-hour or per-km rates before anyone judges them, and why temporal confirmation (requiring several consecutive frames) is so effective.</p>
+<h4>2. The birthday problem: collisions come early</h4>
+<p>With 23 people the chance that two share a birthday is 50.7%, because 23 people form 253 pairs. The approximation \(P \approx 1 - e^{-n^2/2N}\) for \(n\) items in \(N\) slots applies to engineering directly: random 16-bit object IDs collide with 50% probability among only 300 tracked objects; random 32-bit IDs reach 50% at 77 000 items, and 10 000 items already give 1.2%. Hash tables, random frame tags and randomly generated identifiers need either far more bits than intuition suggests or a collision check.</p>
+<h4>3. The coupon collector: the last class is the expensive one</h4>
+<p>If a scene is one of 20 equally likely classes, how many random scenes do you need to see every class at least once? The answer is \(20 \cdot H_{20} = 20(1 + \tfrac12 + \dots + \tfrac1{20}) \approx 72\), not 20: the first new class is free, the last one takes 20 tries on average. With one rare class at 1% the average rises to about 122 in simulation. Random data collection is efficient for common conditions and hopeless for rare ones, which is the statistical argument for targeted collection and scenario-based testing.</p>
+<h4>4. The geometric wait: \(1/p\) tries</h4>
+<p>If each attempt succeeds with probability \(p\), the expected number of attempts is \(1/p\). A RANSAC sample is clean with probability \((1-\varepsilon)^s\); at 50% outliers and a 4-point homography that is 1/16, so 16 samples are needed on average and many more for 99% confidence (<a href="#s-8-x5">Chapter 8</a>).</p>
+<h4>5. Monty Hall: information changes probabilities</h4>
+<p>A prize is behind one of three doors. You pick one; the host, who knows where the prize is, opens another door that has no prize and offers a switch. Switching wins with probability 2/3 (66.6% in 100 000 simulated games): your first pick is right with probability 1/3, and the host's informed choice concentrates the remaining 2/3 on the one closed door. The general lesson is that the process that produced the evidence matters, not just the evidence. A detection that survived a hand-picked review set says something different from one sampled at random.</p>
+<h4>6. Simpson's paradox: better in every slice, worse overall</h4>
+<p>Model A finds 950 of 1 000 pedestrians by day (95.0%) and 60 of 100 at night (60%), 91.8% overall. Model B finds 192 of 200 by day (96.0%) and 558 of 900 at night (62.0%): better in both slices, yet 68.2% overall, because B's test set is mostly the hard night slice. Aggregate metrics mix performance with the composition of the test set. Compare models on the same set, report per-slice numbers, and weight slices by how often they occur in the operational design domain.</p>
+<h4>7. Regression to the mean: the worst slice improves by itself</h4>
+<p>Evaluate 30 slices of 150 objects each, all with a true recall of 90%. The worst slice measures 84.7% on average, purely from sampling noise. Re-evaluate the same slice with new data and it measures 90.0% again, without any change to the model. A team that "fixes" its worst slice and sees an improvement may be watching noise revert; confirm with fresh data and compare against an untouched control.</p>
+<div class="box talk"><span class="box-title">Talk track</span><p>"Most reliability questions are counting questions. Rare independent events are Poisson, so their spread is the square root of the count and they arrive in clumps. A tiny per-frame rate becomes a near-certainty per hour. And before we celebrate an improvement on our worst slice, we check that it is not just regression to the mean."</p></div>
+</section>
+</section>
+
+<!-- after: ch-dist -->
+<section class="chapter" id="ch-info">
+<h2><span class="num">15</span>Information theory: entropy, cross-entropy and KL divergence</h2>
+<p class="lead">Every classification network is trained by minimising cross-entropy, INT8 calibrators choose clipping ranges with KL divergence, and camera-to-lidar calibration can maximise mutual information. All three come from one idea: measuring information as surprise.</p>
+
+<section id="s-15-1">
+<h3>Surprise and entropy</h3>
+<p>Claude Shannon (<a href="landmark-papers.html#s-3-1">Landmark papers 3.1</a>) asked how many bits are needed, on average, to transmit messages from a source. His answer starts with the surprise of a single outcome, \(-\log_2 p\) bits: a fair coin flip carries 1 bit, an outcome with probability 1/8 carries 3 bits, an outcome that was certain carries none. The logarithm makes surprises of independent events add up, just as their probabilities multiply. <b>Entropy</b> is the average surprise of a source:</p>
+\[ H(p) = -\sum_i p_i \log_2 p_i \]
+<figure id="f-15-1" class="paper"><!--FIG:entropy--><figcaption><b>Figure 15.1</b> Left: the surprise of an outcome rises steeply as it becomes rare. Right: the entropy of a yes/no variable is 1 bit when both answers are equally likely and falls to 0.47 bits at 90/10 and 0.08 bits at 99/1. A predictable source carries little information.</figcaption></figure>
+<p>Entropy is maximal when all outcomes are equally likely (\(\log_2 3 = 1.585\) bits for three classes) and zero when one outcome is certain. A dataset whose labels are 70% car, 20% pedestrian and 10% cyclist has an entropy of 1.16 bits: less than uniform, because the labels are partly predictable. In practice entropy appears in three roles: as the limit of lossless compression (no coder can beat \(H\) bits per symbol on average, which is why entropy coding is the last stage of every video codec), as a measure of a network's uncertainty (the entropy of its softmax output), and as the building block of cross-entropy and KL divergence. With natural logarithms the unit is the nat; 1 nat = 1.443 bits. Training frameworks use nats.</p>
+</section>
+
+<section id="s-15-2">
+<h3>Cross-entropy: the classification loss</h3>
+<p>Suppose the true distribution of labels is \(y\) and a model predicts \(p\). If you encoded outcomes drawn from \(y\) with a code optimised for \(p\), the average length would be the <b>cross-entropy</b></p>
+\[ H(y, p) = -\sum_i y_i \log p_i \]
+<p>For a one-hot label (the object is class \(c\)) only one term survives and the loss is simply \(-\log p_c\), the surprise the model feels at the right answer. A network outputs raw scores (logits) \(z\); the softmax turns them into probabilities, \(p_i = e^{z_i} / \sum_j e^{z_j}\).</p>
+<p><b>Worked example.</b> Three classes (car, pedestrian, cyclist), logits \(z = (2.0, 1.0, 0.1)\). The exponentials are 7.39, 2.72 and 1.11, which sum to 11.21, so \(p = (0.659, 0.242, 0.099)\). If the object really is a car, the loss is \(-\ln 0.659 = 0.417\) nats (0.60 bits). If it is a cyclist, the loss is \(-\ln 0.099 = 2.317\) nats: being confidently wrong is expensive. The gradient of the loss with respect to the logits is strikingly simple, \(\partial L / \partial z = p - y = (-0.341, 0.242, 0.099)\): raise the true logit by what is missing from its probability, lower each wrong logit by its own probability. This clean gradient is the main reason softmax and cross-entropy are always used together, and the derivation is one application of the chain rule (<a href="#ch-autodiff">Chapter 18</a>).</p>
+<figure id="f-15-2" class="paper"><!--FIG:softmax-plot-->
+<div class="g-controls" data-no-mark>
+  <label>z car <input type="range" id="sm-z0" min="-4" max="4" step="0.1" value="2"> <output for="sm-z0">2.0</output></label>
+  <label>z pedestrian <input type="range" id="sm-z1" min="-4" max="4" step="0.1" value="1"> <output for="sm-z1">1.0</output></label>
+  <label>z cyclist <input type="range" id="sm-z2" min="-4" max="4" step="0.1" value="0.1"> <output for="sm-z2">0.1</output></label>
+  <label>Temperature T <input type="range" id="sm-t" min="0.25" max="4" step="0.05" value="1"> <output for="sm-t">1.0</output></label>
+  <label>True class <select id="sm-y"><option value="0">car</option><option value="1">pedestrian</option><option value="2">cyclist</option></select></label>
+</div>
+<p data-no-mark id="sm-read" style="font-size:.9rem;line-height:1.55"></p>
+<figcaption><b>Figure 15.2</b> Softmax and cross-entropy for the three-class example. Raise the true class's logit and watch the loss fall slowly once its probability is high, while a wrong class with a large logit makes the loss explode. Change the temperature: \(T &gt; 1\) flattens the probabilities (this is how knowledge distillation exposes the "dark knowledge" of which wrong classes a teacher finds plausible), \(T &lt; 1\) sharpens them. Adding the same constant to all logits changes nothing.</figcaption></figure>
+<p>Why not train classification with a squared error on the probabilities? With a sigmoid or softmax output, the squared-error gradient contains the derivative of the softmax, which is nearly zero when the model is confidently wrong. The model learns slowest exactly when it is most wrong. Cross-entropy cancels that factor, so the gradient stays \(p - y\) however saturated the output is. There is also a statistical reason: minimising cross-entropy is maximum-likelihood estimation for a categorical model, just as minimising squared error is maximum likelihood for Gaussian noise (Chapter 9).</p>
+<p>Two practical variations follow directly from the formula. <b>Label smoothing</b> replaces the one-hot target with, for example, \((0.933, 0.033, 0.033)\) for \(\varepsilon = 0.1\); the best achievable loss is then the entropy of that target, 0.29 nats, not zero, so the network is never pushed towards infinite logits and its confidences stay better calibrated (<a href="nn-training.html#s-4-3">NN training 4.3</a>). <b>Focal loss</b> multiplies the loss by \((1 - p_c)^\gamma\), down-weighting the many easy background examples of a detector. The loss itself and its use in training are covered in <a href="nn-training.html#s-3-1">NN training 3.1</a>.</p>
+</section>
+
+<section id="s-15-3">
+<h3>KL divergence: the extra cost of the wrong model</h3>
+<p>Cross-entropy splits into two parts: \(H(y, p) = H(y) + D_{KL}(y \,\|\, p)\). The first is the irreducible uncertainty of the data; the second, the <b>Kullback–Leibler divergence</b>, is the extra cost of using \(p\) instead of the truth:</p>
+\[ D_{KL}(p \,\|\, q) = \sum_i p_i \log \frac{p_i}{q_i} \;\ge 0 \]
+<p>It is zero only when the two distributions are identical. Because \(H(y)\) does not depend on the model, minimising cross-entropy and minimising KL divergence are the same thing during training. KL is not a distance: it is not symmetric. For \(a = (0.7, 0.2, 0.1)\) and \(b = (0.4, 0.4, 0.2)\), \(D_{KL}(a\|b) = 0.184\) nats but \(D_{KL}(b\|a) = 0.192\). The asymmetry has a visible consequence when a simple model is fitted to a complex distribution.</p>
+<figure id="f-15-3" class="paper"><!--FIG:kl-fit--><figcaption><b>Figure 15.3</b> Fitting one Gaussian to a two-peaked distribution (peaks at ±2, width 0.6). Minimising \(D_{KL}(p\|q)\) is heavily penalised wherever \(p\) has mass and \(q\) has none, so \(q\) spreads over both peaks (σ = 2.09, exactly the moment-matching answer). Minimising \(D_{KL}(q\|p)\) is penalised wherever \(q\) has mass and \(p\) has none, so \(q\) locks onto one peak (σ = 0.61) and ignores the other.</figcaption></figure>
+<p>"Mass-covering" forward KL is what maximum-likelihood training does: the model must explain every training sample, so it hedges and blurs. "Mode-seeking" reverse KL appears in variational inference, including the KL term of a VAE (<a href="generative-vision.html#s-2-2">Generative vision 2.2</a>), and explains why such models can produce sharp but less diverse samples. Neither is wrong; they answer different questions.</p>
+<p>KL divergence turns up in several places in a camera AI product:</p>
+<ul>
+<li><b>INT8 calibration.</b> The entropy calibrator popularised by TensorRT builds a histogram of each activation tensor, tries many clipping thresholds, quantizes the histogram for each, and keeps the threshold whose quantized distribution has the smallest KL divergence from the original (<a href="edge-ai.html#s-5-4">Edge AI 5.4</a>).</li>
+<li><b>Knowledge distillation.</b> A small student network is trained to minimise the KL divergence between its temperature-softened outputs and those of a large teacher (Figure 15.2 shows what the temperature does).</li>
+<li><b>Data drift monitoring.</b> Comparing the distribution of a feature (mean brightness, detection count per frame) in the field with the training data; the population stability index used in industry is a symmetrised KL divergence over histogram bins.</li>
+<li><b>Policy updates.</b> Reinforcement learning methods such as PPO and RLHF keep a new policy close to the old one with a KL penalty (<a href="landmark-papers.html#s-12-3">Landmark papers 12.3</a>).</li>
+</ul>
+<div class="box pitfall"><span class="box-title">Pitfall</span><p>KL divergence is infinite when \(q_i = 0\) where \(p_i &gt; 0\). Histogram-based KL (drift monitors, INT8 calibration) must smooth empty bins or add a small floor, and the result depends on the bin count. Comparing KL values computed with different binning is meaningless.</p></div>
+</section>
+
+<section id="s-15-4">
+<h3>Mutual information: how much one signal tells about another</h3>
+<p><b>Mutual information</b> measures how much knowing \(Y\) reduces the uncertainty about \(X\): \(I(X;Y) = H(X) - H(X \mid Y)\). Equivalently, it is the KL divergence between the joint distribution and the product of the marginals, so it is zero exactly when the two variables are independent. Unlike correlation it catches any relationship, not only linear ones.</p>
+<p>That property makes it the tool of choice when two sensors measure related but differently scaled quantities. Lidar intensity and camera brightness are not linearly related (a white lane marking is bright in both, asphalt is dark in both, but the mapping differs by material), yet when the extrinsic calibration is right the two are strongly dependent pixel by pixel. Targetless calibration methods therefore search for the extrinsics that maximise the mutual information between projected lidar intensity and image brightness (<a href="calibration-fusion.html#s-3-2">Calibration and fusion 3.2</a>); medical image registration between CT and MRI uses the same idea. Mutual information also ranks features for a classical model and defines the capacity of a communication channel.</p>
+<div class="box talk"><span class="box-title">Talk track</span><p>"Cross-entropy is the surprise the model feels at the right answer; its gradient with respect to the logits is just predicted minus true probability, which is why it trains so well. Cross-entropy is the data's own entropy plus the KL divergence, the extra cost of using the wrong model. KL is not symmetric: covering every sample blurs, matching only where the model is confident sharpens. The INT8 calibrator, distillation and drift monitoring all use it."</p></div>
+</section>
+</section>
+<!-- after: ch-info -->
+<section class="chapter" id="ch-valid">
+<h2><span class="num">16</span>Statistics for validation campaigns</h2>
+<p class="lead">Every number a validation report contains is a measurement on a finite sample, so it is uncertain. Statistics answers three questions a release decision depends on: how precise is this number, how much testing proves a rate is low enough, and is the new version really better or just luckier on this test set.</p>
+
+<section id="s-16-1">
+<h3>A metric is an estimate with an error bar</h3>
+<p>A recall of 96% measured on 200 pedestrians is not "the recall"; it is one draw from what the same detector would score on other sets of 200 pedestrians. The spread of those draws is the standard error, \(\sqrt{\hat p(1-\hat p)/n}\) for a proportion, 1.4 points here. The <a href="#s-8-x7">validation section of Chapter 8</a> introduced the idea and <a href="nn-training.html#s-7-6">NN training 7.6</a> applies it to test sets; this chapter supplies the machinery behind both.</p>
+<p>A <b>confidence interval</b> turns the standard error into a statement: an interval constructed by a procedure that contains the true value in 95% of repeated experiments. The textbook (Wald) interval \(\hat p \pm 1.96\sqrt{\hat p(1-\hat p)/n}\) is fine for large counts in the middle of the range and breaks down near 0% or 100%, which is exactly where safety metrics live. Two better intervals are worth knowing by name:</p>
+<table>
+<tr><th>Measured</th><th>Wald</th><th>Wilson</th><th>Clopper–Pearson (exact)</th></tr>
+<tr><td>192/200 = 96.0%</td><td>93.3 – 98.7%</td><td>92.3 – 98.0%</td><td>92.3 – 98.3%</td></tr>
+<tr><td>1 920/2 000 = 96.0%</td><td>95.1 – 96.9%</td><td>95.1 – 96.8%</td><td>95.1 – 96.8%</td></tr>
+<tr><td>199/200 = 99.5%</td><td>98.5 – 100.5%</td><td>97.2 – 99.9%</td><td>97.3 – 99.99%</td></tr>
+</table>
+<p>The last row shows the failure: the Wald interval exceeds 100% and is far too narrow on the lower side, the one that matters. The <b>Wilson</b> interval inverts the score test and behaves well everywhere; the <b>Clopper–Pearson</b> interval inverts the binomial distribution exactly and is guaranteed to have at least the stated coverage, at the price of being slightly conservative. For safety claims, use Clopper–Pearson or its one-sided version. Note also how slowly precision improves: ten times more data shrinks the interval only by \(\sqrt{10} \approx 3.2\).</p>
+</section>
+
+<section id="s-16-2">
+<h3>How many frames, objects or kilometres prove a rate?</h3>
+<p>A safety requirement is a bound, not an estimate: "the miss rate for pedestrians in the near zone is below \(10^{-4}\)". To support it with 95% confidence we need a test so large that, if the true rate were \(10^{-4}\) or worse, we would almost certainly have seen more failures than we did. With zero failures in \(n\) independent trials, the probability of that outcome at the limit rate is \((1-p)^n\); requiring it to be at most 5% gives</p>
+\[ n = \frac{\ln(1 - C)}{\ln(1 - p)} \approx \frac{3.0}{p} \quad (C = 95\%) \]
+<p><b>Worked example.</b> For \(p = 10^{-4}\) and \(C = 95\%\): \(n = \ln 0.05 / \ln(1 - 10^{-4}) = 29\,956\) independent relevant objects, all detected. At 99% confidence it is 46 050. If one miss is allowed the requirement rises to 47 437, with two to 62 956, with three to 77 535. The general rule replaces 3.0 by the Poisson factors 4.74, 6.30 and 7.75, which are half the 95th percentile of a chi-squared distribution with \(2(k+1)\) degrees of freedom. These are the same factors <a href="functional-safety.html#s-8-6">Functional safety 8.6</a> uses for kilometres; the RAND study of 2016 applied the zero-failure case to the US fatality rate of 1.09 per 100 million miles and found that 275 million failure-free miles would be needed to show an automated fleet is at least as safe, which is why nobody validates by driving alone.</p>
+<p>The bound is only half the design. The other half is the <b>operating characteristic</b>: how likely the campaign is to pass if the system is good. A zero-failure test sized at exactly \(3/p\) passes a system that is exactly at the target only 5% of the time (that is the confidence level working as intended), but it also fails a system that is three times better than the target 63% of the time. Allowing a few failures and testing more makes the campaign far more forgiving to a good system.</p>
+<figure id="f-16-1" class="paper"><!--FIG:oc-plot-->
+<div class="g-controls" data-no-mark>
+  <label>Target rate <input type="range" id="oc-p" min="-6" max="-2" step="0.5" value="-4"> <output for="oc-p">1e-4</output></label>
+  <label>Confidence <select id="oc-c"><option value="0.9">90 %</option><option value="0.95" selected>95 %</option><option value="0.99">99 %</option></select></label>
+  <label>Allowed failures <input type="range" id="oc-k" min="0" max="5" step="1" value="0"> <output for="oc-k">none</output></label>
+</div>
+<p data-no-mark id="oc-read" style="font-size:.9rem;line-height:1.55"></p>
+<figcaption><b>Figure 16.1</b> Required sample size and the probability that the campaign passes, as a function of the true failure rate. Every design passes a system exactly at the target with probability \(1 - C\). Raise the allowed failures from 0 to 2: the test grows from 29 956 to 62 956 trials, but a system three times better than the target now passes 65% of the time instead of 37%, and one ten times better 97% instead of 74%.</figcaption></figure>
+<div class="box numbers"><span class="box-title">Numbers</span><p>Zero-failure demonstration at 95%: about \(3/p\) trials. One failure allowed: \(4.74/p\); two: \(6.30/p\). At 99%: \(4.6/p\). Miss rate \(10^{-4}\): 30 000 independent objects without a miss. 275 million failure-free miles to match a human fatality rate of 1.09 per 100 million miles.</p></div>
+<p>The word that does all the work in these formulas is <i>independent</i>. Thirty thousand frames from 50 drives are not 30 000 independent trials (see <a href="#s-16-4">correlated data</a> below), and a test fleet that never meets fog says nothing about fog. The count must be of independent relevant situations inside the operational design domain, which is why safety cases combine stratified data, scenario-based testing and simulation instead of raw volume.</p>
+</section>
+
+<section id="s-16-3">
+<h3>Is the new version really better? Hypothesis tests</h3>
+<p>A new detector finds 1 915 of 2 000 test pedestrians; the old one found 1 900. Is the 0.75-point gain real? A hypothesis test formalises the sceptic's question: if there were no real difference (the <b>null hypothesis</b> \(H_0\)), how often would sampling noise alone produce a gain at least this large? That probability is the <b>p-value</b>. If it is below a pre-chosen level \(\alpha\) (commonly 5%), we reject \(H_0\). Two kinds of error are possible, and they trade against each other through the decision threshold.</p>
+<figure id="f-16-2" class="paper"><!--FIG:test-errors--><figcaption><b>Figure 16.2</b> Measured recall gain between two models evaluated on independent sets of 2 000 objects at around 95% recall (standard error of the difference 0.65 points). Grey: what we would see with no real gain. Teal: with a real gain of one point. With a 5% false-alarm rate (α, red) the threshold is +1.27 points, so a real one-point improvement is missed 66% of the time (β, amber): the test has only 34% power.</figcaption></figure>
+<p>The <b>power</b> of a test, \(1 - \beta\), is the probability of detecting a real effect of a given size. Figure 16.2 is sobering: to detect a one-point recall improvement from 95% to 96% with 80% power on independent test sets, each model needs about 6 700 objects. Underpowered comparisons are the norm in practice, and their "no significant difference" says little.</p>
+<p>The cheapest way to gain power is to <b>pair</b> the comparison: evaluate both models on the same objects. Then only the objects where they disagree carry information. Suppose model A misses 100 and model B misses 85, and on closer inspection 40 pedestrians are missed only by A and 25 only by B. <b>McNemar's test</b> asks whether a 40/25 split of the 65 disagreements is plausible for a fair coin: \(\chi^2 = (|40 - 25| - 1)^2 / 65 = 3.0\), p = 0.08 (the exact binomial gives 0.08 as well). Treating the same numbers as two independent samples gives p = 0.29. Pairing removed the noise of "which pedestrians happened to be in the set", and the evidence nearly tripled. The same reasoning is behind evaluating seeds in pairs (<a href="nn-training.html#s-11-3">NN training 11.3</a>).</p>
+<div class="box pitfall"><span class="box-title">Pitfall: many slices, one lucky result</span><p>Testing 20 slices (night, rain, children, cyclists…) at \(\alpha = 5\%\) gives a 64% chance that at least one shows a "significant" change when nothing changed. Either correct for multiple comparisons (Bonferroni: test each slice at \(\alpha/20 = 0.25\%\), or the less conservative Holm or false-discovery-rate procedures), or declare the slices of interest before looking at the results. A p-value is also not the probability that the new model is better, and "not significant" is not proof of "no difference".</p></div>
+</section>
+
+<section id="s-16-4">
+<h3>Correlated data, clusters and the bootstrap</h3>
+<p>Every formula so far assumes independent trials. Driving data are clustered: a drive at dusk in rain shares lighting, weather, camera unit and software build across thousands of frames. Misses cluster too. The <b>intra-cluster correlation</b> \(\rho\) measures how much more alike two frames of the same drive are than two random frames, and the <b>design effect</b> \(1 + (m-1)\rho\) for clusters of size \(m\) says how much the variance grows. The effective sample size is \(n / (1 + (m-1)\rho)\).</p>
+<p><b>Experiment.</b> Simulate 100 drives of 200 frames with an average miss rate of 2%, but let each drive have its own miss probability (a beta distribution; \(\rho = 0.039\), seemingly small). The design effect is \(1 + 199 \times 0.039 = 8.7\), so the 20 000 frames are worth about 2 300 independent ones. Over 2 000 repetitions, the naive binomial 95% interval contains the true rate only 50% of the time. A <b>cluster bootstrap</b> (resample whole drives with replacement, recompute the rate, take the 2.5th and 97.5th percentiles) is 2.8 times wider and covers the true rate 93% of the time, close to the nominal 95%.</p>
+<p>The bootstrap is the general-purpose tool behind this: when a metric is too complicated for a formula (mAP, a tracking score, a per-km false alarm rate), resample the units that are actually independent, recompute the metric each time, and read the interval from the spread. The one rule is to resample at the level of independence: drives, sequences or vehicles, never individual frames.</p>
+<div class="box practice"><span class="box-title">In practice</span><p>A validation plan states, for each claim: the metric and its unit of independence; the target and confidence; the allowed failures and resulting test size; the operating characteristic (how likely a good system passes); the slices declared in advance; and the interval method (Clopper–Pearson for rates, cluster bootstrap for complex metrics). Writing these down before the data arrive is what makes the result an argument rather than a story.</p></div>
+<div class="box talk"><span class="box-title">Talk track</span><p>"A zero-failure test of about three over the target rate proves the bound at 95%, but it fails a good system often, so we allow a couple of failures and test more. We compare versions on the same objects with McNemar, because pairing triples the evidence. And we count drives, not frames: correlated frames made our naive intervals cover the truth only half the time."</p></div>
+</section>
+</section>
+
+<!-- after: ch-valid -->
+<section class="chapter" id="ch-lie">
+<h2><span class="num">17</span>Lie groups: optimising rotations and poses</h2>
+<p class="lead">Calibration, visual odometry and bundle adjustment all optimise rotations and poses. Rotations are not vectors: they cannot be added, and every three-number description of them has a flaw somewhere. Lie groups give the clean answer used by every modern solver: keep the rotation as a rotation, and take optimisation steps in a small vector space attached to it.</p>
+
+<section id="s-17-1">
+<h3>Why rotations break ordinary optimisers</h3>
+<p>Gauss–Newton and Levenberg–Marquardt (Chapter 9) assume the parameters live in \(\mathbb{R}^n\): compute a step \(\delta\), add it, repeat. A rotation matrix has nine numbers but only three degrees of freedom; the constraints \(R^\top R = I\) and \(\det R = 1\) bind the rest. Adding a step to a rotation matrix destroys those constraints. Applying the first-order update \(R + R\hat\delta\) a thousand times with small random steps of 0.01 rad leaves a matrix whose \(\|R^\top R - I\|\) is 0.39: no longer a rotation. Even averaging two rotations fails: the mean of the identity and a 90° rotation about \(z\) has determinant 0.5, a rotation shrunk by 29%.</p>
+<p>The alternatives have their own costs (Chapter 6). <b>Euler angles</b> are minimal (three numbers) but singular at gimbal lock, where two angles describe the same motion. <b>Quaternions</b> have no singularity but use four numbers with a unit-norm constraint, and the optimiser must not step off the unit sphere. Neither fits the plain "add a step" recipe.</p>
+</section>
+
+<section id="s-17-2">
+<h3>The group, its tangent space and the exponential map</h3>
+<p>The set of all 3D rotations, SO(3), is a <b>Lie group</b>: a group (rotations compose and invert) that is also a smooth curved surface, a manifold, in the space of matrices. At every rotation, the directions in which you can move form a flat three-dimensional <b>tangent space</b>. At the identity it is called the Lie algebra so(3): the skew-symmetric matrices \(\hat\omega\) built from a vector \(\omega = (\omega_x, \omega_y, \omega_z)\), the same "hat" (cross-product) matrix as in Chapter 6. A vector \(\omega\) is an axis times an angle, a rotation vector.</p>
+<p>The <b>exponential map</b> takes a tangent vector to the rotation reached by moving along it, and the <b>logarithm</b> goes back. For SO(3) the exponential has a closed form, the Rodrigues formula, with \(\theta = \|\omega\|\) and \(K = \hat\omega/\theta\):</p>
+\[ \exp(\hat\omega) = I + \sin\theta\, K + (1 - \cos\theta)\, K^2 \]
+<p>\(\exp\) of \((0, 0, \pi/2)\) is exactly the 90° rotation about \(z\), and \(\log\) of that matrix returns \((0, 0, 1.5708)\). The 2D case shows the picture: plane rotations form a circle (unit complex numbers), the tangent at a point is a line, and exp wraps a step along the line back onto the circle.</p>
+<figure id="f-17-1" class="paper"><!--FIG:manifold--><figcaption><b>Figure 17.1</b> Left: in 2D, rotations form a circle. Adding a step leaves the circle; applying the same step through the exponential map moves along the circle and stays a rotation. Right: the on-manifold Gauss–Newton loop. The solver only ever sees an ordinary 3-vector \(\delta\); the rotation itself is updated by composition.</figcaption></figure>
+<p>Poses work the same way. SE(3), the group of rigid transforms \(T = [R\ t;\ 0\ 1]\), has six degrees of freedom; its tangent vectors (twists) \(\xi = (\rho, \omega)\) combine a translational and a rotational part, and its exponential couples them (the translation is rotated along the way, like a screw motion). Interpolating along the geodesic, \(T_a \exp(s \log(T_a^{-1} T_b))\), is the pose equivalent of SLERP and gives the 45° midpoint between the identity and a 90° rotation, where linear averaging gave a shrunken matrix.</p>
+</section>
+
+<section id="s-17-3">
+<h3>Optimising on the manifold</h3>
+<p>The recipe is the loop in Figure 17.1. Keep the current estimate \(R\) as a proper rotation (matrix or unit quaternion). Parameterise a small change by a 3-vector \(\delta\) in the tangent space, \(R' = R \exp(\hat\delta)\). Linearise the residuals with respect to \(\delta\) at \(\delta = 0\), solve the normal equations for \(\delta\) like any vector problem, and apply it by composition. Because \(\delta\) is always small and measured from the current estimate, the parameterisation never meets a singularity. The Jacobians are simple: for a rotated point, \(\partial (R\exp(\hat\delta) a) / \partial \delta = -R \hat a\) at \(\delta = 0\).</p>
+<p><b>Experiment.</b> Estimate a rotation from 20 noisy vector pairs (noise 0.002) whose true pitch is 89.5°, close to the Euler singularity, starting 10° away. On the manifold, Gauss–Newton converges in 5 iterations and the condition number of \(J^\top J\) never exceeds 1.4. With yaw–pitch–roll as parameters the cost also reaches its minimum, but \(J^\top J\) has a condition number of about 55 000 because yaw and roll rotate about almost the same axis; the steps then jitter at \(10^{-8}\) and never meet a \(10^{-10}\) stopping tolerance. Worse, yaw and roll both end 8.6° away from their true values while the rotation they describe is within 0.1° of the truth: near the singularity the angles themselves carry no reliable information, and a covariance on them would be meaningless.</p>
+<p>This is what solver libraries package. Ceres calls it a <b>Manifold</b> (QuaternionManifold, EigenQuaternionManifold, SubsetManifold for fixing coordinates; formerly LocalParameterization); GTSAM and Sophus implement SO(3) and SE(3) with exp, log and Jacobians; g2o and most SLAM systems use the same structure. <a href="#ch-solvers">Chapter 19</a> shows a Ceres problem that declares its quaternions this way.</p>
+<div class="box pitfall"><span class="box-title">Pitfall: left or right, and which order</span><p>A perturbation can be applied on the right, \(R\exp(\hat\delta)\) (a change in the body frame), or on the left, \(\exp(\hat\delta)R\) (a change in the world frame). Both are valid; the Jacobians and covariances differ by the adjoint, \(\mathrm{Ad}_R = R\) for SO(3). Libraries differ in this choice, in whether a twist is ordered \((\rho, \omega)\) or \((\omega, \rho)\), and in quaternion storage order (Ceres \(w,x,y,z\); Eigen's internal storage \(x,y,z,w\)). Mixing conventions gives a solver that converges slowly or to a wrong answer without any error message. Write the convention into the interface and test a Jacobian numerically (<a href="#ch-autodiff">Chapter 18</a>).</p></div>
+</section>
+
+<section id="s-17-4">
+<h3>Uncertainty lives in the tangent space</h3>
+<p>The tangent space is also where uncertainty is expressed. A pose estimate from a calibration or a SLAM back end comes with a 6×6 covariance on the twist \(\xi\): "the true pose is \(\hat T \exp(\hat\xi)\) with \(\xi\) Gaussian". This is well defined everywhere, unlike a covariance on Euler angles, and it composes: moving the uncertainty of one pose into another frame multiplies it by the adjoint matrix of the transform. Filters that estimate orientation (error-state Kalman filters in IMU fusion) keep the nominal rotation as a rotation and estimate a small 3-vector error in the tangent space, which is the same idea in filter form (<a href="calibration-fusion.html#s-8-4">Calibration and fusion 8.4</a>).</p>
+<div class="box talk"><span class="box-title">Talk track</span><p>"Rotations aren't vectors, so we never add to them. We keep the rotation as a rotation, compute a small three-number correction in the tangent space, and apply it with the exponential map. That avoids gimbal lock, keeps the matrix orthonormal without re-normalising, and gives covariances that mean something. In Ceres it's one line: declare the quaternion block on a QuaternionManifold."</p></div>
+</section>
+</section>
+<!-- after: ch-lie -->
+<section class="chapter" id="ch-autodiff">
+<h2><span class="num">18</span>Automatic differentiation and computational graphs</h2>
+<p class="lead">Every optimiser in this book needs derivatives: the Jacobian for Levenberg–Marquardt, the gradient of the loss for training. Writing them by hand is slow and error-prone; finite differences are inaccurate and expensive. Automatic differentiation computes exact derivatives of any program by applying the chain rule to each elementary operation, and backpropagation is simply its reverse mode.</p>
+
+<section id="s-18-1">
+<h3>Three ways to get a derivative</h3>
+<p>The <a href="#s-7-x5">table in Chapter 7</a> lists the options: derive by hand, approximate with finite differences, or differentiate automatically. Finite differences deserve a closer look, because they are the reference used to test everything else. The forward difference \((f(x+h) - f(x))/h\) has a truncation error proportional to \(h\) and a rounding error proportional to \(\varepsilon/h\) (\(\varepsilon \approx 10^{-16}\) in double precision), because subtracting two nearly equal numbers cancels digits (Chapter 11). For \(f = e^x\) at \(x = 1\) the best achievable error is \(7\times10^{-9}\), at \(h = 10^{-8}\). The central difference \((f(x+h) - f(x-h))/2h\) cancels the first truncation term and reaches \(6\times10^{-11}\) at \(h = 10^{-5}\). Make \(h\) smaller and both get worse: at \(h = 10^{-10}\) the errors are \(10^{-6}\). In single precision the best you can hope for is about three or four correct digits.</p>
+<p>Finite differences also cost one or two function evaluations per parameter. For a network with 25 million weights, that is 25 million forward passes for one gradient. Automatic differentiation gives exact derivatives (to rounding) at a small constant multiple of the cost of the function itself.</p>
+</section>
+
+<section id="s-18-2">
+<h3>The computational graph</h3>
+<p>Any program that computes a number from inputs can be unrolled into a graph of elementary operations (add, multiply, sin, exp, matrix product), each with a derivative that is known in closed form. The chain rule says that the derivative of the whole is the product of the local derivatives along each path, summed over paths. Automatic differentiation is the bookkeeping that evaluates those products efficiently, and there are two orders in which to do it.</p>
+<figure id="f-18-1" class="paper"><!--FIG:autodiff-graph--><figcaption><b>Figure 18.1</b> The graph of \(f(x, y) = xy + \sin x\) at \(x = 2, y = 3\). Step through it: the forward pass stores every intermediate value; the backward pass starts from \(\bar f = \partial f / \partial f = 1\) and multiplies by local derivatives going back. \(x\) feeds two nodes, so its adjoint is the sum of two contributions.</figcaption></figure>
+<div class="g-stepper" data-target="m181svg">
+<div class="g-step" data-title="1 · Forward pass"><p>Evaluate the graph from the inputs and keep every intermediate: \(a = xy = 6\), \(b = \sin x = 0.909\), \(f = a + b = 6.909\). Reverse mode needs these stored values later, because local derivatives such as \(\partial a/\partial x = y\) and \(\partial b/\partial x = \cos x\) depend on them.</p></div>
+<div class="g-step" data-title="2 · Seed the output"><p>Start the backward pass at the output with the adjoint \(\bar f = 1\). An adjoint \(\bar v = \partial f / \partial v\) says how much the final output changes per unit change of node \(v\).</p></div>
+<div class="g-step" data-title="3 · Through the sum"><p>An addition passes its adjoint unchanged to both inputs: \(\bar a = \bar f \cdot \partial f/\partial a = 1\), \(\bar b = 1\).</p></div>
+<div class="g-step" data-title="4 · To the inputs"><p>The multiply sends \(\bar a \cdot y = 3\) to \(x\) and \(\bar a \cdot x = 2\) to \(y\); the sine sends \(\bar b \cos x = -0.416\) to \(x\). Contributions to the same node add: \(\partial f/\partial x = 3 - 0.416 = 2.584\), \(\partial f/\partial y = 2\). One backward pass gave the gradient with respect to every input.</p></div>
+</div>
+</section>
+
+<section id="s-18-3">
+<h3>Forward mode: dual numbers and Ceres Jets</h3>
+<p>Forward mode carries a derivative alongside every value as the program runs. The neat implementation is the <b>dual number</b> \(a + b\varepsilon\) with \(\varepsilon^2 = 0\): multiplying \((a + b\varepsilon)(c + d\varepsilon) = ac + (ad + bc)\varepsilon\) is exactly the product rule, and any function can be extended by \(g(a + b\varepsilon) = g(a) + g'(a)b\,\varepsilon\), which is the chain rule. Write the function once as a template and evaluate it with dual numbers:</p>
+<pre class="hl"><code class="language-cpp">struct Dual { double v, d; };                       // value and derivative
+Dual operator+(Dual a, Dual b) { return {a.v + b.v, a.d + b.d}; }
+Dual operator*(Dual a, Dual b) { return {a.v * b.v, a.d * b.v + a.v * b.d}; }   // product rule
+Dual sin(Dual a) { return {std::sin(a.v), std::cos(a.v) * a.d}; }              // chain rule
+
+template &lt;typename T&gt; T f(T x, T y) { return x * y + sin(x); }   // written once, generic in T
+
+Dual dx = f(Dual{2, 1}, Dual{3, 0});   // seed dx/dx = 1  -&gt;  f = 6.9093, df/dx = 2.5839
+Dual dy = f(Dual{2, 0}, Dual{3, 1});   // seed dy/dy = 1  -&gt;  df/dy = 2.0000</code></pre>
+<p>Each forward pass gives the derivative with respect to one input direction, so a full Jacobian of a function with \(n\) inputs costs \(n\) passes, or one pass with a vector of \(n\) derivative slots. That is what <b>Ceres Jets</b> are: <code>ceres::Jet&lt;double, N&gt;</code> holds a value and \(N\) partial derivatives, and <code>AutoDiffCostFunction</code> evaluates your templated residual with Jets. Forward mode is the right choice there because each residual block touches few parameters: a reprojection error depends on a 4-number quaternion, a 3-number translation and a 3-number point, so \(N = 10\) and the cost is a small constant factor over plain evaluation, with no stored graph and no memory overhead.</p>
+</section>
+
+<section id="s-18-4">
+<h3>Reverse mode is backpropagation</h3>
+<p>A training loss is the opposite shape: millions of inputs (weights) and one output. Forward mode would need millions of passes; reverse mode needs one forward pass that records the graph and one backward pass that propagates adjoints, whatever the number of weights. The cost is memory, because the backward pass needs the forward values (activations) of every layer. That is why training needs far more memory than inference, and why <b>activation checkpointing</b> stores only some activations and recomputes the rest during the backward pass, trading compute for memory. The core of a reverse-mode engine fits in a few lines:</p>
+<pre class="hl"><code class="language-python">class V:
+    """A scalar that records how it was computed."""
+    def __init__(self, v, parents=()):
+        self.v, self.g, self.parents = v, 0.0, parents   # parents: (node, local derivative)
+    def __add__(self, o): return V(self.v + o.v, ((self, 1.0), (o, 1.0)))
+    def __mul__(self, o): return V(self.v * o.v, ((self, o.v), (o, self.v)))
+    def sin(self):        return V(math.sin(self.v), ((self, math.cos(self.v)),))
+    def backward(self):
+        order, seen = [], set()
+        def visit(n):                                    # topological order of the graph
+            if id(n) not in seen:
+                seen.add(id(n)); [visit(p) for p, _ in n.parents]; order.append(n)
+        visit(self); self.g = 1.0                        # seed the output
+        for n in reversed(order):                        # outputs before inputs
+            for p, local in n.parents:
+                p.g += local * n.g                       # chain rule; contributions add
+
+x, y = V(2.0), V(3.0); f = x * y + x.sin(); f.backward()   # x.g = 2.5839, y.g = 2.0</code></pre>
+<p>PyTorch's autograd, JAX and TensorFlow do the same with tensors instead of scalars; <a href="nn-training.html#s-13-2">NN training 13.2</a> shows the recorded graph of a real model. For layers the local derivatives are matrices, and the backward rules are compact: for \(z = Wx\), the weight gradient is \(\bar W = \bar z\, x^\top\) and the input gradient \(\bar x = W^\top \bar z\); a ReLU passes the gradient where its input was positive and blocks it elsewhere; softmax with cross-entropy starts the backward pass with \(p - y\) (<a href="#ch-info">Chapter 15</a>). In the experiment for this chapter, a hand-written backward pass through a two-layer ReLU network matches central finite differences with a maximum relative error of \(3\times10^{-10}\).</p>
+<div class="box why"><span class="box-title">Why it matters</span><p>Forward mode costs one pass per input, reverse mode one pass per output. Many residuals each with few parameters (calibration, bundle adjustment): forward mode, as in Ceres. One scalar loss with millions of parameters (training): reverse mode, as in PyTorch. Jacobian-vector and vector-Jacobian products, the building blocks of both, let large solvers avoid forming the Jacobian at all.</p></div>
+</section>
+
+<section id="s-18-5">
+<h3>Where automatic differentiation goes wrong</h3>
+<p>Automatic differentiation differentiates the program, not the mathematics you had in mind. A few cases need care. <b>Kinks:</b> ReLU, <code>abs</code>, <code>max</code> and a Huber loss have no derivative at one point; frameworks pick a subgradient (usually 0 at the kink), which is harmless in practice. <b>Flat steps:</b> rounding, <code>argmax</code> and thresholding have zero derivative almost everywhere, so a quantised network cannot be trained through its rounding; quantization-aware training uses the <b>straight-through estimator</b>, which pretends the rounding is the identity in the backward pass. <b>Branches and iterations:</b> an <code>if</code> on a parameter value makes the derivative depend on the branch taken, and differentiating through 50 iterations of an inner solver gives the derivative of those 50 iterations, not of the converged solution (implicit differentiation is the fix). <b>Long chains:</b> backpropagation multiplies one Jacobian per layer, so gradients scale like the product of their gains: \(0.9^{50} = 0.005\), \(1.1^{50} = 117\). Vanishing and exploding gradients are this product, and residual connections, normalisation and careful initialisation exist to keep it near one.</p>
+<div class="box practice"><span class="box-title">In practice: check every hand-written derivative</span><p>Compare an analytic or custom Jacobian with central differences at a few random points, using the relative error \(|a - b| / \max(|a|, |b|)\); in double precision expect \(10^{-7}\) or better. Ceres has <code>Solver::Options::check_gradients</code>, SciPy <code>scipy.optimize.check_grad</code>, PyTorch <code>torch.autograd.gradcheck</code> (run in double precision). A wrong derivative rarely crashes anything: the optimiser just converges slowly or stops at a wrong answer.</p></div>
+<div class="box talk"><span class="box-title">Talk track</span><p>"Autodiff isn't numeric differencing and isn't symbolic algebra; it applies the chain rule to every operation the program actually runs, so the derivatives are exact. Forward mode carries derivatives along with values, ideal when each residual has a handful of parameters, which is why Ceres uses Jets. Reverse mode records the graph and runs it backwards, one pass for the whole gradient: that's backprop, and its cost is the memory for the stored activations."</p></div>
+</section>
+</section>
+
+<!-- after: ch-autodiff -->
+<section class="chapter" id="ch-solvers">
+<h2><span class="num">19</span>Ceres Solver and SciPy in practice</h2>
+<p class="lead">Chapter 9 explained how nonlinear least squares works. In a project, most of the effort goes into setting the problem up: choosing parameter blocks, writing residuals, picking a robust loss and its scale, fixing the gauge, giving a good initial guess, and reading the solver's report critically. This chapter walks through one bundle adjustment in Ceres and in SciPy, with the real output of both.</p>
+
+<section id="s-19-1">
+<h3>What a solver needs from you</h3>
+<p>A least-squares solver minimises \(\tfrac12 \sum_i \rho_i(\|r_i(x_{i_1}, \dots, x_{i_k})\|^2)\). Each ingredient is a decision. <b>Parameter blocks</b> are the groups of unknowns that belong together: a camera's quaternion, its translation, a 3D point, the intrinsics. <b>Residual blocks</b> are the individual error terms, each depending on a few parameter blocks: one reprojection error depends on one camera and one point. A <b>loss function</b> \(\rho\) caps the influence of outliers (Chapter 9). <b>Manifolds</b> tell the solver how to update blocks that are not plain vectors, such as unit quaternions (<a href="#ch-lie">Chapter 17</a>). Some parameters are <b>held constant</b> or bounded. And the <b>linear solver</b> is chosen to fit the structure of the problem.</p>
+<figure id="f-19-1" class="paper"><!--FIG:ba-structure--><figcaption><b>Figure 19.1</b> Why problem structure matters. Left: bundle adjustment as a graph, each line one residual block. Middle: the Jacobian has one block row per observation with non-zeros only in that observation's camera and point columns; in the experiment below, 0.84% of its entries are non-zero. Right: in the normal equations the point block \(C\) is block-diagonal (3×3 per point), so the points can be eliminated cheaply (the Schur complement), leaving a small system in the camera parameters only.</figcaption></figure>
+<p>The <b>gauge</b> needs special attention. Reprojection errors do not change if the whole scene, cameras and points together, is moved, rotated or (for a monocular setup) scaled. The cost has a 7-dimensional valley of equally good solutions, \(J^\top J\) is singular, and covariance estimates are meaningless until the gauge is fixed: hold one camera constant and fix the scale (one translation coordinate, a known baseline, or a measured distance), or add a weak prior.</p>
+</section>
+
+<section id="s-19-2">
+<h3>A small bundle adjustment in Ceres</h3>
+<p>The experiment: six cameras on a 50° arc of a 15 m circle look at 300 points in an 8 × 5 × 8 m volume (focal length 800 px). The 1 800 observations have 0.5 px noise, and 96 of them (5%) are replaced by random pixels, the way wrong feature matches look. Camera poses start 0.5° and 5 cm from the truth; points are triangulated from the initial cameras with a small RANSAC over each point's views (initial point error 25 cm RMS, inlier reprojection error 10 px). Camera 0 is held fixed and the x translation of camera 1 sets the scale. The residual is written once as a template so Ceres can evaluate it with Jets (<a href="#ch-autodiff">Chapter 18</a>):</p>
+<pre class="hl"><code class="language-cpp">struct Reprojection {
+  Reprojection(double u, double v) : u(u), v(v) {}
+  template &lt;typename T&gt;
+  bool operator()(const T* q, const T* t, const T* X, T* r) const {
+    T p[3];
+    ceres::UnitQuaternionRotatePoint(q, X, p);       // q = (w, x, y, z)
+    p[0] += t[0]; p[1] += t[1]; p[2] += t[2];
+    r[0] = F * p[0] / p[2] + CX - u;                  // pixel error in u
+    r[1] = F * p[1] / p[2] + CY - v;                  // pixel error in v
+    return true;
+  }
+  double u, v;
+};
+
+ceres::Problem problem;
+for (const Obs&amp; o : obs)
+  problem.AddResidualBlock(
+      new ceres::AutoDiffCostFunction&lt;Reprojection, 2, 4, 3, 3&gt;(new Reprojection(o.u, o.v)),
+      new ceres::CauchyLoss(1.0),                     // robust loss, scale 1 px
+      &amp;q[4 * o.c], &amp;t[3 * o.c], &amp;X[3 * o.j]);         // its three parameter blocks
+for (int c = 0; c &lt; nc; ++c) problem.SetManifold(&amp;q[4 * c], new ceres::QuaternionManifold);
+problem.SetParameterBlockConstant(&amp;q[0]);             // gauge: camera 0 fixed
+problem.SetParameterBlockConstant(&amp;t[0]);
+problem.SetManifold(&amp;t[3], new ceres::SubsetManifold(3, {0}));   // gauge: scale via camera 1's x
+
+ceres::Solver::Options options;
+options.linear_solver_type = ceres::SPARSE_SCHUR;
+ceres::Solver::Summary summary;
+ceres::Solve(options, &amp;problem, &amp;summary);</code></pre>
+<p>The template arguments <code>&lt;Reprojection, 2, 4, 3, 3&gt;</code> declare two residuals and parameter blocks of sizes 4, 3 and 3; that fixes the Jet size at compile time. Results from Ceres 2.2 on one CPU core:</p>
+<table>
+<tr><th>Loss</th><th>Linear solver</th><th>Iterations</th><th>Time</th><th>Inlier RMS</th><th>Points &gt; 1 m off</th><th>Point RMS error</th></tr>
+<tr><td>Squared</td><td>SPARSE_SCHUR</td><td>25</td><td>0.05 s</td><td>43.4 px</td><td>287 of 300</td><td>94 km</td></tr>
+<tr><td>Huber, 1 px</td><td>SPARSE_SCHUR</td><td>100 (no convergence)</td><td>0.28 s</td><td>3.4 px</td><td>2</td><td>32 cm</td></tr>
+<tr><td>Cauchy, 1 px</td><td>DENSE_QR</td><td>10</td><td>7.3 s</td><td>0.61 px</td><td>0</td><td>1.8 cm</td></tr>
+<tr><td>Cauchy, 1 px</td><td>DENSE_SCHUR</td><td>10</td><td>0.015 s</td><td>0.61 px</td><td>0</td><td>1.8 cm</td></tr>
+<tr><td>Cauchy, 1 px</td><td>SPARSE_SCHUR</td><td>10</td><td>0.015 s</td><td>0.61 px</td><td>0</td><td>1.8 cm</td></tr>
+</table>
+<p>Three lessons sit in this table. First, the loss decides everything: with a squared loss, 5% of wrong matches wreck the reconstruction (the solver "converges" to a cost that is still enormous). Huber bounds each outlier's influence but does not remove it, so two points that each have two bad observations are still dragged away and the solver stops after 100 iterations without converging. Cauchy, whose influence falls back towards zero for large residuals, recovers the scene with 0.61 px residuals, close to the 0.5 px noise per coordinate. Second, the linear solver matters by orders of magnitude: the dense QR factorisation of the full 3 600 × 929 Jacobian takes 7.3 s, the Schur-complement solvers 15 ms for the same answer, about 500 times faster, because they eliminate the 300 point blocks and factorise a 29 × 29 camera system. Third, the robust loss scale should be close to the noise level: a Cauchy or Huber loss is quadratic below its scale, so a scale of tens of pixels would put most wrong matches back into the quadratic region.</p>
+<p>The report says what happened. Excerpt from <code>summary.FullReport()</code> for the Cauchy run:</p>
+<pre class="hl"><code class="language-text">                                     Original                  Reduced
+Parameter blocks                          312                      310
+Parameters                                942                      935
+Effective parameters                      935                      929
+Residual blocks                          1800                     1800
+Linear solver ordering              AUTOMATIC                   300,10
+Schur structure                         2,3,d                    2,3,d
+Minimizer iterations                       11
+Successful steps                           11
+Unsuccessful steps                          0
+  Jacobian &amp; residual evaluation     0.005054 (11)
+  Linear solver                      0.006580 (11)
+Termination:                      CONVERGENCE (Function tolerance reached. |cost_change|/cost: 4.314887e-07 &lt;= 1.000000e-06)</code></pre>
+<p>"Reduced" removes the two constant blocks; "effective parameters" counts the tangent-space size (quaternions contribute 3, not 4, and camera 1's translation 2); the ordering "300,10" means 300 point blocks are eliminated first, then 10 camera blocks are solved. The Jacobian of all 1 800 residual blocks, computed with Jets, took 5 ms over 11 iterations.</p>
+</section>
+
+<section id="s-19-3">
+<h3>The same problem in SciPy</h3>
+<p><code>scipy.optimize.least_squares</code> takes a function that returns the whole residual vector. It is the fastest way to prototype a calibration or a pose refinement in Python (<a href="#s-12-x3">Chapter 12</a>), and its options map one to one onto the ideas above:</p>
+<pre class="hl"><code class="language-python">def residuals(x):                          # x = [cameras 1..5 | points]: 929 numbers
+    rv, t, X = unpack(x)                   # rotation vectors, translations, points
+    p = Rotation.from_rotvec(rv[cam_i]).apply(X[pt_i]) + t[cam_i]
+    return np.c_[F * p[:, 0] / p[:, 2] + CX - obs[:, 2],
+                 F * p[:, 1] / p[:, 2] + CY - obs[:, 3]].ravel()
+
+S = lil_matrix((2 * n_obs, n_params), dtype=int)   # sparsity: which residual sees which parameter
+for i, (c, j) in enumerate(zip(cam_i, pt_i)):
+    S[2*i:2*i+2, cam_cols(c)] = 1
+    S[2*i:2*i+2, pt_cols(j)] = 1
+
+r = least_squares(residuals, x0, jac_sparsity=S, loss='cauchy', f_scale=1.0,
+                  x_scale='jac', method='trf')
+print(r.status, r.nfev, r.njev, 2 * r.cost)</code></pre>
+<p>The rotations are rotation vectors here, which is fine for poses well away from 180° and is the usual SciPy choice; there is no manifold API, so a quaternion would need to be normalised inside the residual. The Jacobian is estimated by finite differences, and <code>jac_sparsity</code> lets SciPy perturb many parameters at once (columns that never share a row) so a Jacobian costs dozens of evaluations instead of 929.</p>
+<p>On the same data and the same Cauchy loss, SciPy reaches the same residual level (0.61 px), but the route depends heavily on the trust-region subproblem solver. With a sparsity pattern SciPy defaults to the iterative LSMR solver, which needed about 27 000 residual evaluations and 207 s and stopped with points still 5.4 cm RMS from the truth; with <code>tr_solver='exact'</code> (a dense SVD of the Jacobian at each step) it needed 130 evaluations and 66 s and matched Ceres' 1.8 cm. With the Huber loss both settings stopped after 29 evaluations at 7.5 px with <code>status = 4</code> ("both ftol and xtol satisfied"), which reads like success unless you check the residuals. Ceres solved the problem in 15 ms because it has exact Jacobians from Jets, a Schur-complement solver that exploits the structure in Figure 19.1, and compiled code.</p>
+<div class="box practice"><span class="box-title">In practice: prototype in SciPy, ship in Ceres</span><p>SciPy is ideal for checking that a cost function, parameterisation and loss make sense on recorded data, and <code>scipy.optimize.minimize</code> covers problems that are not least squares (BFGS or L-BFGS-B for smooth costs, with bounds; SLSQP with constraints). Production solvers in C++ use Ceres (or GTSAM and g2o for SLAM-style factor graphs) for exact Jacobians, manifolds, sparse and Schur solvers, covariance estimation and deterministic iteration budgets.</p></div>
+</section>
+
+<section id="s-19-4">
+<h3>Checking the solution</h3>
+<p>A solver always returns something. Whether it is the right something is a separate question, and the checks are routine:</p>
+<ul>
+<li><b>Termination reason.</b> Ceres prints CONVERGENCE, NO_CONVERGENCE (iteration limit) or FAILURE; SciPy returns a <code>status</code> and <code>message</code>. Treat anything except a tolerance-based convergence as a failure, and even then look at the final cost.</li>
+<li><b>Residual statistics.</b> Inlier RMS should match the expected noise (here 0.61 px for 0.5 px per coordinate). Much larger means outliers, a wrong model or a local minimum; much smaller means overfitting (too many parameters for the data). Plot residuals per camera and across the image: structure in them points to a wrong lens model or a timing offset.</li>
+<li><b>Derivatives.</b> Enable <code>check_gradients</code> for any analytic or numeric cost function (<a href="#ch-autodiff">Chapter 18</a>).</li>
+<li><b>Observability and uncertainty.</b> <code>ceres::Covariance</code> computes the covariance of chosen parameter blocks from \(J^\top J\); a rank-deficient result means a gauge or an unobservable parameter (a focal length from a single flat target, a camera height without vertical motion). Large variances say which parameters the data cannot pin down.</li>
+<li><b>Scaling and bounds.</b> Parameters in very different units (radians, metres, pixels of focal length) make the trust region badly shaped; SciPy's <code>x_scale='jac'</code> and Ceres' Jacobian scaling (on by default) compensate. Use bounds (<code>SetParameterLowerBound</code>, SciPy <code>bounds</code>) only for physical limits, not to hide a bad model.</li>
+</ul>
+<div class="box pitfall"><span class="box-title">Pitfall: the initial guess is part of the algorithm</span><p>The same Cauchy setup started from points triangulated naively from all observations, outliers included (initial point error 6.6 m RMS, worst 100 m), needed 27 iterations and reported CONVERGENCE, yet one point had run off to thousands of kilometres and the inlier RMS was 13.4 px. With robust triangulation first it converged in 10 iterations to 0.61 px. Nonlinear least squares refines; it does not search. The pipeline is always: robust closed-form estimate (RANSAC, DLT, PnP), then robust nonlinear refinement, then outlier removal and a final pass.</p></div>
+<div class="box talk"><span class="box-title">Talk track</span><p>"Setting up the problem is the work: parameter blocks, residuals, a robust loss at the noise scale, quaternions on a manifold, and a fixed gauge. With 5% wrong matches a squared loss destroyed the reconstruction, Huber wasn't enough, Cauchy recovered it to sub-pixel. The Schur solver made it 500 times faster than dense QR. And we never trust a solver's 'converged' without looking at the residuals."</p></div>
+</section>
+</section>
+<!-- append: s-6-x3 -->
+<p class="see" id="p-6-sup">How solvers optimise rotations without Euler singularities or quaternion normalisation, using the exponential map and the tangent space of SO(3) and SE(3), is the subject of <a href="#ch-lie">Chapter 17</a>.</p>
+
+<!-- append: s-7-x5 -->
+<p class="see" id="p-7-sup">Forward mode (dual numbers, Ceres Jets) and reverse mode (backpropagation) are worked through step by step in <a href="#ch-autodiff">Chapter 18</a>.</p>
+
+<!-- append: s-8-x7 -->
+<p class="see" id="p-8-sup">Distributions for counts and waiting times are in <a href="#ch-dist">Chapter 14</a>; confidence intervals, sample sizes, hypothesis tests and correlated data in <a href="#ch-valid">Chapter 16</a>.</p>
+
+<!-- append: s-9-x4 -->
+<p class="see" id="p-9-sup">A complete bundle adjustment set up in Ceres and SciPy, with real solver output and the effect of the loss function and linear solver, is in <a href="#ch-solvers">Chapter 19</a>.</p>
+
+<!-- append: s-12-x3 -->
+<p class="see" id="p-12-sup"><code>least_squares</code> on a real problem, compared with Ceres, is in <a href="#s-19-3">Chapter 19</a>.</p>
+
+<!-- append: ch-14 -->
+<section id="s-14-x5">
+<h3>Numbers and one-liners for Chapters 14 to 19</h3>
+<table>
+<tr><th>Topic</th><th>Number or rule</th><th>One-sentence explanation</th></tr>
+<tr><td>Poisson</td><td>variance = mean; \(P(0) = e^{-\lambda}\)</td><td>Rare independent events: spread is the square root of the count, and they arrive in clumps.</td></tr>
+<tr><td>At least one</td><td>\(1 - (1-p)^n\); \(10^{-5}\)/frame → 66%/hour at 30 fps</td><td>Per-frame rates must be converted to per-hour or per-km before judging them.</td></tr>
+<tr><td>Birthday</td><td>50% collision at \(\approx 1.18\sqrt{N}\) items</td><td>16-bit random IDs collide among 300 objects; collisions come much earlier than intuition says.</td></tr>
+<tr><td>Uniform rounding</td><td>RMS = \(\Delta/\sqrt{12}\); \(6.02N + 1.76\) dB</td><td>Each bit of precision buys 6 dB, as long as the signal is busy enough or dithered.</td></tr>
+<tr><td>Fleet failures</td><td>\(N_{veh} \times h \times \lambda\)</td><td>100 FIT × 100 000 cars × 500 h/year = 5 failures a year.</td></tr>
+<tr><td>Cross-entropy</td><td>\(-\ln p_{true}\); gradient \(p - y\)</td><td>The surprise at the right answer; logits (2, 1, 0.1) give 0.417 nats for the first class.</td></tr>
+<tr><td>KL divergence</td><td>\(H(y,p) = H(y) + D_{KL}(y\|p)\); asymmetric</td><td>Extra cost of the wrong model; forward KL covers, reverse KL picks a mode.</td></tr>
+<tr><td>Zero-failure test</td><td>\(n \approx 3/p\) (95%), \(4.6/p\) (99%)</td><td>30 000 independent objects without a miss support a miss rate below \(10^{-4}\).</td></tr>
+<tr><td>Allowed failures</td><td>\(k\) = 0, 1, 2, 3: factors 3.00, 4.74, 6.30, 7.75</td><td>Testing more and allowing a few failures lets good systems pass.</td></tr>
+<tr><td>Interval for a rate</td><td>Wilson or Clopper–Pearson, not Wald</td><td>Near 0% or 100% the textbook interval is too narrow and can leave [0, 1].</td></tr>
+<tr><td>Paired comparison</td><td>McNemar: \((|b - c| - 1)^2/(b + c)\)</td><td>Only disagreements carry information; pairing nearly tripled the evidence in the example.</td></tr>
+<tr><td>Multiple slices</td><td>\(1 - 0.95^{20} = 64\%\)</td><td>Test 20 slices and one will look significant by chance.</td></tr>
+<tr><td>Correlated frames</td><td>design effect \(1 + (m-1)\rho\)</td><td>Bootstrap over drives; naive frame-level intervals covered the truth only half the time.</td></tr>
+<tr><td>Lie groups</td><td>\(R \leftarrow R\exp(\hat\delta)\)</td><td>Step in the 3-dimensional tangent space, apply by composition; no gimbal lock, no re-normalising.</td></tr>
+<tr><td>Autodiff</td><td>forward: cost × inputs; reverse: cost × outputs</td><td>Ceres uses forward Jets for small residual blocks; training uses reverse mode for one scalar loss.</td></tr>
+<tr><td>Finite differences</td><td>best \(h \approx 10^{-8}\) (forward), \(10^{-5}\) (central)</td><td>Smaller steps lose to rounding; use them to test derivatives, not to compute them.</td></tr>
+<tr><td>Bundle adjustment</td><td>Cauchy at noise scale; Schur solver; fixed gauge</td><td>Cauchy recovered 0.61 px where squared loss failed; Schur was ~500× faster than dense QR.</td></tr>
+</table>
+</section>

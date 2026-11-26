@@ -1,0 +1,8 @@
+no cache (ccache disabled)          19.16 s   hits   0  misses   0
+cold cache                          20.17 s   hits   0  misses  24
+warm cache, fresh checkout elsewhere   0.04 s   hits  24  misses   0
+warm, comment added to one .cpp      0.12 s   hits  24  misses   0
+warm, code changed in one .cpp       3.00 s   hits  23  misses   1
+warm, shared header edited          19.74 s   hits   0  misses  24
+warm, flag changed (-O1)            14.38 s   hits   0  misses  24
+cache size: 14M

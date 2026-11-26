@@ -1,0 +1,38 @@
+--- start-up (Figure 3.2)
+{} total 1650 path rom>bl>hyp>kern>ser>app>first
+{"logdep":true} total 2050 path rom>bl>hyp>kern>stor>log>app>first
+{"verity":true} total 2690 path rom>bl>hyp>kern>stor>cal>app>first
+{"early":true} total 1500 path rom>bl>hyp>kern>disp>app>first
+{"calboot":true} total 1650 path rom>bl>hyp>kern>ser>app>first
+{"verity":true,"calboot":true} total 1650 path rom>bl>hyp>kern>ser>app>first
+{"early":true,"logdep":true} total 2050 path rom>bl>hyp>kern>stor>log>app>first
+{"verity":true,"logdep":true} total 3300 path rom>bl>hyp>kern>stor>log>app>first
+--- flash (Figure 5.3)
+4 MB CAN 500k stmin0                       total 157.0 s | transfer 140.8 erase 4.0 prog 8.0 verify 0.20 | net 29.4 KB/s | blk 4093 tTrans 136.10 ms
+4 MB CAN 500k stmin1                       total 618.1 s | transfer 601.9 erase 4.0 prog 8.0 verify 0.20 | net 6.8 KB/s | blk 4093 tTrans 585.96 ms
+4 MB CAN 500k stmin0 blk256                total 188.4 s | transfer 172.2 erase 4.0 prog 8.0 verify 0.20 | net 26.9 KB/s | blk 256 tTrans 9.28 ms
+4 MB CAN FD 2M                             total 41.1 s | transfer 24.9 erase 4.0 prog 8.0 verify 0.20 | net 172.7 KB/s | blk 4093 tTrans 23.14 ms
+4 MB CAN FD 5M                             total 29.8 s | transfer 13.6 erase 4.0 prog 8.0 verify 0.20 | net 326.8 KB/s | blk 4093 tTrans 12.23 ms
+4 MB DoIP100 blk4093                       total 17.7 s | transfer 1.5 erase 4.0 prog 8.0 verify 0.20 | net 8934.2 KB/s | blk 4093 tTrans 0.45 ms
+4 MB DoIP100 blk64K                        total 16.6 s | transfer 0.4 erase 4.0 prog 8.0 verify 0.20 | net 11378.2 KB/s | blk 65536 tTrans 5.62 ms
+4 MB DoIP100 blk64K pipe                   total 16.3 s | transfer 0.4 erase 4.0 prog 7.6 verify 0.20 | net 11378.2 KB/s | blk 65536 tTrans 5.62 ms
+2 GB DoIP100 SoC blk1M                     total 245.3 s | transfer 183.2 erase 0.0 prog 51.2 verify 6.83 | net 11574.1 KB/s | blk 1048576 tTrans 88.47 ms
+2 GB DoIP1000 SoC blk1M                    total 82.4 s | transfer 20.4 erase 0.0 prog 51.2 verify 6.83 | net 114575.0 KB/s | blk 1048576 tTrans 8.94 ms
+2 GB DoIP1000 SoC blk1M pipe               total 64.1 s | transfer 20.4 erase 0.0 prog 32.9 verify 6.83 | net 114575.0 KB/s | blk 1048576 tTrans 8.94 ms
+2 GB DoIP100 SoC blk4093                   total 821.4 s | transfer 759.3 erase 0.0 prog 51.2 verify 6.83 | net 8936.4 KB/s | blk 4093 tTrans 0.45 ms
+--- A/B (Figure 7.3)
+none         7 steps; end: target B A 4.11 fallback B 4.12 running trial 0 count 0
+sig          3 steps; end: target A A 4.11 running B 4.10 standby trial 0 count 0
+pwr-install  4 steps; end: target A A 4.11 running B 4.12? invalid trial 0 count 0
+boot         7 steps; end: target A A 4.11 running B 4.12 bad trial 0 count 3
+health       7 steps; end: target A A 4.11 running B 4.12 bad trial 0 count 0
+pwr-commit   8 steps; end: target B A 4.11 fallback B 4.12 running trial 0 count 0
+--- leak (Figure 12.2)
+rate 20 KB/h sigma 2 MB 8 h: slope 44.4 [-33.1, 121.9] detect false mdl 145.3 KB/h
+rate 20 KB/h sigma 2 MB 24 h: slope 25.2 [9.7, 40.8] detect true mdl 28.0 KB/h
+rate 20 KB/h sigma 2 MB 72 h: slope 21.1 [18.2, 24.1] detect true mdl 5.4 KB/h
+rate 50 KB/h sigma 2 MB 8 h: slope 74.4 [-3.1, 151.9] detect false mdl 145.3 KB/h
+rate 50 KB/h sigma 2 MB 24 h: slope 55.2 [39.7, 70.8] detect true mdl 28.0 KB/h
+rate 0 KB/h sigma 2 MB 72 h: slope 1.1 [-1.8, 4.1] detect false mdl 5.4 KB/h
+rate 20 KB/h sigma 0.5 MB 8 h: slope 26.1 [6.7, 45.5] detect true mdl 36.3 KB/h
+rate 5 KB/h sigma 2 MB 168 h: slope 4.9 [4.1, 5.7] detect true mdl 1.5 KB/h

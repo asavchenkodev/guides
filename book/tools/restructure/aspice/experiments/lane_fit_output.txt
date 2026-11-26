@@ -1,0 +1,8 @@
+float32 vs float64, 500 lanes, 5-50 m: max deviation 0.262 mm
+10 % outliers shifted by 1 m, max deviation from the clean fit (median / 95th percentile / max):
+  plain least squares: 20.5 / 48.4 / 68.1 cm
+  with Huber weights: 3.9 / 11.9 / 60.7 cm
+5 points: TOO_FEW_POINTS
+64 points over 8 m: TOO_FEW_POINTS
+two clusters (10 m, 40 m): ILL_CONDITIONED
+0.3 m at 0.8 m/s drift: 375 ms; drift in 300 ms: 0.24 m

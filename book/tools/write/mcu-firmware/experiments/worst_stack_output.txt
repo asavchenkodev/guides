@@ -1,0 +1,5 @@
+deepest thread-mode path: Reset_Handler(8) -> main(40) -> app_step(40) -> log_frame(96) = 184 bytes
+functions with dynamic/bounded stack: none
+1 nested ISR level(s), no FP frames: 184 + 1 x (32 + 4 + 40) = 260 bytes
+3 nested ISR level(s), no FP frames: 184 + 3 x (32 + 4 + 40) = 412 bytes
+3 nested ISR level(s), FP frames: 184 + 3 x (104 + 4 + 40) = 628 bytes

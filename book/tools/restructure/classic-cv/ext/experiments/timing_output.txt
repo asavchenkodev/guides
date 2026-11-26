@@ -1,0 +1,19 @@
+CPU: x86_64 | OpenCV 5.0.0 | 1 thread, 1280x720 u8, median of 50 runs
+  box 5x5 (boxFilter)                      0.296 ms
+  Gaussian 5x5                             0.689 ms
+  Gaussian 31x31 (sigma 5)                 3.679 ms
+  generic filter2D 5x5 (float kernel)      1.835 ms
+  median 5x5                               1.013 ms
+  bilateral d=9                           11.490 ms
+  Sobel x+y (16-bit)                       0.629 ms
+  Canny 50/150                             4.953 ms
+  Otsu threshold                           0.402 ms
+  adaptive mean 51x51                      0.993 ms
+  top-hat 25x1                             0.508 ms
+  erode 3x3                                0.124 ms
+  connected components + stats             4.065 ms
+  histogram (calcHist)                     0.398 ms
+  equalizeHist                             0.623 ms
+  CLAHE 8x8 clip 2                         2.946 ms
+  pyrDown                                  0.135 ms
+  integral image                           0.285 ms

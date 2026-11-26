@@ -1,0 +1,65 @@
+[
+[
+"1",
+"RFI",
+"Customer scans the market; collects capabilities and ROM costs.",
+"non-binding but anchors expectations",
+"Show differentiation; give KPIs with conditions and costs as ranges."
+],
+[
+"2",
+"RFQ",
+"Formal package: Lastenheft, volumes, timeline, terms; Q&A rounds.",
+"request only",
+"Read everything; rate requirements; ask questions; check compute budget."
+],
+[
+"3",
+"Proposal / quotation",
+"Technical offer + compliance matrix + piece price, NRE, licences + assumptions.",
+"binding offer for validity period",
+"Effort estimate; data & validation plan; assumptions; top risks."
+],
+[
+"4",
+"Negotiation · BAFO",
+"Technical workshops and commercial rounds; sourcing committee decides.",
+"binding offer",
+"Defend the concept; keep price changes linked to scope changes."
+],
+[
+"5",
+"Nomination",
+"Business award with prices, SOP, estimated volumes, conditions.",
+"award volumes not guaranteed",
+"Prepare kick-off; take over the offer’s assumptions into the project."
+],
+[
+"6",
+"Contracts",
+"Development agreement, SOW, DIA, CIA, QAA, IP and data agreements.",
+"legally binding",
+"Know the SOW and your safety/security responsibilities."
+],
+[
+"7",
+"Purchase orders",
+"Development, sample, tooling, services POs; later series call-offs.",
+"legally binding for the PO scope",
+"No PO, no work; make deliverables easy to accept."
+],
+[
+"8",
+"Development & changes",
+"A/B/C/D samples, SW releases, gates; change requests for new scope.",
+"per contract + CR",
+"Track the baseline; impact-analyse every new wish; log goodwill."
+],
+[
+"9",
+"PPAP · SOP · series",
+"Process approval, start of production, deliveries, price-downs, updates, EOP.",
+"delivery obligation for years",
+"KPI evidence for homologation; field monitoring; updates and patches."
+]
+]

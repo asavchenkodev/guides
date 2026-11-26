@@ -1,0 +1,9 @@
+<!-- append: s-16-2 -->
+<table id="t-16-2-added">
+<tr><td>Self-supervised pretraining</td><td>The backbone learns from unlabelled images by solving a task whose answer is in the data: match two views, match a moving teacher, or fill in hidden patches.</td></tr>
+<tr><td>Soft-NMS</td><td>Instead of deleting boxes that overlap a kept box, lower their scores by an amount that grows with the overlap, so neighbours in a crowd survive.</td></tr>
+<tr><td>Score calibration</td><td>Making a detector's 0.7 mean "correct 70 % of the time" for the post-processing that ships, per class and distance band.</td></tr>
+<tr><td>Keypoint heatmap</td><td>One map per named point with a blob at its location; the point is the refined peak.</td></tr>
+<tr><td>Grad-CAM</td><td>A coarse map of which region drove a class score, from last-stage feature maps weighted by their gradients; a debugging tool, not proof.</td></tr>
+<tr><td>Adversarial example</td><td>An input changed in the direction that hurts the network most; a few 1/255 per pixel can flip the output while random noise of the same size does nothing.</td></tr>
+</table>

@@ -1,0 +1,6 @@
+60 fps display, 60 Hz sim      avgN=1.00 speed=98% lastAcc=16ms spiral=false lastFrame=18ms/1steps firstOver100=-1 owedMax=37 ticks-hist=6,48,6,0,0,0
+144 fps display (6.9 ms)       avgN=0.42 speed=99% lastAcc=3ms spiral=false lastFrame=7ms/1steps firstOver100=-1 owedMax=25 ticks-hist=35,25,0,0,0,0
+30 fps display (33 ms)         avgN=2.02 speed=99% lastAcc=10ms spiral=false lastFrame=35ms/2steps firstOver100=-1 owedMax=56 ticks-hist=0,9,41,10,0,0
+update 18 ms > step, no cap    avgN=42.50 speed=92% lastAcc=7ms spiral=true lastFrame=3530ms/196steps firstOver100=16 owedMax=3273 ticks-hist=0,5,4,3,2,2
+update 18 ms, cap 4            avgN=3.57 speed=90% lastAcc=15ms spiral=false lastFrame=74ms/4steps firstOver100=-1 owedMax=90 ticks-hist=0,5,4,3,48,0
+update 12 ms, 30 fps, cap 4    avgN=2.07 speed=100% lastAcc=7ms spiral=false lastFrame=35ms/2steps firstOver100=-1 owedMax=59 ticks-hist=0,6,44,10,0,0

@@ -1,0 +1,14 @@
+IoU A-B (GT) 0.56  a1-b1 0.57  a1-a2 0.84  a1-a3 0.72  b1-b2 0.77  a1-b2 0.65
+greedy nt=0.5 sigma=0: TP 2 FP 0 missed 1 | a1:0.93 c1:0.58 f1:0.36 a2:0.00 b1:0.00 a3:0.00 b2:0.00
+greedy nt=0.45 sigma=0: TP 2 FP 0 missed 1 | a1:0.93 c1:0.58 f1:0.36 a2:0.00 b1:0.00 a3:0.00 b2:0.00
+greedy nt=0.6 sigma=0: TP 3 FP 0 missed 0 | a1:0.93 b1:0.81 c1:0.58 f1:0.36 a2:0.00 a3:0.00 b2:0.00
+greedy nt=0.7 sigma=0: TP 3 FP 0 missed 0 | a1:0.93 b1:0.81 c1:0.58 f1:0.36 b2:0.00 a2:0.00 a3:0.00
+greedy nt=0.8 sigma=0: TP 3 FP 1 missed 0 | a1:0.93 b1:0.81 a3:0.71 c1:0.58 f1:0.36 b2:0.00 a2:0.00
+linear nt=0.3 sigma=0: TP 2 FP 0 missed 1 | a1:0.93 c1:0.58 f1:0.36 b1:0.35 a2:0.07 b2:0.02 a3:0.00
+linear nt=0.5 sigma=0: TP 2 FP 0 missed 1 | a1:0.93 c1:0.58 f1:0.36 b1:0.35 a2:0.14 b2:0.02 a3:0.00
+gauss nt=0 sigma=0.3: TP 2 FP 0 missed 1 | a1:0.93 c1:0.58 f1:0.36 b1:0.28 a2:0.04 b2:0.01 a3:0.00
+gauss nt=0 sigma=0.5: TP 3 FP 0 missed 0 | a1:0.93 c1:0.58 b1:0.43 f1:0.36 a2:0.13 b2:0.04 a3:0.01
+gauss nt=0 sigma=0.8: TP 3 FP 0 missed 0 | a1:0.93 c1:0.58 b1:0.54 f1:0.36 a2:0.27 a3:0.12 b2:0.04
+gauss nt=0 sigma=1.2: TP 3 FP 0 missed 0 | a1:0.93 b1:0.62 c1:0.58 a2:0.39 f1:0.36 a3:0.22 b2:0.10
+gauss nt=0 sigma=1.5: TP 3 FP 1 missed 0 | a1:0.93 b1:0.65 c1:0.58 a2:0.46 f1:0.36 a3:0.27 b2:0.15
+linear nt=0.7 sigma=0: TP 3 FP 0 missed 0 | a1:0.93 b1:0.81 c1:0.58 f1:0.36 a2:0.14 b2:0.14 a3:0.01

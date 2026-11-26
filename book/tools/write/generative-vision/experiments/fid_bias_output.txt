@@ -1,0 +1,6 @@
+true FID of shifted model = 10.0 ; true FID of model vs itself = 0.0
+N=  1000  FID(same distribution)=   2.55   FID(shifted, true 10)=  12.56
+N=  2000  FID(same distribution)=   1.42   FID(shifted, true 10)=  11.43
+N=  5000  FID(same distribution)=   0.57   FID(shifted, true 10)=  10.56
+N= 10000  FID(same distribution)=   0.28   FID(shifted, true 10)=  10.28
+N= 20000  FID(same distribution)=   0.14   FID(shifted, true 10)=  10.14

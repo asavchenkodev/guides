@@ -1,0 +1,25 @@
+VERSION ""
+
+NS_ :
+
+BS_:
+
+BU_: ESC ZONE_FL HPC
+
+BO_ 196 VehSpeed: 8 ESC
+ SG_ VehSpeed : 0|16@1+ (0.01,0) [0|655.35] "km/h" HPC,ZONE_FL
+ SG_ VehSpeedValid : 16|1@1+ (1,0) [0|1] "" HPC,ZONE_FL
+ SG_ VehSpeed_Counter : 52|4@1+ (1,0) [0|15] "" HPC,ZONE_FL
+ SG_ VehSpeed_CRC : 56|8@1+ (1,0) [0|255] "" HPC,ZONE_FL
+
+BO_ 128 BrakeReq: 8 HPC
+ SG_ DecelRequest : 0|12@1+ (0.01,-20.48) [-20.48|20.47] "m/s^2" ESC
+ SG_ AebActive : 12|1@1+ (1,0) [0|1] "" ESC
+ SG_ BrakeReq_Counter : 52|4@1+ (1,0) [0|15] "" ESC
+ SG_ BrakeReq_CRC : 56|8@1+ (1,0) [0|255] "" ESC
+
+CM_ BO_ 196 "Vehicle speed from the ESC, 20 ms cycle";
+CM_ BO_ 128 "AEB deceleration request, 10 ms cycle, E2E protected";
+BA_DEF_ BO_ "GenMsgCycleTime" INT 0 65535;
+BA_ "GenMsgCycleTime" BO_ 196 20;
+BA_ "GenMsgCycleTime" BO_ 128 10;

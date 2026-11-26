@@ -1,0 +1,16 @@
+<section class="chapter" id="ch-reading">
+<h2><span class="num">R</span>Further reading</h2>
+<p>All rendered images, the calibration experiment and the EOL pose estimation in this chapter were produced with a purpose-built simulation (ray-traced scene, Kannala–Brandt fisheye model, own bundle adjustment, OpenCV PnP). Quoted regulatory facts: FMVSS 111 (rear image within 2.0 s of selecting reverse; test objects up to 6.1 m behind the bumper) and UN Regulation No. 158 (reversing detection; camera systems showing 0.3–3.5 m behind the vehicle). Industry figures such as tolerances, typical RMS values and latencies are orders of magnitude for orientation and differ between programmes.</p>
+<ul>
+<li>R. Hartley and A. Zisserman, <i>Multiple View Geometry in Computer Vision</i>, Cambridge University Press. Projective geometry, homographies, vanishing points and calibration.</li>
+<li>Z. Zhang, "A flexible new technique for camera calibration," IEEE TPAMI, 2000. Planar-target calibration as used by OpenCV.</li>
+<li>J. Kannala and S. S. Brandt, "A generic camera model and calibration method for conventional, wide-angle, and fish-eye lenses," IEEE TPAMI, 2006.</li>
+<li>D. Scaramuzza, A. Martinelli and R. Siegwart, "A toolbox for easily calibrating omnidirectional cameras," IROS 2006 (OCamCalib).</li>
+<li>C. Mei and P. Rives, "Single view point omnidirectional camera calibration from planar grids," ICRA 2007 (unified camera model).</li>
+<li>B. Khomutenko, G. Garcia and P. Martinet, "An enhanced unified camera model," IEEE RA-L, 2016; V. Usenko, N. Demmel and D. Cremers, "The double sphere camera model," 3DV 2018.</li>
+<li>S. Yogamani et al., "WoodScape: a multi-task, multi-camera fisheye dataset for autonomous driving," ICCV 2019. Real surround-view fisheye data and its polynomial camera model.</li>
+<li>OpenCV documentation: calib3d and the fisheye module (cv::fisheye), including its limits at 90° incidence.</li>
+<li>US FMVSS No. 111 (rear visibility) and UN Regulation No. 158 (devices for reversing motion).</li>
+<li>In this book: <a href="optics.html">Light, lenses and the sensor plane</a> (projection models, focus), <a href="classic-cv.html">Classic computer vision</a> (PnP, RANSAC, bundle adjustment), <a href="calibration-fusion.html">Multi-sensor calibration, synchronisation and fusion</a>, <a href="gles-surround-view.html">GPU programming for automotive surround view</a> (rendering the views) and <a href="bev-perception.html">Bird's-eye view and 3D perception</a> (learned BEV).</li>
+</ul>
+</section>

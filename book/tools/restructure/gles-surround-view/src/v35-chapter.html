@@ -1,0 +1,100 @@
+<!-- after: ch-34 -->
+<section class="chapter" id="ch-35">
+<h2><span class="num">35</span>Vulkan for the OpenGL ES programmer</h2>
+<p class="lead">Vulkan does not draw anything that OpenGL ES cannot draw. It moves decisions that the GLES driver makes behind the application's back (when to compile, where to allocate, when to wait, how to order work) into the application's code. That costs code and care, and buys predictable timing, cheap multi-threaded submission and explicit control over memory and synchronisation, which is why new automotive HMI engines and safety-relevant renderers move to it.</p>
+
+<section id="s-35-1">
+<h3><span class="num">35.1</span>Why Vulkan exists</h3>
+<p>OpenGL ES is a state machine with an implicit stream of commands. The application sets state (bind this texture, use this program, enable blending) and calls <code>glDraw*</code>; the driver must then work out what the combination means for the hardware. At draw time it validates the state, may discover that this blend mode plus this framebuffer format needs a different shader variant and compile it on the spot, tracks which buffers the GPU is still reading so that a <code>glBufferSubData</code> does not overwrite them, and inserts waits and cache flushes where it guesses they are needed. All of that is invisible and mostly correct, and it has three costs for embedded real-time rendering: CPU time per draw call, a single thread per context, and timing surprises, the frame that suddenly takes 30&nbsp;ms because the driver compiled a shader variant or reallocated a buffer.</p>
+<p>Vulkan, released by Khronos in 2016 and now at version 1.4, makes these decisions explicit. All state that affects shader compilation is baked into a pipeline object created ahead of time; memory is allocated and bound by the application; work is recorded into command buffers, on any number of threads, and submitted to queues; and every dependency between pieces of work is declared with fences, semaphores and barriers. The driver becomes thin and predictable. The application becomes responsible for correctness, and errors that GLES would have absorbed become corrupted frames or hangs, which is why development always runs with the validation layers enabled.</p>
+<div class="box why"><span class="box-title">Why it matters</span><p>In a camera-display system the GPU is a shared, asynchronous engine with hard deadlines. An API in which nothing happens implicitly is easier to reason about for timing, for safety arguments (the basis of Vulkan SC, section 35.7) and for sharing buffers and fences with the camera, the display and other engines.</p></div>
+</section>
+
+<section id="s-35-2">
+<h3><span class="num">35.2</span>The object model in one picture</h3>
+<p>Vulkan has more object types than GLES, but each corresponds to something the GLES driver had internally. Figure 35.1 groups them by role. The <b>instance</b> loads the driver; <b>physical devices</b> are the GPUs with their limits and memory types; the logical <b>device</b> is an open connection to one of them, from which <b>queues</b> are taken. <b>Buffers</b> and <b>images</b> are only descriptions until <b>device memory</b> is allocated and bound to them; <b>image views</b> and <b>samplers</b> say how shaders see them. Shaders arrive as SPIR-V in <b>shader modules</b>; a <b>pipeline</b> combines them with all fixed-function state; <b>descriptor sets</b>, laid out by a <b>pipeline layout</b>, bind resources to the shader's <code>set</code>/<code>binding</code> slots. Work is recorded in <b>command buffers</b> and ordered with <b>fences</b> (GPU to CPU), <b>semaphores</b> (queue to queue, and to the presentation engine) and <b>pipeline barriers</b> (inside a queue). The <b>swapchain</b> replaces the EGL window surface.</p>
+<figure id="f-35-1" class="paper"><!--FIG:vk-objects-->
+<figcaption><b>Figure 35.1</b> The main Vulkan objects and the GLES concept each one makes explicit. Most of the right-hand column is not visible in GLES at all; it lived inside the driver.</figcaption></figure>
+<p>Two of these change how code is structured more than the rest. Pipelines are immutable and expensive to create, so an application creates all the pipelines it will need at start-up (one per combination of shaders, vertex layout, blend, depth and render-target formats), not at the first draw. And memory is allocated in large blocks and sub-allocated by the application or a library such as the Vulkan Memory Allocator, because the number of separate allocations is limited (the <code>maxMemoryAllocationCount</code> limit is commonly 4096) and each one is slow.</p>
+</section>
+
+<section id="s-35-3">
+<h3><span class="num">35.3</span>One frame, call by call</h3>
+<p>The clearest way to see the difference is to put one frame of the surround-view renderer side by side (Figure 35.2). In GLES the frame is a sequence of state changes and draws ending in <code>eglSwapBuffers</code>; waiting for a free buffer, choosing the back buffer, flushing and ordering are implicit. In Vulkan each of those steps is a call the application makes.</p>
+<figure id="f-35-2" class="paper"><!--FIG:vk-frame-->
+<figcaption><b>Figure 35.2</b> The same frame in OpenGL ES and in Vulkan. Grey boxes are work the GLES driver does implicitly at a time it chooses; in Vulkan the application does it explicitly. The rendering commands in the middle are almost one to one.</figcaption></figure>
+<pre class="hl"><code class="language-c">/* Per frame-in-flight slot: command buffer, fence (created signalled), "acquired" semaphore, uniform buffer.
+   Per swapchain image: "rendered" semaphore. FRAMES_IN_FLIGHT = 2. */
+void draw_frame(void) {
+    Slot *s = &amp;slot[frame % FRAMES_IN_FLIGHT];
+    vkWaitForFences(dev, 1, &amp;s-&gt;fence, VK_TRUE, UINT64_MAX);     /* GPU is done with this slot's resources */
+    uint32_t img;
+    vkAcquireNextImageKHR(dev, swapchain, UINT64_MAX, s-&gt;acquired, VK_NULL_HANDLE, &amp;img);
+    vkResetFences(dev, 1, &amp;s-&gt;fence);                             /* only after a successful acquire */
+    memcpy(s-&gt;ubo_mapped, &amp;per_frame, sizeof per_frame);          /* this slot's copy, no driver renaming */
+
+    vkResetCommandBuffer(s-&gt;cmd, 0);
+    vkBeginCommandBuffer(s-&gt;cmd, &amp;begin_info);
+    to_layout(s-&gt;cmd, sc_image[img], VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL);
+    vkCmdBeginRendering(s-&gt;cmd, &amp;rendering_info[img]);           /* dynamic rendering, core in 1.3 */
+    vkCmdBindPipeline(s-&gt;cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, bowl_pipeline);
+    vkCmdBindDescriptorSets(s-&gt;cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, layout, 0, 1, &amp;s-&gt;set, 0, NULL);
+    vkCmdBindVertexBuffers(s-&gt;cmd, 0, 1, &amp;bowl_vbo, &amp;zero);
+    vkCmdBindIndexBuffer(s-&gt;cmd, bowl_ibo, 0, VK_INDEX_TYPE_UINT32);
+    vkCmdDrawIndexed(s-&gt;cmd, bowl_index_count, 1, 0, 0, 0);
+    vkCmdEndRendering(s-&gt;cmd);
+    to_layout(s-&gt;cmd, sc_image[img], VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, VK_IMAGE_LAYOUT_PRESENT_SRC_KHR);
+    vkEndCommandBuffer(s-&gt;cmd);
+
+    VkPipelineStageFlags wait_at = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
+    VkSubmitInfo si = { VK_STRUCTURE_TYPE_SUBMIT_INFO,
+        .waitSemaphoreCount = 1, .pWaitSemaphores = &amp;s-&gt;acquired, .pWaitDstStageMask = &amp;wait_at,
+        .commandBufferCount = 1, .pCommandBuffers = &amp;s-&gt;cmd,
+        .signalSemaphoreCount = 1, .pSignalSemaphores = &amp;rendered[img] };
+    vkQueueSubmit(queue, 1, &amp;si, s-&gt;fence);
+    VkPresentInfoKHR pi = { VK_STRUCTURE_TYPE_PRESENT_INFO_KHR,
+        .waitSemaphoreCount = 1, .pWaitSemaphores = &amp;rendered[img],
+        .swapchainCount = 1, .pSwapchains = &amp;swapchain, .pImageIndices = &amp;img };
+    vkQueuePresentKHR(queue, &amp;pi);
+    frame++;
+}</code></pre>
+<p>Three details in this loop carry most of the learning. The <b>acquire semaphore</b> exists because the presentation engine may still be scanning out the image it hands back; the colour-output stage waits on it, but the vertex work of the frame can start before. The fence is reset only after a successful acquire, so that an out-of-date swapchain (window resized, display reconfigured) does not leave a fence that will never be signalled. And the per-frame uniform buffer has one copy per slot: in GLES, <code>glBufferSubData</code> on a buffer the GPU is still reading makes the driver silently copy or stall; in Vulkan, writing the slot that the fence just released is safe by construction and anything else is a bug.</p>
+<div class="box practice"><span class="box-title">In practice</span><p>Few teams write this loop by hand more than once. HMI engines and frameworks have their own Vulkan back ends, and libraries such as the Vulkan Memory Allocator and helpers for swapchains and pipelines remove most boilerplate. What remains essential is understanding the model, because bugs show up as synchronisation errors that only someone who knows what the frame is waiting on can find.</p></div>
+</section>
+
+<section id="s-35-4">
+<h3><span class="num">35.4</span>Synchronisation made explicit</h3>
+<p>The CPU should run ahead of the GPU by a bounded amount: enough to keep the GPU busy, not so much that latency grows (<a href="camera-gpu-display.html#s-9-4">Camera, ISP, GPU and display 9.4</a>). Vulkan applications express this with <b>frames in flight</b> (Figure 35.3). With two slots, the CPU records frame N+1 while the GPU renders frame N; before reusing slot 0 for frame N+2 it waits on slot 0's fence. Everything that changes per frame (command buffer, uniform data, descriptor sets referencing them) exists once per slot.</p>
+<figure id="f-35-3" class="paper"><!--FIG:vk-inflight-->
+<figcaption><b>Figure 35.3</b> Two frames in flight on a 60&nbsp;Hz display. The CPU records F2 only after the fence of slot 0 signals that the GPU finished F0, so it can never overwrite data the GPU still reads, and it can never run more than two frames ahead.</figcaption></figure>
+<p>Three mechanisms cover the different directions of waiting. A <b>fence</b> is signalled by the GPU and waited on by the CPU. A <b>semaphore</b> is signalled by one queue operation and waited on by another, on the GPU side, without the CPU in between: acquire to render, render to present, or a compute queue to a graphics queue. <b>Timeline semaphores</b> (core since Vulkan 1.2) carry a 64-bit counter instead of a binary state, so one object can express "frame 1234 is done" for any number of waiters, CPU or GPU. Inside one queue, <b>pipeline barriers</b> order commands and make memory writes visible; for images they also perform <b>layout transitions</b>, telling the driver that an image is about to change role (render target, sampled texture, transfer destination, presentation), which on many GPUs means decompressing or reorganising it.</p>
+<div class="box pitfall"><span class="box-title">Pitfall</span><p>The typical Vulkan synchronisation bug produces correct images on the developer's GPU and flickering on the target, because a missing barrier is only harmful when the hardware actually overlaps the two operations. Run the validation layers with synchronisation validation enabled during development and in CI; it reports read-after-write and write-after-write hazards that no amount of visual testing would catch reliably.</p></div>
+</section>
+
+<section id="s-35-5">
+<h3><span class="num">35.5</span>Pipelines, shaders and start-up time</h3>
+<p>In GLES the shader source is compiled by the driver at run time, and the driver may compile again when state that it folds into the shader changes. In Vulkan the application ships SPIR-V, an intermediate representation compiled offline, and creates pipeline objects that contain everything the driver needs to generate final GPU code. Pipeline creation is where the expensive compilation happens, and the application decides when: at start-up, on a loading thread, never in the frame loop.</p>
+<p>For a car, start-up time is a requirement, not a convenience (<a href="camera-gpu-display.html#s-12-1">Camera, ISP, GPU and display 12.1</a>). The standard tool is the <b>pipeline cache</b>: after the pipelines are created once, the driver's compiled binaries are serialised with <code>vkGetPipelineCacheData</code> and stored; on the next boot the application passes them back and pipeline creation becomes a lookup. The cache is only valid for the same GPU and driver version (its header contains the vendor, device and a cache UUID), so production systems generate it per software release on the target hardware, or at first boot, and must treat a mismatch as normal rather than as an error. Since 2022 two extensions reduce the cost of many state combinations: <code>VK_EXT_graphics_pipeline_library</code> builds pipelines from separately compiled parts, and <code>VK_EXT_shader_object</code> drops the pipeline object for applications that prefer GLES-style binding of individual shaders with dynamic state.</p>
+<div class="box numbers"><span class="box-title">Numbers</span><p>The histogram compute shader is 2,776 bytes of SPIR-V. On the test machine the Vulkan driver reported version 1.4 and a limit of 1024 invocations per work group, the same limit the GLES driver reported (<code>experiments/hist_vk_output.txt</code>, <code>hist_gles_output.txt</code>, Mesa on a CPU; absolute timings from it would mean nothing).</p></div>
+</section>
+
+<section id="s-35-6">
+<h3><span class="num">35.6</span>Camera frames into Vulkan without copies</h3>
+<p>The zero-copy path of chapter 8, dma-buf to EGLImage to external texture, has a Vulkan equivalent built from extensions. The dma-buf file descriptor is imported as device memory with <code>VK_KHR_external_memory_fd</code> and <code>VK_EXT_external_memory_dma_buf</code>. The image is created with <code>VK_EXT_image_drm_format_modifier</code>, which lets the application state the exact DRM format modifier (linear, tiled, compressed) and the per-plane offsets and strides, the same information the <code>EGL_DMA_BUF_PLANE*</code> attributes carry. For NV12 or NV16, a <b>sampler YCbCr conversion</b> object (core since Vulkan 1.1) describes the colour model (BT.601 or BT.709), the range (narrow or full) and the chroma siting, and must be attached to the sampler as an immutable sampler in the descriptor set layout; the texture unit then returns RGB, like <code>samplerExternalOES</code> in GLES (<a href="gles-surround-view.html#s-7-4">section 7.4</a>).</p>
+<p>Synchronisation and ownership complete the picture. The camera driver signals completion with a dma-fence; exported as a sync_file, it can be imported into a Vulkan semaphore with <code>VK_KHR_external_semaphore_fd</code>, so the GPU waits for the capture without the CPU blocking. And because the buffer belongs to an engine outside Vulkan, the application transfers ownership with a queue-family barrier from <code>VK_QUEUE_FAMILY_FOREIGN_EXT</code> before sampling and back after, which is the point where the driver may need to handle compression or caches. The result is the same as with EGLImage, with every assumption written down: more code, but no guessing by the driver about formats, colour space or when the buffer is safe to read.</p>
+<div class="box detail"><span class="box-title">Interesting detail</span><p>The immutable-sampler rule exists because the YCbCr conversion may be compiled into the shader on some hardware: the driver must know the conversion when it builds the pipeline, not when a descriptor is updated. It is a small example of the Vulkan principle that everything affecting code generation is fixed at pipeline creation.</p></div>
+</section>
+
+<section id="s-35-7">
+<h3><span class="num">35.7</span>Vulkan SC and choosing an API</h3>
+<p>Vulkan SC 1.0, released by Khronos in March 2022, is a profile of Vulkan 1.2 for safety-critical systems and the successor of OpenGL SC 2.0. It takes Vulkan's explicitness further, in the direction a safety argument needs. All pipelines are compiled offline: the application ships a pipeline cache produced by an offline compiler and creates pipelines from it, so no shader compiler runs on the target. Memory for objects is reserved up front: at device creation the application declares the maximum number of each object type and the pool sizes it will use, so there is no unbounded allocation at run time. Features with little value for safety-critical use are removed, and a fault-reporting mechanism is added. The result is a renderer whose resource use and code paths can be analysed statically, which is what an ISO 26262 argument for, say, a cluster renderer needs.</p>
+<table class="rows"><thead><tr><th>Situation</th><th>Practical choice</th></tr></thead><tbody>
+<tr><th scope="row">Existing surround view or camera views on GLES, vendor samples in GLES</th><td>Stay on GLES; it is simpler, well supported, and the camera import is short. Move when a concrete limit (CPU cost, timing jitter, safety) appears.</td></tr>
+<tr><th scope="row">New HMI or 3D engine, several threads producing work, Android Automotive</th><td>Vulkan, usually through the engine's back end; on Android it is the platform's primary low-level graphics API.</td></tr>
+<tr><th scope="row">Safety-relevant rendering (cluster telltales drawn by the GPU, ASIL camera views)</th><td>Vulkan SC where the platform offers a qualified driver; otherwise a non-GPU safety renderer (<a href="camera-gpu-display.html#s-hmi-4">Camera, ISP, GPU and display 14.4</a>).</td></tr>
+<tr><th scope="row">Mixed: legacy GLES code on a Vulkan-first platform</th><td>Layered GLES implementations such as ANGLE (GLES on Vulkan) or Mesa's Zink (OpenGL on Vulkan) keep old code running.</td></tr>
+</tbody></table>
+<div class="box talk"><span class="box-title">Talk track</span><p>"Vulkan doesn't draw anything GLES can't; it moves the driver's hidden decisions into our code. Pipelines are compiled ahead of time and cached, memory is allocated by us, and every dependency is a fence, semaphore or barrier we write. That gives predictable frame times, multi-threaded recording and explicit zero-copy import of camera buffers, at the cost of more code and a strict discipline backed by the validation layers. Vulkan SC adds offline-only pipelines and fixed memory reservations, which is what a safety argument needs."</p></div>
+</section>
+<p class="see">Not in this chapter: Vulkan compute compared with CUDA and OpenCL belongs to <a href="gpu-cuda.html#s-11-4">GPU computing and CUDA 11.4</a>; engine-level render graphs to <a href="game-engines.html">Game engines</a>.</p>
+</section>

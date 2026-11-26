@@ -1,0 +1,24 @@
+<!-- append: ch-14 -->
+<section id="s-14-x5">
+<h3>Numbers and one-liners for Chapters 14 to 19</h3>
+<table>
+<tr><th>Topic</th><th>Number or rule</th><th>One-sentence explanation</th></tr>
+<tr><td>Poisson</td><td>variance = mean; \(P(0) = e^{-\lambda}\)</td><td>Rare independent events: spread is the square root of the count, and they arrive in clumps.</td></tr>
+<tr><td>At least one</td><td>\(1 - (1-p)^n\); \(10^{-5}\)/frame → 66%/hour at 30 fps</td><td>Per-frame rates must be converted to per-hour or per-km before judging them.</td></tr>
+<tr><td>Birthday</td><td>50% collision at \(\approx 1.18\sqrt{N}\) items</td><td>16-bit random IDs collide among 300 objects; collisions come much earlier than intuition says.</td></tr>
+<tr><td>Uniform rounding</td><td>RMS = \(\Delta/\sqrt{12}\); \(6.02N + 1.76\) dB</td><td>Each bit of precision buys 6 dB, as long as the signal is busy enough or dithered.</td></tr>
+<tr><td>Fleet failures</td><td>\(N_{veh} \times h \times \lambda\)</td><td>100 FIT × 100 000 cars × 500 h/year = 5 failures a year.</td></tr>
+<tr><td>Cross-entropy</td><td>\(-\ln p_{true}\); gradient \(p - y\)</td><td>The surprise at the right answer; logits (2, 1, 0.1) give 0.417 nats for the first class.</td></tr>
+<tr><td>KL divergence</td><td>\(H(y,p) = H(y) + D_{KL}(y\|p)\); asymmetric</td><td>Extra cost of the wrong model; forward KL covers, reverse KL picks a mode.</td></tr>
+<tr><td>Zero-failure test</td><td>\(n \approx 3/p\) (95%), \(4.6/p\) (99%)</td><td>30 000 independent objects without a miss support a miss rate below \(10^{-4}\).</td></tr>
+<tr><td>Allowed failures</td><td>\(k\) = 0, 1, 2, 3: factors 3.00, 4.74, 6.30, 7.75</td><td>Testing more and allowing a few failures lets good systems pass.</td></tr>
+<tr><td>Interval for a rate</td><td>Wilson or Clopper–Pearson, not Wald</td><td>Near 0% or 100% the textbook interval is too narrow and can leave [0, 1].</td></tr>
+<tr><td>Paired comparison</td><td>McNemar: \((|b - c| - 1)^2/(b + c)\)</td><td>Only disagreements carry information; pairing nearly tripled the evidence in the example.</td></tr>
+<tr><td>Multiple slices</td><td>\(1 - 0.95^{20} = 64\%\)</td><td>Test 20 slices and one will look significant by chance.</td></tr>
+<tr><td>Correlated frames</td><td>design effect \(1 + (m-1)\rho\)</td><td>Bootstrap over drives; naive frame-level intervals covered the truth only half the time.</td></tr>
+<tr><td>Lie groups</td><td>\(R \leftarrow R\exp(\hat\delta)\)</td><td>Step in the 3-dimensional tangent space, apply by composition; no gimbal lock, no re-normalising.</td></tr>
+<tr><td>Autodiff</td><td>forward: cost × inputs; reverse: cost × outputs</td><td>Ceres uses forward Jets for small residual blocks; training uses reverse mode for one scalar loss.</td></tr>
+<tr><td>Finite differences</td><td>best \(h \approx 10^{-8}\) (forward), \(10^{-5}\) (central)</td><td>Smaller steps lose to rounding; use them to test derivatives, not to compute them.</td></tr>
+<tr><td>Bundle adjustment</td><td>Cauchy at noise scale; Schur solver; fixed gauge</td><td>Cauchy recovered 0.61 px where squared loss failed; Schur was ~500× faster than dense QR.</td></tr>
+</table>
+</section>

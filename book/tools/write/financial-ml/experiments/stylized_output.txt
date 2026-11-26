@@ -1,0 +1,20 @@
+== S&P 500 monthly (Shiller) 1950-2026, log returns of monthly averages: n=920 mean=0.665% sd=3.503% kurtosis=7.8 (normal 3) min=-22.8% max=11.4%
+   acf(r)   lag1..3: +0.214 -0.011 +0.025  95% band ± 0.065
+   acf(|r|) lag1..3: +0.114 +0.064 +0.063  lag12: +0.005
+   |z|>3: observed 12, normal expects 2.48
+   |z|>4: observed 3, normal expects 0.06
+   |z|>5: observed 2, normal expects 0.00
+== S&P 500 monthly (Shiller) 1871-2026: n=1868 mean=0.399% sd=4.043% kurtosis=14.2 (normal 3) min=-30.8% max=40.7%
+   acf(r)   lag1..3: +0.274 +0.001 -0.040  95% band ± 0.045
+   acf(|r|) lag1..3: +0.199 +0.152 +0.128  lag12: +0.145
+   |z|>3: observed 27, normal expects 5.04
+   |z|>4: observed 10, normal expects 0.12
+   |z|>5: observed 7, normal expects 0.00
+   largest monthly falls (full): 1929-11 -30.8%, 1932-04 -27.4%, 2008-10 -22.8%, 2020-03 -21.2%, 1931-12 -20.8%
+== AAPL daily 2015-02..2017-02 (adjusted close): n=505 mean=0.019% sd=1.528% kurtosis=6.1 (normal 3) min=-6.8% max=6.3%
+   acf(r)   lag1..3: +0.015 -0.029 -0.039  95% band ± 0.087
+   acf(|r|) lag1..3: +0.139 +0.070 +0.116  lag12: +0.013
+   |z|>3: observed 9, normal expects 1.36
+   |z|>4: observed 4, normal expects 0.03
+   |z|>5: observed 0, normal expects 0.00
+   rolling 21-day annualised vol: min 8% max 47%

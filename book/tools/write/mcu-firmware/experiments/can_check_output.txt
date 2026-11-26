@@ -1,0 +1,4 @@
+firmware bytes : F9 06 B2 00 00 00 01 60
+decoded via DBC: {'YawRate': 17.85, 'AccelX': 0.178, 'Alive': 1, 'Crc': 96}
+CRC over bytes 0..6 = 0x60 (byte 7 is 0x60)
+expected yaw 20*(1-0.8^10) = 17.853  accel 410/2048*(1-0.8^10) = 0.1787

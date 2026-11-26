@@ -1,0 +1,21 @@
+== strict
+input hash 1cc68340
+sum forward  91323888 (bits 4cae2fbe)
+sum backward 91325232 (bits 4cae3066)
+sum 4 lanes  91325152 (bits 4cae305c)
+a*b+c = -1.1920929e-07 (bits b4000000)  fmaf = -1.1920946e-07
+1-ulp perturbation: >1 cm after 85 steps (1.4 s), >1 m after 90 steps (1.5 s)
+== fma
+input hash 5e7e0d39
+sum forward  91323888 (bits 4cae2fbe)
+sum backward 91325408 (bits 4cae307c)
+sum 4 lanes  91325192 (bits 4cae3061)
+a*b+c = -1.1920946e-07 (bits b400000c)  fmaf = -1.1920946e-07
+1-ulp perturbation: >1 cm after 89 steps (1.5 s), >1 m after 98 steps (1.6 s)
+== fast
+input hash 5e7e0d39
+sum forward  91324960 (bits 4cae3044)
+sum backward 91325264 (bits 4cae306a)
+sum 4 lanes  91325192 (bits 4cae3061)
+a*b+c = -1.1920946e-07 (bits b400000c)  fmaf = -1.1920946e-07
+1-ulp perturbation: >1 cm after 90 steps (1.5 s), >1 m after 96 steps (1.6 s)

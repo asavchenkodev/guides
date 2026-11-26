@@ -1,0 +1,6 @@
+# full run (first Krauss seed=1 line lost to output truncation; see sumo_det_output.txt for two identical seed=1 runs)
+Krauss seed=1  steps=12000  mean speed 48.2 km/h  5th-pct time headway 1.01 s  8x real time  state hash b7bfe8e29a7d
+Krauss seed=2  steps=12000  mean speed 47.1 km/h  5th-pct time headway 1.01 s  7x real time  state hash 7841a735e3b7
+IDM    seed=1  steps=12000  mean speed 45.3 km/h  5th-pct time headway 1.22 s  7x real time  state hash b12612d74d3c
+
+[exited with code 0]

@@ -1,0 +1,865 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="guide-id" content="algorithms">
+<meta name="guide-version" content="2026-11-06">
+<title>Data structures, algorithms and complexity</title>
+<!-- book:head -->
+<!-- /book:head -->
+</head>
+<body>
+<div class="g-layout">
+<nav class="g-toc" aria-label="Contents"></nav>
+<main class="g-doc" data-guide>
+<header class="g-title">
+  <div class="kicker"></div>
+  <h1>Data structures, algorithms and complexity</h1>
+  <p class="subtitle">How the classic structures lie in memory, why each one exists, and how to recognise which algorithm a problem needs. The chapter starts with complexity analysis and the reasons cache behaviour can beat the textbook answer, walks through arrays, lists, ring buffers, hash tables, heaps, search trees, tries, union-find and graphs, then sorting, searching and the recurring algorithm patterns, bit manipulation, and a step-by-step method for unfamiliar problems with worked C++ solutions. The running example is the backend of an online shop: its request log, session cache, rate limiter, search box, job scheduler, build graph and delivery routing each need a different structure.</p>
+</header>
+
+<section class="chapter" id="ch-1">
+<h2><span class="num">1</span>Complexity: how cost grows with the input</h2>
+<p class="lead">A data structure is a decision about how data lies in memory, and an algorithm is a decision about the order in which you touch it. Complexity analysis is the vocabulary for comparing those decisions before you have measured anything: it says how the cost grows when the input grows, which is what decides whether a design survives contact with production data.</p>
+
+<section id="s-1-1">
+<h3><span class="num">1.1</span>Why this still matters when the library has everything</h3>
+<p>Every mainstream language ships a sorted map, a hash map, a priority queue and a sort routine, so it is fair to ask why an engineer should still know how they work. The answer is that the library gives you the parts but not the choice. The shop backend in this chapter keeps a log of every request, a cache of logged-in sessions, a rate limiter per client, a search box that suggests products as you type, a scheduler that runs delayed jobs, a build that compiles its services in dependency order, and a routing service that plans deliveries. Each of these has a natural structure, and picking the wrong one rarely fails a test. It fails later, when the input is a hundred times larger than on the developer's laptop: the session lookup that scanned a list was fine with 50 users and takes the site down with 50 000; the "find duplicates" job that compared every pair finished in a second on test data and runs for hours on the real export.</p>
+<p>The second reason is that the structures teach a way of thinking that transfers. Almost every performance problem is one of a handful of shapes: work repeated that could be remembered, a search that scans when it could jump, data scattered when it could be contiguous, or a quadratic loop hiding inside a linear-looking one. Once you can see those shapes, you find them in code reviews, in system designs and in the profiles of slow programs.</p>
+<div class="box why"><span class="box-title">Why it matters</span><p>The cost of a wrong structure grows with the data, so it shows up in production rather than in review. Knowing the structures in memory is what lets you predict that cost instead of discovering it.</p></div>
+</section>
+
+<section id="s-1-2">
+<h3><span class="num">1.2</span>Big-O counts how work grows, not how long it takes</h3>
+<p>Measuring a program tells you how long it took on one machine with one input. Complexity analysis asks a different question: if the input doubles, what happens to the work? To answer it, we count the basic steps an algorithm performs (comparisons, memory reads, loop iterations) as a function of the input size <i>n</i>, and then keep only the term that dominates for large <i>n</i>. A loop that runs 3<i>n</i> + 20 steps and one that runs <i>n</i>/2 steps are both <b>O(<i>n</i>)</b>: double the input and the work doubles. A loop nested inside another over the same data is O(<i>n</i>²): double the input and the work quadruples.</p>
+<p>Formally, <i>f</i>(<i>n</i>) = O(<i>g</i>(<i>n</i>)) means that beyond some size, <i>f</i> is at most a constant times <i>g</i>. It is an upper bound. Its siblings are Ω (a lower bound: at least a constant times <i>g</i>) and Θ (both at once: the growth rate exactly). In everyday engineering speech "O" is used loosely to mean Θ, "this is O(<i>n</i> log <i>n</i>)", and that is fine as long as you know the difference when someone asks for a lower bound, as in the proof that comparison sorting needs Ω(<i>n</i> log <i>n</i>) comparisons (Section 6.1).</p>
+<p>The constants we drop are not unimportant; they are just not what complexity is for. Complexity tells you which algorithms are even in the race at your input size; constants, memory layout and the hardware decide the winner among those that are. Figure 1.1 makes the first part concrete: move the slider and watch which classes stay inside a 100 ms budget at 10⁹ simple operations per second, roughly what one modern core manages.</p>
+<figure id="f-1-1" class="paper"><!--FIG:growth-->
+<div class="g-controls" data-no-mark>
+  <label>Input size <input type="range" id="gr-k" min="1" max="9" step="1" value="6"> <output for="gr-k">n = 1,000,000</output></label>
+</div>
+<p data-no-mark id="gr-read" style="font-size:.9rem;line-height:1.55"></p>
+<figcaption><b>Figure 1.1</b> Running time of each complexity class at 10⁹ operations per second, on a log time axis. At <i>n</i> = 1 000 everything except 2ⁿ is instant. At a million, n log n takes 20 ms but n² takes 17 minutes. At a billion, even a linear pass costs a second. Constants shift the bars a little; the class decides which side of the budget line they land on.</figcaption></figure>
+<p>Three refinements matter in practice. First, <b>which case</b>: an algorithm can have different best, average and worst cases. Quicksort averages O(<i>n</i> log <i>n</i>) but degrades to O(<i>n</i>²) on unlucky pivots; a hash table lookup averages O(1) but is O(<i>n</i>) when every key collides. When latency guarantees matter (a real-time loop, a request served under an SLA, a server facing hostile input) the worst case is the one you design for. Second, <b>which n</b>: graph algorithms have two sizes, nodes <i>V</i> and edges <i>E</i>, and "O(<i>V</i> + <i>E</i>)" is not the same as "O(<i>V</i>²)" for a sparse graph. String problems often have the text length <i>n</i> and the pattern length <i>m</i>. Third, <b>what a step costs</b>: Big-O silently assumes each basic step costs about the same. On real hardware a memory read costs anything from 1 ns to 100 ns depending on where the data is, which is the subject of Section 1.6.</p>
+<div class="box pitfall"><span class="box-title">Pitfall</span><p>Hidden loops. <code>vector::erase</code> at the front, <code>string</code> concatenation in a loop, <code>list.size()</code> in some older libraries, <code>std::find</code> inside a loop and <code>in</code> on a Python list are all linear. A loop that calls one of them is quadratic even though it looks like a single pass.</p></div>
+</section>
+
+<section id="s-1-3">
+<h3><span class="num">1.3</span>The handful of classes you meet in practice</h3>
+<p>Almost every algorithm in this chapter falls into one of seven growth classes, and each has a typical shape of code behind it. Learning to see the shape is faster than doing the algebra.</p>
+<table class="rows"><thead><tr><th>Class</th><th>Typical shape</th><th>Examples</th><th>Feasible n in ~1 s</th></tr></thead>
+<tbody>
+<tr><th scope="row">O(1)</th><td>direct index or hash, fixed work</td><td>array access, hash lookup (average), push to a stack</td><td>any</td></tr>
+<tr><th scope="row">O(log n)</th><td>halve the problem each step</td><td>binary search, balanced-tree lookup, heap push/pop</td><td>any</td></tr>
+<tr><th scope="row">O(n)</th><td>one pass, constant work per element</td><td>sum, find max, two pointers, sliding window, BFS/DFS (O(V+E))</td><td>~10⁸–10⁹</td></tr>
+<tr><th scope="row">O(n log n)</th><td>sort, or n operations on a heap/tree</td><td>merge sort, std::sort, Dijkstra with a heap, building an index</td><td>~10⁷–10⁸</td></tr>
+<tr><th scope="row">O(n²)</th><td>all pairs, nested loop over the data</td><td>naive duplicate check, insertion sort, many 2-D DP tables</td><td>~10⁴</td></tr>
+<tr><th scope="row">O(n³)</th><td>triple loop</td><td>naive matrix multiply, Floyd–Warshall all-pairs shortest paths</td><td>~500–1000</td></tr>
+<tr><th scope="row">O(2ⁿ), O(n!)</th><td>try every subset / ordering</td><td>brute-force subsets, permutations, travelling salesman by enumeration</td><td>~25 / ~11</td></tr>
+</tbody></table>
+<p>The last column is the most useful thing in this section when a problem states its input size. When the problem statement says <i>n</i> ≤ 10⁵, the intended solution is O(<i>n</i> log <i>n</i>) or better; when it says <i>n</i> ≤ 20, exponential search over subsets is expected; when it says <i>n</i> ≤ 500, a cubic DP is fine. The constraint is a hint about the algorithm.</p>
+<div class="box numbers"><span class="box-title">Numbers</span><p>log₂ of a thousand is 10, of a million 20, of a billion 30. That is why logarithmic structures feel like O(1): a balanced tree over every person on Earth is only 33 levels deep.</p></div>
+</section>
+
+<section id="s-1-4">
+<h3><span class="num">1.4</span>Amortised cost: why push_back is O(1) even though it sometimes copies everything</h3>
+<p>A <code>std::vector</code> keeps its elements in one heap block with some spare capacity at the end. Appending writes into the spare slot, which is O(1). When the block is full, the vector allocates a larger one, moves every element across and frees the old block, which is O(<i>n</i>) for that one push. Saying "push_back is O(<i>n</i>) in the worst case" is true but misleading, because the expensive pushes are rare and get rarer as the vector grows.</p>
+<p><b>Amortised analysis</b> averages the cost over a whole sequence of operations instead of looking at one. If the capacity doubles each time it runs out, the copies happen at sizes 1, 2, 4, 8, …, and the total number of elements ever moved while pushing <i>n</i> elements is 1 + 2 + 4 + … + <i>n</i>/2 &lt; <i>n</i>. Add the <i>n</i> writes of the new elements themselves and the total work is under 2<i>n</i>, or O(1) per push on average, with no probability involved. Figure 1.2 shows the pattern: most bars are a single unit of work, and the tall ones are spaced exponentially further apart.</p>
+<figure id="f-1-2" class="paper"><!--FIG:amortized--><figcaption><b>Figure 1.2</b> The cost of each of 33 push_back calls into a vector that doubles its capacity. Teal is the write of the new element, amber the move of all existing elements into a new block. The expensive pushes double in cost but also double in spacing, so the average stays constant.</figcaption></figure>
+<p>The experiment for this chapter pushed 2²⁰ ints into an empty <code>std::vector</code> with GCC 13: 21 reallocations, 1 048 575 element moves in total, which is exactly one move per push on average. The growth factor is an implementation choice. libstdc++ and libc++ double; MSVC grows by 1.5×, which wastes less memory and lets a freed block be reused by a later allocation, at the price of a few more reallocations. Any constant factor greater than 1 gives amortised O(1); growing by a fixed amount (say 100 elements each time) does not, and makes <i>n</i> pushes cost O(<i>n</i>²).</p>
+<div class="box pitfall"><span class="box-title">Pitfall</span><p>Amortised O(1) is not real-time O(1). One push in a million still copies the whole vector, and in a latency-sensitive loop that single spike is what you see in the 99.99th percentile. Call <code>reserve()</code> when the size is known, or use a structure with a fixed capacity. Every reallocation also invalidates all pointers, references and iterators into the vector.</p></div>
+<div class="box talk"><span class="box-title">Talk track</span><p>"Amortised O(1) means a sequence of n operations costs O(n) in total, even if a single one is expensive. Vector doubling is the classic case: the copies form a geometric series that sums to less than n. It's a guarantee about throughput, not about the latency of any one call."</p></div>
+</section>
+
+<section id="s-1-5">
+<h3><span class="num">1.5</span>Space complexity counts the extra memory, including the stack</h3>
+<p>Space complexity measures the memory an algorithm needs beyond its input. Merge sort needs an O(<i>n</i>) buffer; heapsort sorts in place with O(1) extra; a hash set used to detect duplicates costs O(<i>n</i>) memory to save O(<i>n</i>) time per query. The trade of memory for time is the most common optimisation in this chapter, and saying it out loud ("I'll spend O(<i>n</i>) memory on a hash set to get from O(<i>n</i>²) to O(<i>n</i>)") is what makes the choice reviewable.</p>
+<p>Recursion uses memory that does not appear in the code: every call keeps a frame on the call stack until it returns. A recursive DFS on a path-shaped graph of a million nodes needs a million frames; at 50–100 bytes each that is 50–100 MB, while the default main-thread stack on Linux is 8 MB and a thread created by <code>std::thread</code> often has the same or less (on embedded RTOS tasks it can be a few kilobytes). That is why production code converts deep recursion into a loop with an explicit stack on the heap, and why "recursive solutions use O(depth) space" belongs in every complexity statement.</p>
+</section>
+
+<section id="s-1-6">
+<h3><span class="num">1.6</span>When the cache beats the asymptotics</h3>
+<p>Big-O assumes every memory access costs the same. Hardware disagrees by two orders of magnitude. A core reads from its L1 cache in about 1 ns, from L2 in about 4 ns, from the shared L3 in 10–40 ns and from DRAM in roughly 80–120 ns. Data moves between those levels in <b>cache lines</b> of 64 bytes, and the hardware prefetcher watches the access pattern: if you walk memory sequentially it fetches the next lines before you ask for them, so a sequential scan runs at close to L1 speed even when the data lives in DRAM. Random access defeats the prefetcher and pays the full DRAM latency for every miss. The details of cache lines, prefetching and false sharing are in <a href="cpp.html#s-12-cache-lines-and-locality">C++ 12, Cache lines and locality</a>; here what matters is the consequence for choosing structures.</p>
+<figure id="f-1-3" class="paper"><!--FIG:cache--><figcaption><b>Figure 1.3</b> Left: typical latency of each level of the memory hierarchy (orders of magnitude, they vary by CPU). Right: the same O(<i>n</i>) loop summing one million ints, measured on the chapter's test machine. A vector streams through cache lines; a list whose nodes happen to be adjacent pays a pointer dependency per element; a list whose nodes are scattered pays a cache miss per element and is 560 times slower.</figcaption></figure>
+<p>The measurements in Figure 1.3 come from <code>experiments/bench.cpp</code> (GCC 13, <code>-O2</code>, a 2.1 GHz cloud Xeon; absolute times vary, ratios are stable). Summing 2²⁰ ints from a <code>std::vector</code> took 0.25 ns per element, because the compiler vectorised the loop and the prefetcher kept it fed. The same values in a <code>std::list</code> whose nodes were allocated one after another took 2.8 ns per element: every step must load <code>next</code> before it knows where to go, so the loads cannot overlap. After shuffling the node order, each step became a DRAM miss and the loop took 139 ns per element. All three loops are O(<i>n</i>). Summing a 4096 × 4096 matrix row by row took 9.7 ms; column by column, touching one int per cache line before jumping 16 KB ahead, took 143 ms, 15 times slower for identical arithmetic.</p>
+<p>The same effect moves the crossover points between algorithms. Searching a sorted array of 8 to 256 ints, a plain linear scan beat <code>std::lower_bound</code> in the experiment (8.8 vs 14.6 ns per query at 8 elements, 38 vs 46 ns at 256), because the scan is sequential and its branch is predictable while binary search jumps around and mispredicts half its branches; by 1024 elements binary search won clearly (58 vs 99 ns). For one million 64-bit keys, an <code>unordered_map</code> lookup took 54 ns, a sorted vector with <code>lower_bound</code> 355 ns and a <code>std::map</code> 1 315 ns: all three structures are "fast", and they differ by a factor of 24 because the tree pays one cache miss per level on 20 levels of scattered nodes.</p>
+<div class="box practice"><span class="box-title">In practice</span><p>Default to contiguous storage: <code>std::vector</code>, a sorted vector instead of a small <code>std::map</code>, an open-addressing hash table instead of a node-based one. Reach for node-based structures when you need what only they give (stable addresses, O(1) splicing, ordered iteration under constant insertion), and measure before believing either Big-O or intuition.</p></div>
+<div class="box talk"><span class="box-title">Talk track</span><p>"Big-O tells me which algorithms are viable at this size; the memory layout decides which one is fastest. A linked list and a vector are both O(n) to traverse, but the vector streams through cache lines and the list takes a cache miss per node, so in practice the difference can be two orders of magnitude."</p></div>
+</section>
+</section>
+
+<section class="chapter" id="ch-2">
+<h2><span class="num">2</span>Linear structures: arrays, lists, stacks, queues and ring buffers</h2>
+<p class="lead">Linear structures keep elements in a sequence. They differ in where the elements live (one block, scattered nodes, fixed chunks) and therefore in which operations are cheap. Knowing the layout predicts every row of the cost table in Section 2.6.</p>
+
+<section id="s-2-1">
+<h3><span class="num">2.1</span>Arrays and std::vector: one block, index arithmetic</h3>
+<p>An array is the simplest possible structure: elements of the same size, one after another. Element <i>i</i> lives at <code>base + i × sizeof(T)</code>, so access by index is a multiplication and an add, O(1), and walking the array visits consecutive addresses, which the cache rewards (Section 1.6). A C array or <code>std::array</code> has its size fixed at compile time; <code>std::vector</code> adds a heap block that can grow. In memory a vector is three pointers on the stack or inside its owner (begin, end of the used part, end of capacity), 24 bytes on a 64-bit system, pointing at one heap block (Figure 2.1, top).</p>
+<figure id="f-2-1" class="paper"><!--FIG:layouts--><figcaption><b>Figure 2.1</b> The three sequence containers as they lie in memory. A vector is one contiguous block with spare capacity. A list is a chain of separately allocated nodes, each carrying two pointers, wherever the allocator put them. A deque is a small array of pointers (the "map") to fixed-size chunks, so it can grow at both ends without moving existing elements.</figcaption></figure>
+<p>The block layout explains the vector's cost table. Reading or writing by index is O(1). Appending is amortised O(1) (Section 1.4). Inserting or erasing in the middle is O(<i>n</i>), because every element after the position must shift by one, although that shift is a <code>memmove</code> of contiguous memory and runs at gigabytes per second, which is why a vector often beats a list even for middle insertions up to surprisingly large sizes. Erasing from the front is O(<i>n</i>) for the same reason; if the order does not matter, the "swap with the last and pop" idiom erases any element in O(1).</p>
+<div class="box pitfall"><span class="box-title">Pitfall</span><p>Any operation that may reallocate (push_back, insert, resize, reserve) invalidates every pointer, reference and iterator into the vector. Holding <code>&amp;v[0]</code> across a push_back is a classic use-after-free. Store indices instead of pointers when the vector can grow.</p></div>
+</section>
+
+<section id="s-2-2">
+<h3><span class="num">2.2</span>Linked lists: cheap splicing, expensive walking</h3>
+<p>A linked list stores each element in its own node together with a pointer to the next node (singly linked, <code>std::forward_list</code>) or to both neighbours (doubly linked, <code>std::list</code>). Because nodes are linked rather than adjacent, inserting or removing a node anywhere is O(1) once you hold a pointer to the position: rewrite two or four pointers and you are done, no other element moves. Nodes never move, so pointers and iterators to them stay valid for as long as the node exists, and a whole range of nodes can be moved from one list to another (<code>splice</code>) in O(1).</p>
+<p>The price is everything else. There is no index: reaching the <i>k</i>-th element means following <i>k</i> pointers. Each node is a separate allocation with two pointers of overhead plus allocator bookkeeping, so a <code>std::list&lt;int&gt;</code> spends about 32 bytes per 4-byte int. And traversal is a chain of dependent loads that the CPU cannot overlap, which made the list 11 to 560 times slower than a vector in Figure 1.3. The famous line from Bjarne Stroustrup's talks is that you should use a vector unless you have measured a reason not to, and for most workloads that advice holds.</p>
+<p>Lists still earn their place where their unique properties matter. An LRU cache (Section 9.3) needs to move an entry to the front in O(1) without invalidating the hash map that points at it. A kernel or allocator keeps free blocks or runnable tasks on <b>intrusive</b> lists, where the <code>next</code>/<code>prev</code> pointers live inside the object itself, so linking needs no allocation at all; the Linux kernel's <code>list_head</code> and Boost.Intrusive work this way. Lock-free queues and stacks are also built from linked nodes (<a href="concurrency.html#s-5-3">Concurrency 5.3</a>).</p>
+<div class="box detail"><span class="box-title">Interesting detail</span><p>The two-pointer techniques used on linked lists come from the lack of an index. To find the middle in one pass, move a slow pointer one step and a fast pointer two steps; when fast reaches the end, slow is in the middle. The same idea (Floyd's tortoise and hare) detects a cycle: if the fast pointer ever meets the slow one, the list loops.</p></div>
+</section>
+
+<section id="s-2-3">
+<h3><span class="num">2.3</span>Stacks and queues are interfaces, not layouts</h3>
+<p>A <b>stack</b> allows access only at one end: push on top, pop from the top, last in, first out (LIFO). A <b>queue</b> pushes at the back and pops from the front, first in, first out (FIFO). Neither says anything about memory; they are restrictions of a sequence, and the restriction is the point, because it makes the intent clear and every operation O(1). In C++ they are <i>adaptors</i>: <code>std::stack</code> and <code>std::queue</code> wrap another container (a <code>std::deque</code> by default; a stack works well on a <code>std::vector</code>) and expose only push, pop and top/front.</p>
+<p>Stacks appear wherever work must be undone in reverse order or resumed later: the call stack itself, undo histories, matching brackets in a parser, evaluating expressions, and iterative DFS (Section 5.2). Queues appear wherever work must be done in arrival order: request queues, BFS, message passing between threads, and print or job spoolers. In the shop backend, the HTTP server keeps a queue of accepted connections waiting for a worker thread, and the checkout service keeps a stack of compensating actions to undo a half-finished order.</p>
+<p>A <b>monotonic stack</b> is a stack whose contents are kept sorted by popping everything that violates the order before each push. It answers "for each element, what is the next greater element to the right?" in one O(<i>n</i>) pass, because each element is pushed and popped at most once, and it turns up in problems about stock spans, daily temperatures and the largest rectangle in a histogram.</p>
+</section>
+
+<section id="s-2-4">
+<h3><span class="num">2.4</span>Deques: chunks give O(1) at both ends</h3>
+<p>A double-ended queue supports push and pop at both the front and the back in O(1) and still offers indexing. <code>std::deque</code> achieves this with the layout in Figure 2.1 (bottom): a small array of pointers, the map, pointing to fixed-size chunks. libstdc++ uses 512-byte chunks (128 ints); pushing at either end fills the free part of the first or last chunk and allocates a new chunk when it runs out, and only the map, never the elements, is reallocated when it fills. Indexing costs two steps: find the chunk with a division, then the slot within it. Because elements never move, references to elements stay valid on push and pop at the ends (iterators do not, a subtle rule worth knowing).</p>
+<p>Deque is the default container under <code>std::queue</code> and the natural structure for sliding-window maxima (Section 7.3) and 0-1 BFS. Its weakness is constant factors: indexing is slower than a vector's, iteration crosses chunk boundaries, and MSVC's implementation uses chunks of only 16 bytes, which makes it behave much like a list of tiny arrays. For a FIFO with a known maximum size, a ring buffer is faster and allocation-free.</p>
+</section>
+
+<section id="s-2-5">
+<h3><span class="num">2.5</span>Ring buffers: a fixed array that behaves like an endless queue</h3>
+<p>A ring buffer (circular buffer) is a fixed-size array with two counters: <code>head</code>, the next element to read, and <code>tail</code>, the next slot to write. Pushing writes at <code>tail</code> and advances it; popping reads at <code>head</code> and advances it; when a counter passes the end of the array it wraps to slot 0. Nothing is ever allocated or moved after construction, every operation is O(1), and the memory footprint is exactly known. That combination is why ring buffers are everywhere that latency and memory must be predictable: the network card's receive and transmit descriptor rings, the kernel's <code>io_uring</code> submission and completion queues, audio and video buffers, log buffers that keep the last N events, and message queues between threads.</p>
+<p>The cleanest implementation, shown in Figure 2.2, lets both counters increase forever and maps them to a slot with a mask. With a capacity <i>N</i> that is a power of two, <code>slot = counter &amp; (N − 1)</code> replaces the expensive modulo with one AND, <code>tail − head</code> is the number of elements even after the counters wrap around the integer range (unsigned subtraction is modulo 2⁶⁴), and the buffer is full when that difference equals <i>N</i>. The alternative, wrapping the counters themselves at <i>N</i>, makes "full" and "empty" look identical (head == tail in both cases) and forces you to waste one slot or keep a separate count.</p>
+<figure id="f-2-2" class="paper"><!--FIG:ring-->
+<div class="g-stepper" data-target="ring-svg">
+<div class="g-step" data-title="1 · Empty"><p>Both counters start at 0. <code>tail − head = 0</code>: the buffer is empty, and a pop must fail or wait.</p></div>
+<div class="g-step" data-title="2 · Push A, B, C"><p>Each push writes at <code>tail &amp; 7</code> and increments <code>tail</code>. Three elements, <code>tail = 3</code>.</p></div>
+<div class="g-step" data-title="3 · Pop"><p>A pop reads slot <code>head &amp; 7 = 0</code> (A) and increments <code>head</code>. The slot is not cleared; it is simply outside the live range [head, tail).</p></div>
+<div class="g-step" data-title="4 · Wrap and fill"><p>Six more pushes. The ninth element I gets counter 8, and <code>8 &amp; 7 = 0</code>: it wraps into the slot A used. Now <code>tail − head = 8 = N</code>: full. The next push must fail, block, or overwrite the oldest element, a policy decision.</p></div>
+<div class="g-step" data-title="5 · Keep going"><p>Two pops and one push later the live range is slots 3…7 then 0…1. The counters keep growing; only their low bits matter for the slot, and their difference is always the count.</p></div>
+</div>
+<figcaption><b>Figure 2.2</b> A ring buffer of eight slots with free-running counters. Step through to see the wrap-around and how count and fullness follow from one subtraction.</figcaption></figure>
+<pre class="hl"><code class="language-cpp">template &lt;class T, std::size_t N&gt;
+class RingBuffer {
+    static_assert((N &amp; (N - 1)) == 0, "N must be a power of two");
+    std::array&lt;T, N&gt; buf_{};
+    std::uint64_t head_ = 0, tail_ = 0;      // free-running; slot = counter &amp; (N-1)
+public:
+    bool push(const T&amp; v) {
+        if (tail_ - head_ == N) return false;  // full: caller decides (drop, wait, overwrite)
+        buf_[tail_++ &amp; (N - 1)] = v;
+        return true;
+    }
+    std::optional&lt;T&gt; pop() {
+        if (tail_ == head_) return std::nullopt;   // empty
+        return buf_[head_++ &amp; (N - 1)];
+    }
+    std::size_t size() const { return tail_ - head_; }
+};</code></pre>
+<p>All operations are O(1) and allocation-free. This version is for one thread. The single-producer, single-consumer variant that two threads can share without a lock, with atomic counters on separate cache lines, is built in <a href="concurrency.html#s-5-2">Concurrency 5.2</a>.</p>
+<div class="box practice"><span class="box-title">In automotive and embedded</span><p>Safety-related embedded code usually forbids heap allocation after start-up, so ring buffers and fixed-capacity containers replace <code>std::vector</code> and <code>std::queue</code>. A CAN receive queue, a sensor sample history and a diagnostic event log are all ring buffers with a documented overflow policy.</p></div>
+</section>
+
+<section id="s-2-6">
+<h3><span class="num">2.6</span>Choosing a sequence: the cost table</h3>
+<p>Every cost in the table follows from the layouts above, which is the reason to learn the layouts rather than the table.</p>
+<table class="rows"><thead><tr><th>Operation</th><th>vector</th><th>deque</th><th>list</th><th>ring buffer</th></tr></thead>
+<tbody>
+<tr><th scope="row">Index access</th><td>O(1), fastest</td><td>O(1), two steps</td><td>O(n)</td><td>O(1)</td></tr>
+<tr><th scope="row">Push/pop back</th><td>amortised O(1)</td><td>O(1)</td><td>O(1) + allocation</td><td>O(1), fails when full</td></tr>
+<tr><th scope="row">Push/pop front</th><td>O(n)</td><td>O(1)</td><td>O(1) + allocation</td><td>pop O(1)</td></tr>
+<tr><th scope="row">Insert/erase in middle</th><td>O(n) (fast memmove)</td><td>O(n)</td><td>O(1) at a known position</td><td>not supported</td></tr>
+<tr><th scope="row">Iteration</th><td>sequential, prefetched</td><td>sequential per chunk</td><td>pointer chase</td><td>sequential, wraps once</td></tr>
+<tr><th scope="row">Iterators/references stay valid</th><td>until reallocation</td><td>references on end push/pop</td><td>always (until erased)</td><td>slot reused when full</td></tr>
+<tr><th scope="row">Memory per int</th><td>4 B + spare capacity</td><td>~4 B + map</td><td>~32 B</td><td>4 B, fixed</td></tr>
+</tbody></table>
+<p>The decision usually takes three questions. Do you need stable addresses or O(1) splicing? Then a list (or a vector of indices into a pool). Do you push and pop at the front? Then a deque or, with a bound on the size, a ring buffer. Otherwise use a vector. The deeper STL details (allocators, small-buffer optimisation, <code>std::pmr</code> memory resources that make node containers allocate from a fast arena) are in <a href="cpp.html#s-4-custom-allocators-and-pmr">C++ 4, Custom allocators and PMR</a>.</p>
+</section>
+</section>
+
+<section class="chapter" id="ch-3">
+<h2><span class="num">3</span>Hash tables: lookup by key in constant time</h2>
+<p class="lead">A hash table turns a key into an array index, so finding a value by key costs the same whether the table holds ten entries or ten million. It is the most used structure in backend code after the array, and its average-case speed rests on two assumptions that are worth understanding: a hash function that scatters keys well, and a table that is never allowed to get too full.</p>
+
+<section id="s-3-1">
+<h3><span class="num">3.1</span>Why hashing: from searching to computing the address</h3>
+<p>The shop's web servers receive a session cookie with every request and must find that session's data: who is logged in, what is in the basket. With a million active sessions, scanning a list costs a million comparisons per request; a sorted array or balanced tree brings that to about 20 comparisons. A hash table removes the search entirely. It computes a number from the key, the <b>hash</b>, reduces that number to an index into an array of <b>buckets</b>, and looks only there. If every key landed in its own bucket, every lookup would be one array access.</p>
+<p>Keys do not land in their own buckets, of course: there are far more possible keys than buckets, so different keys sometimes map to the same index. That is a <b>collision</b>, and every hash table design is mostly a decision about how to handle collisions. As long as the hash spreads keys evenly and the table keeps a bounded number of entries per bucket, the expected work per operation stays constant: average O(1) for insert, lookup and erase. The worst case, every key in one bucket, is O(<i>n</i>), and Section 3.5 shows that this is not merely theoretical.</p>
+</section>
+
+<section id="s-3-2">
+<h3><span class="num">3.2</span>Hash functions: deterministic, fast and well mixed</h3>
+<p>A hash function for a table must be deterministic (equal keys give equal hashes, or lookups fail), fast (it runs on every operation) and well mixed: changing any bit of the key should change about half the bits of the hash, so that structured keys (sequential ids, strings with a common prefix, prices ending in 0) still spread over all buckets. It does not need to be cryptographic: a table hash is not trying to resist someone inverting it, only to scatter keys. Typical choices are multiply-and-shift mixers for integers, and FNV-1a, MurmurHash, xxHash, wyhash or CityHash for byte strings.</p>
+<p>Turning the hash into a bucket index is the second half. Taking the hash modulo the bucket count is the simplest method; libstdc++ uses a prime number of buckets so that a weak hash still spreads. Fast tables use a power-of-two bucket count and take the low bits with a mask (or the high bits after a multiplication), which is cheaper than a division but exposes any weakness in the low bits of the hash.</p>
+<p>That interaction matters in C++, because <code>std::hash</code> for integers in libstdc++ and libc++ is the identity: <code>std::hash&lt;int&gt;{}(1260) == 1260</code>. Combined with prime bucket counts this is usually fine. Combined with a power-of-two mask in a hand-written or third-party table it is a disaster for keys that share low bits, such as ids that are all multiples of 16 or pointers aligned to 16 bytes. Figure 3.2 lets you try exactly that case.</p>
+<div class="box pitfall"><span class="box-title">Pitfall</span><p>A custom key type needs both a hash and an equality that agree: if <code>a == b</code> then <code>hash(a) == hash(b)</code>. Hashing a struct by combining member hashes with plain XOR is weak (<code>{x, y}</code> and <code>{y, x}</code> collide, and equal members cancel to 0); use a proper combine (multiply, rotate, add) or hash the bytes of a tightly packed representation.</p></div>
+</section>
+
+<section id="s-3-3">
+<h3><span class="num">3.3</span>Collisions: chaining versus open addressing</h3>
+<p>There are two families of collision handling, and they lead to different memory layouts (Figure 3.1). <b>Separate chaining</b> stores in each bucket a pointer to a linked list of the entries that hashed there. Inserting allocates a node and links it in; looking up hashes the key, goes to the bucket and walks its chain comparing keys. <code>std::unordered_map</code> is required by the standard to work this way in practice, because it guarantees that references to elements stay valid when the table grows, and only separately allocated nodes can give that guarantee. <b>Open addressing</b> stores the entries themselves in one flat array. If the home slot of a key is taken, the insert probes other slots in a fixed sequence (the next one in <b>linear probing</b>, quadratic jumps, or a second hash) until it finds an empty one; a lookup follows the same sequence until it finds the key or an empty slot.</p>
+<figure id="f-3-1" class="paper"><!--FIG:hash-layouts--><figcaption><b>Figure 3.1</b> The two collision strategies in memory. Chaining keeps a bucket array of pointers to separately allocated nodes; a collision (alice and erin in bucket 3) lengthens a chain. Open addressing keeps all entries in one array; a collision sends erin to the next free slot. The flat layout needs no allocation per entry and keeps a probe sequence inside one or two cache lines.</figcaption></figure>
+<p>The cost of a lookup depends on the <b>load factor</b> α, the number of entries divided by the number of slots. For chaining, a successful lookup visits on average 1 + α/2 nodes and an unsuccessful one α nodes, so chaining degrades gently and still works above α = 1. For linear probing the textbook result (Knuth) is ½(1 + 1/(1 − α)) probes for a hit and ½(1 + 1/(1 − α)²) for a miss, which stays small up to about 0.7 and then explodes, because occupied slots merge into long runs (<b>primary clustering</b>) that every key hashing into the run must walk. The chapter's simulation (<code>experiments/hash_probes.py</code>, 2¹⁶ slots, random keys) reproduces both formulas:</p>
+<table class="rows"><thead><tr><th>Load factor α</th><th>Linear probing, hit</th><th>Linear probing, miss</th><th>Chaining, hit (nodes)</th></tr></thead>
+<tbody>
+<tr><th scope="row">0.50</th><td>1.50</td><td>2.5</td><td>1.25</td></tr>
+<tr><th scope="row">0.70</th><td>2.15</td><td>6.0</td><td>1.35</td></tr>
+<tr><th scope="row">0.80</th><td>2.96</td><td>12.6</td><td>1.40</td></tr>
+<tr><th scope="row">0.90</th><td>5.40</td><td>48</td><td>1.45</td></tr>
+<tr><th scope="row">0.95</th><td>10.2</td><td>183</td><td>1.48</td></tr>
+</tbody></table>
+<p>Probe counts alone make chaining look better, and that is the trap: a chaining probe is a pointer dereference to a node somewhere on the heap, probably a cache miss, while a linear-probing probe is the next slot in the same cache line. That is why the fastest modern tables, Google's Swiss table (<code>absl::flat_hash_map</code>), Facebook's F14, <code>boost::unordered_flat_map</code> and Rust's standard <code>HashMap</code>, all use open addressing at a maximum load of about 0.875, and add a trick: a separate array of one-byte tags holding 7 bits of each slot's hash, which SIMD instructions compare 16 at a time, so most probes never touch a non-matching key at all. In the experiment of Section 1.6 the node-based <code>std::unordered_map</code> took 54 ns per lookup in a million keys, already far better than <code>std::map</code>; flat tables typically halve that again.</p>
+<figure id="f-3-2" class="paper"><!--FIG:hash-int-->
+<div class="g-controls" data-no-mark>
+  <label>Keys inserted <input type="range" id="ht-n" min="0" max="19" step="1" value="10"> <output for="ht-n">10 keys</output></label>
+  <label>Strategy <select id="ht-mode"><option value="linear">Linear probing</option><option value="chain">Separate chaining</option></select></label>
+  <label>Hash <select id="ht-hash"><option value="good">Mixed (good)</option><option value="bad">Identity, k mod 20 (bad)</option></select></label>
+</div>
+<p data-no-mark id="ht-read" style="font-size:.9rem;line-height:1.55"></p>
+<figcaption><b>Figure 3.2</b> A 20-slot table receiving order ids (all multiples of 10). Step the slider to insert keys one by one and watch where each lands. With linear probing, clusters form and grow around 0.75 load; with chaining, chains stay short. Switch to the identity hash: every id ending in 0 maps to slot 0 or 10, both strategies collapse into two long lists, and the average lookup cost rises with every insert.</figcaption></figure>
+<p>Deletion is the awkward part of open addressing. Simply emptying a slot would break the probe sequence of every key that was pushed past it, so tables either mark deleted slots with a <b>tombstone</b> that lookups skip and inserts may reuse, or (in linear probing) shift later entries of the cluster back. Tombstones count towards the load when deciding to rehash, otherwise a table with many deletes fills with dead slots and every miss walks the whole array.</p>
+</section>
+
+<section id="s-3-4">
+<h3><span class="num">3.4</span>Load factor and rehashing</h3>
+<p>To keep α bounded, a table grows when it passes a <b>maximum load factor</b>: it allocates a bucket array about twice as large and reinserts every entry, because each key's index depends on the bucket count. That rehash is O(<i>n</i>), but like vector growth (Section 1.4) it happens at geometrically spaced sizes, so inserts stay amortised O(1). <code>std::unordered_map</code> has a default <code>max_load_factor</code> of 1.0; after inserting 2²⁰ keys in the experiment it had 1 056 323 buckets (a prime) and a load of 0.99. Open-addressing tables use 0.5 to 0.875.</p>
+<p>Rehashing has the same consequences as reallocation: a latency spike on the insert that triggers it, and, in open-addressing tables, invalidation of every iterator and pointer into the table. If you know the final size, call <code>reserve(n)</code> before inserting; it sizes the bucket array once, which in the experiment above avoided about 20 rehashes. Rehashing also does not shrink by itself: a table that once held ten million entries keeps its bucket array after they are erased, and iterating it walks all the empty buckets.</p>
+</section>
+
+<section id="s-3-5">
+<h3><span class="num">3.5</span>The worst case is an attack surface</h3>
+<p>The O(1) average assumes keys behave as if random with respect to the hash. When an attacker chooses the keys, they can make them collide on purpose. In 2011 researchers showed that the web frameworks of PHP, Java, Python, Ruby and ASP.NET all parsed POST parameters into hash tables with predictable string hashes; a single request of a few megabytes of crafted colliding names turned each insert into a walk of a long chain and could keep a CPU core busy for a long time (hash flooding, CVE-2011-4885 and siblings). The fixes are a keyed hash with a random per-process seed, such as SipHash (now the default for strings in Python, Ruby and Rust), limits on the number of parameters, and, in Java 8's <code>HashMap</code>, converting a chain longer than eight entries into a balanced tree so the worst case becomes O(log <i>n</i>).</p>
+<p>The same thinking applies to latency-critical code without an attacker. If a lookup must finish in bounded time (a packet classifier, a real-time control loop), the average case is not a specification. The options are a perfect hash computed offline for a fixed key set, a sorted array with binary search (O(log <i>n</i>) worst case), or a table with a bounded probe length such as cuckoo hashing, where every key lives in one of two possible slots and a lookup checks exactly two places.</p>
+<div class="box talk"><span class="box-title">Talk track</span><p>"A hash table is an array indexed by a hash of the key. Lookups are O(1) on average because the load factor is kept bounded by rehashing, which is amortised like vector growth. std::unordered_map uses chaining because the standard promises stable references; fast tables use open addressing for cache locality. The worst case is O(n) when keys collide, which is why servers use seeded hashes against hash flooding."</p></div>
+<div class="box practice"><span class="box-title">In practice</span><p>Choose a hash map when you need lookup by exact key and do not need order. Choose an ordered map or sorted vector when you need ranges, the smallest or largest key, or iteration in key order, or when you need a worst-case bound. In C++23, <code>std::flat_map</code> wraps two sorted vectors and is often the best ordered choice for read-mostly data.</p></div>
+</section>
+</section>
+
+<section class="chapter" id="ch-4">
+<h2><span class="num">4</span>Trees and friends: heaps, search trees, tries and union-find</h2>
+<p class="lead">Trees appear whenever data has a hierarchy or an order that must be maintained under change. The four structures in this chapter each keep a different invariant cheaply: a heap keeps the minimum on top, a search tree keeps everything sorted, a trie shares prefixes, and union-find keeps track of which elements belong together.</p>
+
+<section id="s-4-1">
+<h3><span class="num">4.1</span>Binary heaps: the minimum on top, stored in an array</h3>
+<p>The shop's job scheduler holds thousands of delayed tasks (send the reminder e-mail in 24 hours, cancel the unpaid order in 30 minutes) and repeatedly needs the one that is due first. A sorted list would make "take the first" cheap but inserting expensive; an unsorted list the opposite. A <b>priority queue</b> needs both to be cheap, and the standard way to build one is a <b>binary heap</b>: a complete binary tree in which every parent is smaller than (or equal to) its children. The minimum is therefore always at the root, but the rest is only partially ordered, which is exactly what makes it cheap to maintain.</p>
+<p>The clever part is the storage. A complete tree, filled level by level from the left, can be laid out in an array with no pointers at all: the root at index 0, the children of index <i>i</i> at 2<i>i</i>+1 and 2<i>i</i>+2, the parent at (<i>i</i>−1)/2. Push appends the new element at the end of the array (the next free leaf) and <b>sifts it up</b>: while it is smaller than its parent, swap the two. Pop takes the root, moves the last element into the root's place and <b>sifts it down</b>: while it is larger than its smaller child, swap with that child. Both walk one root-to-leaf path, so both are O(log <i>n</i>); reading the minimum is O(1).</p>
+<figure id="f-4-1" class="paper"><!--FIG:heap-->
+<div class="g-stepper" data-target="heap-svg">
+<div class="g-step" data-title="1 · A min-heap"><p>Every parent is at most its children: 2 ≤ 5, 3; 5 ≤ 9, 6; 3 ≤ 8. The array is the only storage; the tree is just a way to read it.</p></div>
+<div class="g-step" data-title="2 · Push 1"><p>Append 1 at index 6, the next free leaf. Its parent (index 2) holds 3, and 1 &lt; 3 violates the heap order.</p></div>
+<div class="g-step" data-title="3 · Sift up"><p>Swap 1 with its parent 3. Now 1 sits at index 2, whose parent (index 0) holds 2. Still smaller, so continue.</p></div>
+<div class="g-step" data-title="4 · Done"><p>Swap with the root. 1 is the new minimum. Two swaps for a heap of seven elements: at most ⌊log₂ n⌋.</p></div>
+<div class="g-step" data-title="5 · Pop"><p>Pop removes the root 1. The last element (3) moves into the root slot and the array shrinks by one. The root now violates the order (3 &gt; 2).</p></div>
+<div class="g-step" data-title="6 · Sift down"><p>Compare 3 with its children 5 and 2, swap with the smaller one (2). At index 2, 3 has one child, 8, and 3 ≤ 8: done. The new minimum, 2, is on top.</p></div>
+</div>
+<figcaption><b>Figure 4.1</b> Push and pop on a binary min-heap. Each operation walks one path between the root and a leaf, so it costs O(log n) swaps, and the array layout means there are no pointers to follow and the top levels stay in cache.</figcaption></figure>
+<p>In C++ the heap is <code>std::priority_queue</code>, a max-heap by default; for a min-heap pass <code>std::greater&lt;&gt;</code>. The algorithms <code>std::make_heap</code>, <code>push_heap</code> and <code>pop_heap</code> work on any random-access range. Building a heap from <i>n</i> unordered elements by sifting down from the last parent to the root costs only O(<i>n</i>), not O(<i>n</i> log <i>n</i>), because most nodes are near the bottom and sift down only a level or two.</p>
+<p>The most common use in practice is <b>top-K</b>: to keep the K largest of a stream of <i>n</i> items, keep a min-heap of size K; for each new item larger than the heap's minimum, pop the minimum and push the item. That is O(<i>n</i> log K) time and O(K) memory, and it works on a stream that never fits in memory. Timer wheels and event schedulers, Dijkstra's algorithm (Section 5.4), merging K sorted files and the running median (two heaps, one for each half) all build on the same structure.</p>
+<div class="box detail"><span class="box-title">Interesting detail</span><p><code>std::priority_queue</code> has no "decrease key" operation, which Dijkstra's algorithm nominally needs. The usual workaround is to push a duplicate entry with the new, smaller distance and skip stale entries when they are popped ("lazy deletion"). It costs a little memory and keeps the code simple.</p></div>
+</section>
+
+<section id="s-4-2">
+<h3><span class="num">4.2</span>Search trees: sorted order under insertion</h3>
+<p>A <b>binary search tree</b> (BST) keeps, at every node, smaller keys in the left subtree and larger ones in the right. Searching starts at the root and goes left or right at each node, so it costs one comparison per level. Unlike a hash table, a BST knows the order of its keys: it can return the smallest key, the next key after a given one, or every key in a range, which is what "orders between 10:00 and 11:00" or "the next price above 50" needs.</p>
+<p>The catch is the shape. A BST built by inserting keys in sorted order puts each new key to the right of the last and degenerates into a linked list of height <i>n</i> (Figure 4.2, left), and sorted input is common in practice (timestamps, auto-increment ids). <b>Balanced</b> search trees fix this by restructuring locally after each insert or erase with <b>rotations</b>, small pointer rewrites that change the shape without breaking the order. An <b>AVL tree</b> keeps the heights of every node's two subtrees within one of each other: very flat, height at most about 1.44 log₂ <i>n</i>, but more rotations on update. A <b>red-black tree</b> colours each node red or black and requires that no red node has a red child and that every root-to-leaf path has the same number of black nodes; that guarantees height at most 2 log₂(<i>n</i>+1) with at most two rotations per insert. <code>std::map</code>, <code>std::set</code> and their multi-variants are red-black trees in all three major standard libraries, and the Linux kernel uses red-black trees for its scheduler's run queue and for virtual memory areas.</p>
+<figure id="f-4-2" class="paper"><!--FIG:trees--><figcaption><b>Figure 4.2</b> Left: a plain BST fed sorted keys is a list in disguise. Middle: a red-black tree stays balanced; each libstdc++ node carries a colour and three pointers beside the key and value, and each level of descent is a dependent load from a node somewhere on the heap. Right: a B-tree stores many keys per node, so a lookup reads a few large nodes instead of many small ones.</figcaption></figure>
+<p>The node layout in the middle of Figure 4.2 explains why <code>std::map</code> was 24 times slower than a hash table in Section 1.6: a million keys means 20 levels, and every level is a pointer to a node allocated somewhere else, so a lookup is up to 20 dependent cache misses. The <b>B-tree</b> on the right is the cache-aware answer. Each node holds many sorted keys and has many children (a fan-out of hundreds), sized to a disk page or a few cache lines; a lookup does a short binary search inside each node and descends only a few levels. A billion rows in a database index with a fan-out of 500 are four levels deep, and since the upper levels stay in memory, a lookup costs about one disk read. PostgreSQL, MySQL's InnoDB, SQLite and most file systems (ext4's directory index, Btrfs, APFS, NTFS) are built on B-trees or their B+ variant, where all values live in the leaves and the leaves are linked for fast range scans. In memory, <code>absl::btree_map</code> applies the same idea and is usually faster than <code>std::map</code>.</p>
+<div class="box talk"><span class="box-title">Talk track</span><p>"A balanced search tree gives O(log n) insert, erase and lookup with the keys in order, so it supports range queries and successor lookups that a hash table cannot. std::map is a red-black tree; it is cache-unfriendly because each level is a separate node, which is why databases use B-trees with hundreds of keys per node."</p></div>
+</section>
+
+<section id="s-4-3">
+<h3><span class="num">4.3</span>Tries: keys that share prefixes share nodes</h3>
+<p>The shop's search box suggests products while the customer types. After "ma" it should offer "map", "mat", "math" and "max" instantly. A hash table cannot help, because it only answers exact-key questions, and a sorted array can (binary search for the first key ≥ "ma") but not as naturally. A <b>trie</b> (prefix tree, from re<i>trie</i>val) is built for this. Each edge is labelled with one character, each node represents the prefix spelled by the path from the root, and nodes where a complete word ends are marked (Figure 4.3). Looking up or inserting a word of length <i>L</i> takes O(<i>L</i>) steps no matter how many words are stored, and all words with a given prefix sit in one subtree.</p>
+<figure id="f-4-3" class="paper"><!--FIG:trie--><figcaption><b>Figure 4.3</b> A trie holding five words. The shared prefix "ma" is stored once; filled nodes mark word ends. Autocomplete walks the prefix and then collects the subtree. The memory layout of each node's children (fixed array, sorted vector, hash map) is the main design decision.</figcaption></figure>
+<p>The design decision is how a node stores its children. A fixed array of 26 or 256 pointers makes each step one index operation but costs 208 or 2 048 bytes per node, mostly null pointers. A sorted small vector or hash map of (character, child) pairs is compact but slower per step. A <b>radix tree</b> (Patricia trie) compresses chains of single-child nodes into one edge labelled with a whole string, which is how real implementations keep memory down. Tries and radix trees are behind IP routing tables (longest-prefix match on address bits), the Linux kernel's page cache index (the XArray), spell checkers, and the routers of web frameworks that match URL paths. For autocomplete at scale, the subtree is usually annotated with the most popular completions so that the suggestion does not have to walk thousands of descendants.</p>
+</section>
+
+<section id="s-4-4">
+<h3><span class="num">4.4</span>Union-find: which things belong together</h3>
+<p>The shop's fraud team wants to group customer accounts that share a payment card, a phone number or a delivery address, directly or through a chain of other accounts. Each shared attribute merges two groups, and the question is always "are these two accounts in the same group?". <b>Union-find</b> (disjoint-set union, DSU) answers it in nearly constant time. Each element points to a parent; following parents leads to the root, which represents the set. <code>find(x)</code> follows the chain to the root; <code>union(a, b)</code> finds both roots and makes one the parent of the other (Figure 4.4).</p>
+<figure id="f-4-4" class="paper"><!--FIG:uf-->
+<div class="g-stepper" data-target="uf-svg">
+<div class="g-step" data-title="1 · Eight singletons"><p>Every element is its own root: <code>parent[i] = i</code>. Eight sets.</p></div>
+<div class="g-step" data-title="2 · Three unions"><p><code>union(0,1)</code>, <code>union(2,3)</code>, <code>union(4,5)</code>: each sets one root's parent to the other root. Five sets remain.</p></div>
+<div class="g-step" data-title="3 · Union two trees"><p><code>union(1,3)</code> finds root 0 for 1 and root 2 for 3, then links root 2 under root 0. Element 3 is now two steps from its root.</p></div>
+<div class="g-step" data-title="4 · Path compression"><p><code>find(3)</code> walks 3 → 2 → 0 and, on the way back, points 3 directly at 0. The next find of 3 takes one step.</p></div>
+</div>
+<figcaption><b>Figure 4.4</b> Union-find in a single parent array. Union by rank (attach the shorter tree under the taller) keeps trees shallow; path compression flattens them further whenever find walks a path.</figcaption></figure>
+<p>Two small optimisations make it fast. <b>Union by rank</b> (or by size) always attaches the shorter tree under the taller one, which keeps the height at O(log <i>n</i>). <b>Path compression</b> makes every node visited by a find point directly at the root. Together they give an amortised cost per operation of O(α(<i>n</i>)), where α is the inverse Ackermann function, which is at most 4 for any input that fits in the universe; for engineering purposes it is constant.</p>
+<pre class="hl"><code class="language-cpp">struct DSU {
+    std::vector&lt;int&gt; parent, rank_;
+    explicit DSU(int n) : parent(n), rank_(n, 0) { std::iota(parent.begin(), parent.end(), 0); }
+    int find(int x) {                              // iterative, with path halving
+        while (parent[x] != x) { parent[x] = parent[parent[x]]; x = parent[x]; }
+        return x;
+    }
+    bool unite(int a, int b) {                     // false if already in the same set
+        a = find(a); b = find(b);
+        if (a == b) return false;
+        if (rank_[a] &lt; rank_[b]) std::swap(a, b);
+        parent[b] = a;
+        if (rank_[a] == rank_[b]) ++rank_[a];
+        return true;
+    }
+};</code></pre>
+<p>Union-find answers connectivity under additions only; it cannot split a set again. It is the engine of Kruskal's minimum spanning tree (Section 5.5), of grouping duplicate records, of percolation and image segmentation (connected regions of pixels), and of the classic "number of islands" and "accounts merge" problems, where it is an alternative to BFS that also works when the edges arrive one by one.</p>
+</section>
+</section>
+
+<section class="chapter" id="ch-5">
+<h2><span class="num">5</span>Graphs: relationships, traversal and shortest paths</h2>
+<p class="lead">A graph is a set of nodes and the edges between them. Road networks, service dependencies, social connections, build targets, web links and state machines are all graphs, and a surprising number of problems are graph problems in disguise: a grid is a graph, a word ladder is a graph, a set of course prerequisites is a graph. A small toolbox of traversals covers most of them.</p>
+
+<section id="s-5-1">
+<h3><span class="num">5.1</span>Representations: matrix, lists or flat arrays</h3>
+<p>A graph has <i>V</i> nodes and <i>E</i> edges. Edges may be directed (a service calls another) or undirected (two accounts share a card), and weighted (a road's travel time) or not. How you store it determines the cost of every algorithm that runs on it, and the choice mostly comes down to density.</p>
+<figure id="f-5-1" class="paper"><!--FIG:graph-repr--><figcaption><b>Figure 5.1</b> One graph, three layouts. The adjacency matrix answers "is there an edge u–v?" in O(1) but costs V² memory. Adjacency lists cost O(V + E) and give each node's neighbours directly. Compressed sparse row (CSR) stores the same lists in two flat arrays: the neighbours of node i are <code>target[offset[i] .. offset[i+1])</code>.</figcaption></figure>
+<p>An <b>adjacency matrix</b> is a V × V table with a 1 (or the weight) where an edge exists. It is the right choice for small, dense graphs and for algorithms that need constant-time edge queries, such as Floyd–Warshall's all-pairs shortest paths. It is hopeless for large sparse graphs: a road network of a million junctions has a few million edges but would need a trillion matrix cells. <b>Adjacency lists</b>, in C++ usually <code>std::vector&lt;std::vector&lt;int&gt;&gt;</code> or a vector of (neighbour, weight) pairs, store only the edges that exist and give each node's neighbours as a contiguous run, which is what BFS, DFS and Dijkstra iterate over. <b>CSR</b> packs all the lists into two arrays, removing the per-list allocations; it is the standard format of graph libraries, sparse matrix code and GPU graph processing, and the fastest to traverse because it is fully sequential. For problems on grids, you usually do not build a graph at all: the neighbours of cell (r, c) are computed on the fly as the four (or eight) adjacent cells that are inside the grid and not walls.</p>
+</section>
+
+<section id="s-5-2">
+<h3><span class="num">5.2</span>BFS and DFS: the two ways to explore</h3>
+<p>Every graph algorithm in this chapter is a traversal with a different rule for which node to visit next. <b>Breadth-first search</b> (BFS) visits nodes in order of their distance from the start, measured in edges: first the start, then all its neighbours, then all their unvisited neighbours, and so on. It uses a FIFO queue, and because a node is first reached by a shortest path, BFS finds shortest paths in unweighted graphs. <b>Depth-first search</b> (DFS) goes as deep as possible along one branch before backing up, using a stack (often the call stack, via recursion). It does not find shortest paths, but the order in which it enters and leaves nodes reveals structure: cycles, connected components, the order of dependencies (Section 5.3), and bridges and articulation points in a network.</p>
+<pre class="hl"><code class="language-cpp">// BFS on an adjacency list: distances in edges from src, -1 if unreachable. O(V + E).
+std::vector&lt;int&gt; bfs(const std::vector&lt;std::vector&lt;int&gt;&gt;&amp; adj, int src) {
+    std::vector&lt;int&gt; dist(adj.size(), -1);
+    std::queue&lt;int&gt; q;
+    dist[src] = 0; q.push(src);
+    while (!q.empty()) {
+        int v = q.front(); q.pop();
+        for (int u : adj[v])
+            if (dist[u] == -1) { dist[u] = dist[v] + 1; q.push(u); }   // mark when discovered
+    }
+    return dist;
+}</code></pre>
+<p>Both run in O(<i>V</i> + <i>E</i>): each node is enqueued once and each edge examined once (twice for undirected graphs). The detail that most often goes wrong is when to mark a node as visited. BFS must mark a node when it is <i>discovered</i> (pushed), not when it is popped; otherwise a node with many neighbours on the current level is pushed many times and the queue can grow far beyond <i>V</i>. A recursive DFS is the shortest code, but its depth is the length of the longest path it follows, so on a long chain or a large grid it overflows the stack (Section 1.5); production code uses an explicit stack instead.</p>
+<p>The interactive Figure 5.2 in Section 5.4 lets you compare the traversals on the same map: BFS spreads in diamond-shaped rings, DFS dives along one direction and finds a long, winding path.</p>
+<div class="box practice"><span class="box-title">In practice</span><p>Crawlers, garbage collectors (mark phase), "people you may know" at distance two, finding everything affected by a change in a dependency graph, and flood fill in image editors are all BFS or DFS. Multi-source BFS, which starts with several nodes in the queue at distance 0, answers "distance from each cell to the nearest exit or server" in one pass.</p></div>
+</section>
+
+<section id="s-5-3">
+<h3><span class="num">5.3</span>Topological sort: an order that respects dependencies</h3>
+<p>The shop's monorepo has a build graph: <code>api</code> needs <code>net</code> and <code>db</code>, <code>net</code> needs <code>log</code>, and so on. A build tool must compile every target after everything it depends on. Such an order exists exactly when the dependency graph is a <b>directed acyclic graph</b> (DAG), and finding it is a <b>topological sort</b>. The same problem appears in package managers, spreadsheet recalculation, task schedulers, database migration ordering and course prerequisites. How build systems use the graph beyond ordering (content hashes, caching, parallelism) is in <a href="build-containers.html#s-5-1">Build systems 5.1</a>.</p>
+<p><b>Kahn's algorithm</b> is the intuitive version. Count each node's incoming edges (its in-degree). Put every node with in-degree 0, which needs nothing, in a queue. Repeatedly pop a node, append it to the order, and decrement the in-degree of each node that depends on it; when one reaches 0, push it. If the order ends shorter than <i>V</i>, the remaining nodes are part of a cycle and no valid order exists, which is how build tools report circular dependencies. The DFS alternative appends each node to a list when DFS <i>finishes</i> it (after all its descendants) and reverses the list at the end. Both run in O(<i>V</i> + <i>E</i>).</p>
+<figure id="f-5-3" class="paper"><!--FIG:topo--><figcaption><b>Figure 5.3</b> Kahn's algorithm on a build graph. The small "in" number is each target's initial in-degree; the dark circle is its position in the output. utils is the only target with no prerequisites; emitting it frees log and db, and so on. The nodes whose in-degree reaches 0 at the same time (log and db, net and worker) could be built in parallel.</figcaption></figure>
+<pre class="hl"><code class="language-cpp">// Kahn's algorithm. Returns an empty vector if the graph has a cycle.
+std::vector&lt;int&gt; topo_sort(const std::vector&lt;std::vector&lt;int&gt;&gt;&amp; adj) {   // edge v -&gt; u: u needs v
+    std::vector&lt;int&gt; indeg(adj.size(), 0), order;
+    for (const auto&amp; out : adj) for (int u : out) ++indeg[u];
+    std::queue&lt;int&gt; q;
+    for (int v = 0; v &lt; (int)adj.size(); ++v) if (indeg[v] == 0) q.push(v);
+    while (!q.empty()) {
+        int v = q.front(); q.pop(); order.push_back(v);
+        for (int u : adj[v]) if (--indeg[u] == 0) q.push(u);
+    }
+    if (order.size() != adj.size()) return {};    // leftover nodes sit on a cycle
+    return order;
+}</code></pre>
+</section>
+
+<section id="s-5-4">
+<h3><span class="num">5.4</span>Shortest paths: Dijkstra and A*</h3>
+<p>The delivery service needs the cheapest route through a road network where edges have travel times. BFS no longer works, because a path with fewer edges can take longer. <b>Dijkstra's algorithm</b> generalises BFS to non-negative weights by replacing the FIFO queue with a priority queue keyed by the best known distance. It repeatedly takes the unvisited node with the smallest tentative distance, declares that distance final, and <b>relaxes</b> each outgoing edge: if going through this node gives a neighbour a shorter distance than it had, update it and push the neighbour with its new distance. The node it takes is always final because, with non-negative weights, no later path can come back cheaper. With a binary heap the cost is O((<i>V</i> + <i>E</i>) log <i>V</i>).</p>
+<pre class="hl"><code class="language-cpp">// Dijkstra with a min-heap and lazy deletion of stale entries.
+using Edge = std::pair&lt;int, int&gt;;                       // (neighbour, weight &gt;= 0)
+std::vector&lt;long long&gt; dijkstra(const std::vector&lt;std::vector&lt;Edge&gt;&gt;&amp; adj, int src) {
+    const long long INF = std::numeric_limits&lt;long long&gt;::max();
+    std::vector&lt;long long&gt; dist(adj.size(), INF);
+    std::priority_queue&lt;std::pair&lt;long long, int&gt;, std::vector&lt;std::pair&lt;long long, int&gt;&gt;,
+                        std::greater&lt;&gt;&gt; pq;              // (distance, node), smallest first
+    dist[src] = 0; pq.push({0, src});
+    while (!pq.empty()) {
+        auto [d, v] = pq.top(); pq.pop();
+        if (d != dist[v]) continue;                    // stale entry: a shorter one was processed
+        for (auto [u, w] : adj[v])
+            if (dist[v] + w &lt; dist[u]) { dist[u] = dist[v] + w; pq.push({dist[u], u}); }
+    }
+    return dist;
+}</code></pre>
+<p>Dijkstra explores in rings of equal cost around the start, in every direction, even away from the goal. When there is a single goal and a way to estimate the remaining distance, <b>A*</b> focuses the search. It orders the priority queue by <i>f</i> = <i>g</i> + <i>h</i>, where <i>g</i> is the known cost from the start and <i>h</i> is a heuristic estimate of the cost to the goal, such as the straight-line distance on a map or the Manhattan distance on a grid. If <i>h</i> never overestimates (it is <b>admissible</b>), A* still returns an optimal path, and the better <i>h</i> approximates the true remaining cost, the fewer nodes it expands. With <i>h</i> = 0 it is exactly Dijkstra. Figure 5.2 runs all four searches on the same map.</p>
+<figure id="f-5-2" class="paper"><!--FIG:grid-->
+<div class="g-controls" data-no-mark>
+  <label>Algorithm <select id="gs-algo"><option value="bfs">BFS</option><option value="dfs">DFS</option><option value="dijkstra">Dijkstra</option><option value="astar" selected>A* (Manhattan)</option></select></label>
+  <label>Progress <input type="range" id="gs-t" min="0" max="100" step="1" value="100"> <output for="gs-t">100 %</output></label>
+</div>
+<p data-no-mark id="gs-read" style="font-size:.9rem;line-height:1.55"></p>
+<figcaption><b>Figure 5.2</b> Four searches from S to G on a grid with a wall (gap at the bottom) and a band of mud that costs 5 per cell (free only along the top row). Drag Progress to step through the expansions. BFS finds the path with the fewest moves (37) straight through the mud, cost 57. Dijkstra and A* find the cheapest path (51 moves, cost 51) over the top; A* expands 231 cells to Dijkstra's 381 because the heuristic steers it. DFS finds some path of 151 moves.</figcaption></figure>
+<p>The numbers in the caption come from the figure's own model (<code>experiments/check_interactive.js</code>): BFS expanded 355 cells, DFS 152, Dijkstra 381 and A* 231 of 407 open cells. Two limits are worth knowing. Dijkstra (and therefore A*) is wrong with negative edge weights, because a node declared final could later be reached more cheaply; <b>Bellman–Ford</b> handles negative weights in O(<i>V</i>·<i>E</i>) and detects negative cycles, which is how currency-arbitrage checks and distance-vector routing protocols work. And on graphs with only weights 0 and 1, a deque replaces the heap (0-1 BFS: push 0-edges to the front, 1-edges to the back) for O(<i>V</i> + <i>E</i>).</p>
+<div class="box detail"><span class="box-title">Interesting detail</span><p>Real route planners do not run plain Dijkstra on a continental road graph of tens of millions of nodes per query. They preprocess the graph once (contraction hierarchies, which add shortcut edges past unimportant junctions, or hub labels) and then answer queries in microseconds to milliseconds by searching only a few hundred nodes. Robot and vehicle motion planning uses A* on lattices and sampling planners such as RRT; that application belongs to the planning chapter of this book series.</p></div>
+<div class="box talk"><span class="box-title">Talk track</span><p>"BFS gives shortest paths when every edge costs the same. With non-negative weights I'd use Dijkstra with a binary heap, O((V+E) log V). If there's one target and an admissible heuristic, A* expands fewer nodes and is still optimal. Negative weights need Bellman–Ford."</p></div>
+</section>
+
+<section id="s-5-5">
+<h3><span class="num">5.5</span>Minimum spanning trees: connect everything as cheaply as possible</h3>
+<p>Connecting a set of warehouses with fibre links, or a set of points with the least total cable, asks for a <b>minimum spanning tree</b> (MST): a subset of edges that connects all <i>V</i> nodes with no cycles (so exactly <i>V</i> − 1 edges) and minimum total weight. It is also a building block of clustering (remove the heaviest MST edges to split points into groups) and of approximations for harder problems such as the travelling salesman.</p>
+<p>Two greedy algorithms solve it, and both rest on the same <b>cut property</b>: for any division of the nodes into two groups, the cheapest edge crossing between them belongs to some MST. <b>Kruskal's algorithm</b> sorts all edges by weight and takes each one unless it would close a cycle, which union-find detects in near-constant time (Section 4.4): an edge whose ends already have the same root is skipped. Cost: O(<i>E</i> log <i>E</i>) for the sort. <b>Prim's algorithm</b> grows one tree from a start node, always adding the cheapest edge leaving the tree, using a priority queue like Dijkstra; it suits dense graphs.</p>
+<figure id="f-5-4" class="paper"><!--FIG:mst--><figcaption><b>Figure 5.4</b> Kruskal on six nodes. Edges are considered in weight order; B–C (5) is skipped because A, B and C are already connected through A–B and A–C, and the heavier edges after D–F all close cycles too. Five edges, total weight 16.</figcaption></figure>
+<div class="box pitfall"><span class="box-title">Pitfall</span><p>An MST minimises the total weight of the network, not the distance between any two nodes. The path between two warehouses in the MST can be much longer than their shortest path. Confusing the two (Prim versus Dijkstra) is a common slip: the code is almost identical, but Prim keys the queue by the weight of the single connecting edge, Dijkstra by the total distance from the source.</p></div>
+</section>
+</section>
+
+<section class="chapter" id="ch-6">
+<h2><span class="num">6</span>Sorting and searching</h2>
+<p class="lead">Sorting is the most common preprocessing step in computing: once data is sorted, duplicates are adjacent, ranges are contiguous, the median is in the middle and any value can be found by binary search. The standard sorts are among the most carefully engineered code in any library, and knowing how they work explains their guarantees.</p>
+
+<section id="s-6-1">
+<h3><span class="num">6.1</span>Why n log n is the floor for comparison sorts</h3>
+<p>A comparison sort learns about the input only by comparing pairs of elements. Each comparison has two outcomes, so after <i>k</i> comparisons it can distinguish at most 2<sup><i>k</i></sup> different inputs. There are <i>n</i>! possible orderings of <i>n</i> distinct elements, and the algorithm must distinguish all of them to put each one right, so it needs at least log₂(<i>n</i>!) comparisons, which is about <i>n</i> log₂ <i>n</i> − 1.44<i>n</i>. That is the Ω(<i>n</i> log <i>n</i>) lower bound: merge sort and heapsort meet it in the worst case, quicksort on average.</p>
+<p>The bound only applies to comparisons. If the keys are small integers or fixed-width strings, <b>counting sort</b> (count how many of each value, then write them out) runs in O(<i>n</i> + <i>k</i>) for <i>k</i> possible values, and <b>radix sort</b> sorts by one digit or byte at a time with a stable counting pass per digit, O(<i>d</i> · <i>n</i>) for <i>d</i>-digit keys. Radix sort is how GPUs sort millions of keys and how some databases sort integer columns.</p>
+</section>
+
+<section id="s-6-2">
+<h3><span class="num">6.2</span>Quicksort, and how std::sort avoids its worst case</h3>
+<p>Quicksort picks a <b>pivot</b>, <b>partitions</b> the array so that smaller elements come before the pivot and larger ones after it, and recursively sorts the two parts. The pivot lands in its final position after the partition, and no merging is needed. Partitioning is a single sequential pass with swaps (Figure 6.1 shows the Lomuto scheme; the Hoare scheme, which scans from both ends, does fewer swaps), so quicksort is in-place, cache-friendly and has a small constant factor. That is why it is usually the fastest general-purpose comparison sort in practice.</p>
+<figure id="f-6-1" class="paper"><!--FIG:partition-->
+<div class="g-stepper" data-target="part-svg">
+<div class="g-step" data-title="1 · Choose the pivot"><p>Lomuto takes the last element, 5, as the pivot. <code>i</code> marks the end of the "smaller than pivot" region, <code>j</code> scans left to right.</p></div>
+<div class="g-step" data-title="2 · 7 stays, 2 moves"><p>7 ≥ 5 stays where it is. 2 &lt; 5 is swapped to position <code>i</code> = 0, and <code>i</code> advances.</p></div>
+<div class="g-step" data-title="3 · 9 stays, 4 moves"><p>9 stays; 4 is swapped with the 7 at position 1. The teal region holds everything smaller than the pivot seen so far.</p></div>
+<div class="g-step" data-title="4 · 3 moves, 8 stays"><p>3 is swapped into position 2; 8 stays. The scan has reached the pivot.</p></div>
+<div class="g-step" data-title="5 · Place the pivot"><p>Swap the pivot into position <code>i</code> = 3. Everything left of it is smaller, everything right is at least as large; 5 is in its final position. Recurse on [2, 4, 3] and [9, 8, 7].</p></div>
+</div>
+<figcaption><b>Figure 6.1</b> One partition step. Each element is compared with the pivot once, so partitioning n elements costs O(n); quicksort's total cost depends on how evenly the pivot splits the array.</figcaption></figure>
+<p>The weakness is the pivot. If it is always the smallest or largest element, one side is empty, the recursion is <i>n</i> levels deep and the cost is O(<i>n</i>²). With the first element as pivot this happens on already-sorted input, the most common input of all: the chapter's experiment counted 24 247 comparisons for 2 000 shuffled numbers and 1 999 000 for the same numbers sorted, 82 times more. Production sorts defend themselves in three ways. They choose the pivot as the median of three (or nine) samples; they switch to insertion sort for small ranges (16 elements in libstdc++), where its simplicity wins; and <code>std::sort</code> uses <b>introsort</b>, which counts recursion depth and switches to heapsort if it exceeds about 2 log₂ <i>n</i>, guaranteeing O(<i>n</i> log <i>n</i>) in the worst case. Newer implementations such as pattern-defeating quicksort (pdqsort, in Boost and, until 2024, Rust's unstable sort) also detect already-sorted runs. In the benchmark, <code>std::sort</code> of 2²⁰ random ints took 74 ms and of the same ints already sorted 9 ms.</p>
+<div class="box pitfall"><span class="box-title">Pitfall</span><p>A comparator for <code>std::sort</code> must be a strict weak ordering: <code>comp(a, a)</code> must be false and the relation must be transitive. Using <code>&lt;=</code>, or a comparator that is inconsistent for NaN floats, is undefined behaviour and can make libstdc++'s unguarded partition run off the end of the array and crash.</p></div>
+</section>
+
+<section id="s-6-3">
+<h3><span class="num">6.3</span>Merge sort: guaranteed n log n and stability</h3>
+<p>Merge sort splits the array in halves, sorts each half recursively, and merges the two sorted halves by repeatedly taking the smaller front element (Figure 6.2). Every level of the recursion merges all <i>n</i> elements, and there are log₂ <i>n</i> levels, so the cost is O(<i>n</i> log <i>n</i>) in every case, not just on average. The merge needs an O(<i>n</i>) buffer, which is the price.</p>
+<figure id="f-6-2" class="paper"><!--FIG:mergesort--><figcaption><b>Figure 6.2</b> Merge sort on eight numbers. The split phase does no work beyond computing midpoints; all comparisons happen in the merges, n per level over log₂ n levels.</figcaption></figure>
+<p>Merge sort's other property is <b>stability</b>: elements that compare equal keep their original relative order, because the merge takes from the left half on ties. Stability matters when you sort by one key after another. To list the shop's orders by customer and, within each customer, by date, sort by date first and then stable-sort by customer. <code>std::stable_sort</code> is a merge sort (falling back to an in-place O(<i>n</i> log² <i>n</i>) variant if it cannot allocate the buffer), and it took 93 ms against <code>std::sort</code>'s 74 ms in the benchmark. Python's and Java's object sorts use <b>Timsort</b>, a merge sort that finds already-sorted runs in the input and merges them, which makes it very fast on the partially sorted data that real programs produce. Merge sort is also the basis of <b>external sorting</b>: sort chunks that fit in memory, write them to disk, then merge the sorted files with a heap of their front elements.</p>
+</section>
+
+<section id="s-6-4">
+<h3><span class="num">6.4</span>Heapsort, insertion sort and the measured picture</h3>
+<p><b>Heapsort</b> builds a max-heap in O(<i>n</i>) and repeatedly pops the maximum to the end of the array: O(<i>n</i> log <i>n</i>) worst case, in place, but not stable and with a poor cache pattern, because sifting jumps between distant indices. That is why it serves as introsort's safety net rather than as the main algorithm. <b>Insertion sort</b>, which inserts each element into the sorted prefix by shifting larger ones right, is O(<i>n</i>²) in general but O(<i>n</i>) on nearly sorted input and the fastest method for a few dozen elements, so every hybrid sort uses it at the leaves.</p>
+<table class="rows"><thead><tr><th>Algorithm (2²⁰ random ints, g++ -O2)</th><th>Time</th><th>Worst case</th><th>Stable</th><th>Extra memory</th></tr></thead>
+<tbody>
+<tr><th scope="row">std::sort (introsort)</th><td>74 ms</td><td>O(n log n)</td><td>no</td><td>O(log n) stack</td></tr>
+<tr><th scope="row">std::stable_sort (merge sort)</th><td>93 ms</td><td>O(n log n)</td><td>yes</td><td>O(n)</td></tr>
+<tr><th scope="row">heapsort (make_heap + sort_heap)</th><td>135 ms</td><td>O(n log n)</td><td>no</td><td>O(1)</td></tr>
+<tr><th scope="row">C qsort</th><td>140 ms</td><td>implementation-defined</td><td>no</td><td>varies</td></tr>
+<tr><th scope="row">std::partial_sort, top 100</th><td>0.5 ms</td><td>O(n log k)</td><td>no</td><td>O(1)</td></tr>
+<tr><th scope="row">std::nth_element, median</th><td>8.4 ms</td><td>O(n) average</td><td>no</td><td>O(1)</td></tr>
+</tbody></table>
+<p><code>qsort</code> is almost twice as slow as <code>std::sort</code> despite using a similar algorithm, because it calls the comparison through a function pointer for every one of the roughly 20 million comparisons, while <code>std::sort</code> inlines it. The last two rows are the point of Section 6.6.</p>
+</section>
+
+<section id="s-6-5">
+<h3><span class="num">6.5</span>Binary search, done right</h3>
+<p>Binary search finds a value in a sorted array by comparing with the middle element and discarding the half that cannot contain it, so it needs ⌈log₂(<i>n</i>+1)⌉ probes: 30 for a billion elements. The idea is trivial and the code is famously easy to get wrong; a 1988 study found that most textbook versions had bugs, and the overflow in <code>(lo + hi) / 2</code> sat in the JDK's own binary search for nine years until 2006. The reliable way to write it is to state an invariant and keep it. <code>std::lower_bound</code> returns the first position whose element is not less than the target, using a half-open range [lo, hi) that always contains the answer:</p>
+<pre class="hl"><code class="language-cpp">// First index i with a[i] &gt;= x, or a.size() if none. Invariant: answer is in [lo, hi].
+std::size_t lower_bound_idx(const std::vector&lt;int&gt;&amp; a, int x) {
+    std::size_t lo = 0, hi = a.size();
+    while (lo &lt; hi) {
+        std::size_t mid = lo + (hi - lo) / 2;   // no overflow
+        if (a[mid] &lt; x) lo = mid + 1;           // answer is right of mid
+        else            hi = mid;               // mid itself may be the answer
+    }
+    return lo;
+}</code></pre>
+<figure id="f-6-3" class="paper"><!--FIG:bsearch--><figcaption><b>Figure 6.3</b> lower_bound for 15. Each step probes the middle of the candidate range (amber) and keeps the half that still contains the first element ≥ 15. When lo meets hi, it points at the first of the two 15s.</figcaption></figure>
+<p>The general form of the idea is <b>binary search on the answer</b>: whenever a yes/no question is monotonic in a parameter (if capacity 50 is enough to ship all parcels in five days, so is 51), you can binary-search the smallest parameter for which the answer is yes, testing each candidate with a linear check. "Minimum capacity to ship within D days", "smallest maximum page load when splitting a book among k readers" and "earliest day the condition holds" are all this pattern, and <code>git bisect</code> is the same idea applied to commits.</p>
+<div class="box practice"><span class="box-title">In practice</span><p>Use <code>std::lower_bound</code>, <code>upper_bound</code> and <code>equal_range</code> rather than hand-written loops, and <code>std::partition_point</code> for binary search on a predicate. For small arrays, remember Section 1.6: below a few hundred elements a linear scan is often faster.</p></div>
+</section>
+
+<section id="s-6-6">
+<h3><span class="num">6.6</span>Selection: you rarely need the whole array sorted</h3>
+<p>Many questions that look like sorting only need part of the order: the median response time, the 99th percentile latency, the ten best-selling products. Sorting answers them in O(<i>n</i> log <i>n</i>), but <b>quickselect</b> does better. It partitions like quicksort but recurses only into the side that contains the wanted position, so the expected work is <i>n</i> + <i>n</i>/2 + <i>n</i>/4 + … = O(<i>n</i>). <code>std::nth_element</code> implements it (with an introselect fallback against bad pivots) and found the median of 2²⁰ ints in 8.4 ms, nine times faster than sorting. For the top <i>k</i> in order, <code>std::partial_sort</code> keeps a heap of <i>k</i> elements and took 0.5 ms for the top 100. On a stream that does not fit in memory, the heap of Section 4.1 does the same job.</p>
+</section>
+</section>
+
+<section class="chapter" id="ch-7">
+<h2><span class="num">7</span>Algorithm patterns: recognising the shape of a problem</h2>
+<p class="lead">Most algorithmic problems in production code are variations of about ten patterns. The skill is not memorising solutions but recognising which pattern a new problem belongs to, which usually follows from what the problem asks for and what the constraints allow.</p>
+
+<section id="s-7-1">
+<h3><span class="num">7.1</span>Signals that point to a pattern</h3>
+<p>Before writing any code, read the problem for signals: what is the input (sorted? a grid? a stream?), what is asked (one optimal value? all solutions? yes or no?), and how large can <i>n</i> be (Section 1.3). The table maps the most common signals to the pattern that usually fits. It is a starting point, not a rule: many problems combine two patterns, such as sorting followed by two pointers, or BFS with a hash set of visited states.</p>
+<table class="rows"><thead><tr><th>Signal in the problem</th><th>Pattern to try</th><th>Typical cost</th></tr></thead>
+<tbody>
+<tr><th scope="row">"have I seen this before?", counting, pairs with a given sum in unsorted data</th><td>hash map / hash set</td><td>O(n)</td></tr>
+<tr><th scope="row">sorted array, pairs or triples with a property, palindromes, merging</th><td>two pointers</td><td>O(n) after sorting</td></tr>
+<tr><th scope="row">longest/shortest contiguous subarray or substring with a constraint</th><td>sliding window</td><td>O(n)</td></tr>
+<tr><th scope="row">sums of ranges, "subarray sums to k"</th><td>prefix sums (+ hash map)</td><td>O(n)</td></tr>
+<tr><th scope="row">top / bottom k, k-th largest, merge k sorted lists, running median</th><td>heap</td><td>O(n log k)</td></tr>
+<tr><th scope="row">sorted input or monotonic yes/no question, "minimum x such that…"</th><td>binary search (on the answer)</td><td>O(log n) × check</td></tr>
+<tr><th scope="row">grid, connected regions, fewest steps, levels</th><td>BFS / DFS / union-find</td><td>O(V + E)</td></tr>
+<tr><th scope="row">prerequisites, dependencies, ordering constraints</th><td>topological sort</td><td>O(V + E)</td></tr>
+<tr><th scope="row">all subsets, permutations, combinations, placements (n ≤ ~20)</th><td>backtracking</td><td>exponential</td></tr>
+<tr><th scope="row">intervals, scheduling, "minimum number of…" with an exchange argument</th><td>greedy (often after sorting)</td><td>O(n log n)</td></tr>
+<tr><th scope="row">optimal value or count over choices, overlapping subproblems</th><td>dynamic programming</td><td>states × transitions</td></tr>
+<tr><th scope="row">next greater/smaller element, spans</th><td>monotonic stack</td><td>O(n)</td></tr>
+</tbody></table>
+</section>
+
+<section id="s-7-2">
+<h3><span class="num">7.2</span>Two pointers: let the order do the work</h3>
+<p>Two pointers move through the data in a coordinated way, each only forwards (or towards each other), so together they make O(<i>n</i>) steps where a nested loop would make O(<i>n</i>²). The classic case is finding a pair with a given sum in a <i>sorted</i> array. Start one pointer at each end. If the sum is too small, the only way to increase it is to advance the left pointer; if too large, retreat the right one. Each step discards a whole row of pairs that cannot work, which is why one pass suffices. The same idea removes duplicates from a sorted array in place (a slow write pointer and a fast read pointer), checks palindromes, merges two sorted arrays, and solves "three numbers that sum to zero" in O(<i>n</i>²) instead of O(<i>n</i>³) by fixing one number and running two pointers on the rest.</p>
+<pre class="hl"><code class="language-cpp">// Pair with sum == target in a sorted array. O(n) time, O(1) space.
+std::optional&lt;std::pair&lt;int, int&gt;&gt; pair_sum(const std::vector&lt;int&gt;&amp; a, int target) {
+    int l = 0, r = (int)a.size() - 1;
+    while (l &lt; r) {
+        long long s = (long long)a[l] + a[r];
+        if (s == target) return std::pair{l, r};
+        if (s &lt; target) ++l; else --r;      // each move rules out a[l] or a[r] for good
+    }
+    return std::nullopt;
+}</code></pre>
+</section>
+
+<section id="s-7-3">
+<h3><span class="num">7.3</span>Sliding window: a range that grows and shrinks</h3>
+<p>A sliding window is two pointers that bound a contiguous range: the right edge advances to include new elements, and the left edge advances when the range violates the constraint. The state of the window (a sum, a count per character, a set) is updated incrementally as elements enter and leave, never recomputed. Because each element enters once and leaves once, the whole scan is O(<i>n</i>). The shop's rate limiter is a sliding window over timestamps: "at most 100 requests in the last 60 seconds" keeps a queue of recent request times, pushes the new one, and pops from the front while the oldest is more than 60 seconds old.</p>
+<p>Figure 7.1 shows the classic textbook version, the longest substring without repeated characters. The window state is the last index at which each character was seen; when the right edge meets a character that is already inside the window, the left edge jumps just past its previous occurrence.</p>
+<figure id="f-7-1" class="paper"><!--FIG:window-->
+<div class="g-stepper" data-target="win-svg">
+<div class="g-step" data-title="1 · Grow"><p>r advances over a, b, c. No repeats, so l stays at 0. The window "abc" has length 3.</p></div>
+<div class="g-step" data-title="2 · Repeat a"><p>At r = 3 the character a was last seen at index 0, inside the window. l jumps to 1. The window "bca" is still length 3.</p></div>
+<div class="g-step" data-title="3 · Repeat b"><p>b was last seen at 1, so l jumps to 2: window "cab".</p></div>
+<div class="g-step" data-title="4 · Repeat b again"><p>At r = 6, b was last seen at 4, so l jumps to 5: window "cb". The left edge only ever moves right.</p></div>
+<div class="g-step" data-title="5 · Done"><p>At r = 7, b was seen at 6; l = 7. The best window had length 3. Each index was entered and left at most once: O(n).</p></div>
+</div>
+<figcaption><b>Figure 7.1</b> The sliding window for "longest substring without repeating characters" on abcabcbb. The window is always valid, and the answer is the longest window seen.</figcaption></figure>
+<pre class="hl"><code class="language-cpp">int longest_unique(const std::string&amp; s) {
+    std::array&lt;int, 256&gt; last; last.fill(-1);   // last index of each byte value
+    int best = 0, l = 0;
+    for (int r = 0; r &lt; (int)s.size(); ++r) {
+        unsigned char c = s[r];
+        if (last[c] &gt;= l) l = last[c] + 1;      // repeat inside the window: shrink past it
+        last[c] = r;
+        best = std::max(best, r - l + 1);
+    }
+    return best;
+}</code></pre>
+<p>A related tool is the <b>prefix sum</b>: store <code>P[i]</code> = the sum of the first <i>i</i> elements, and the sum of any range [i, j) is <code>P[j] − P[i]</code> in O(1). Combined with a hash map from prefix sum to count, it counts the subarrays summing to <i>k</i> in O(<i>n</i>) even with negative numbers, where a sliding window fails because the window sum is no longer monotonic.</p>
+</section>
+
+<section id="s-7-4">
+<h3><span class="num">7.4</span>Recursion and backtracking: explore choices, undo, try the next</h3>
+<p>Some problems ask for <i>every</i> solution, or for a solution that can only be found by trying: all subsets of a set, all permutations, every way to place eight queens, a Sudoku. <b>Backtracking</b> builds a candidate one choice at a time, recurses, and then undoes the choice before trying the next one; if a partial candidate can already be seen to fail, it <b>prunes</b> that branch without exploring it. The structure is always the same: a function that takes the current partial solution, checks whether it is complete, and otherwise loops over the possible next choices with "choose, recurse, un-choose".</p>
+<pre class="hl"><code class="language-cpp">// All subsets of nums (the power set). 2^n subsets, O(n · 2^n) time.
+void subsets(const std::vector&lt;int&gt;&amp; nums, std::size_t i, std::vector&lt;int&gt;&amp; cur,
+             std::vector&lt;std::vector&lt;int&gt;&gt;&amp; out) {
+    if (i == nums.size()) { out.push_back(cur); return; }
+    subsets(nums, i + 1, cur, out);              // choice 1: leave nums[i] out
+    cur.push_back(nums[i]);                      // choice 2: take it ...
+    subsets(nums, i + 1, cur, out);
+    cur.pop_back();                              // ... and undo before returning
+}</code></pre>
+<p>The cost is exponential by nature: 2<sup><i>n</i></sup> subsets, <i>n</i>! permutations. That is why the constraint in such problems is small (Section 1.3), and why pruning matters: a good bound can cut most of the tree. Backtracking is how SAT solvers, regular-expression engines with backreferences and constraint solvers work at their core, with much cleverer pruning.</p>
+</section>
+
+<section id="s-7-5">
+<h3><span class="num">7.5</span>Divide and conquer: split, solve, combine</h3>
+<p>Divide and conquer splits a problem into independent subproblems of the same kind, solves them recursively, and combines the results. Merge sort (split in halves, merge), quicksort (partition, sort the parts), binary search (one half is discarded), fast multiplication of large numbers (Karatsuba) and the fast Fourier transform all have this shape. The cost follows from a recurrence: if a problem of size <i>n</i> makes <i>a</i> subproblems of size <i>n</i>/<i>b</i> and spends <i>f</i>(<i>n</i>) to split and combine, then T(<i>n</i>) = <i>a</i>T(<i>n</i>/<i>b</i>) + <i>f</i>(<i>n</i>). The <b>master theorem</b> solves the common cases: merge sort (<i>a</i> = 2, <i>b</i> = 2, <i>f</i> = <i>n</i>) gives O(<i>n</i> log <i>n</i>); binary search (<i>a</i> = 1, <i>b</i> = 2, <i>f</i> = 1) gives O(log <i>n</i>). The intuition is to look at the recursion tree: if every level does the same total work, multiply by the number of levels.</p>
+<p>Because the subproblems are independent, divide and conquer parallelises naturally: the two halves of a merge sort can be sorted on different cores, which is how parallel sorts and map-reduce style computations split work (the threading side is in <a href="concurrency.html#ch-1">the concurrency chapter</a>).</p>
+</section>
+
+<section id="s-7-6">
+<h3><span class="num">7.6</span>Greedy: when the locally best choice is globally safe</h3>
+<p>A greedy algorithm makes the choice that looks best right now and never reconsiders it. When it works it is simple and fast, usually a sort followed by one pass. The shop's meeting-room booking is the classic example: to fit the most meetings into one room, sort them by end time and repeatedly take the next meeting that starts after the last one taken. Choosing the meeting that ends first leaves the most room for the rest, and an <b>exchange argument</b> proves it: take any optimal schedule; its first meeting can be swapped for the earliest-ending one without losing anything, and repeating the argument transforms it into the greedy schedule. Dijkstra, Kruskal, Prim and Huffman coding are all greedy algorithms with such a proof.</p>
+<p>The danger is that greedy is easy to propose and often wrong. Making change with the fewest coins by always taking the largest coin works for euro coins but not for coins of 1, 3 and 4: for 6 it gives 4 + 1 + 1 (three coins) instead of 3 + 3. When a greedy idea comes to mind, try to break it with a small counterexample before coding it; if you cannot prove it with an exchange argument, the problem probably needs dynamic programming.</p>
+</section>
+
+<section id="s-7-7">
+<h3><span class="num">7.7</span>Dynamic programming: remember the answers to subproblems</h3>
+<p>Dynamic programming (DP) applies when a problem can be split into subproblems whose answers are reused many times. The naive recursion for Fibonacci numbers, fib(<i>n</i>) = fib(<i>n</i>−1) + fib(<i>n</i>−2), computes fib(2) three times and fib(3) twice just for fib(5), and the number of calls grows like 1.618<sup><i>n</i></sup> (Figure 7.2). Storing each answer the first time it is computed makes the cost proportional to the number of <i>distinct</i> subproblems: O(<i>n</i>) for Fibonacci. Two conditions make DP work: <b>optimal substructure</b> (the best answer is built from best answers to subproblems) and <b>overlapping subproblems</b> (the same subproblems recur).</p>
+<figure id="f-7-2" class="paper"><!--FIG:fib--><figcaption><b>Figure 7.2</b> The recursion tree of naive fib(5) recomputes the same values; coloured nodes are repeats. A table filled from small to large computes each value once. The repeated work is what DP removes.</figcaption></figure>
+<p>There are two ways to write it. <b>Memoisation</b> (top-down) keeps the natural recursion and caches results in a hash map or array; it computes only the subproblems that are actually needed. <b>Tabulation</b> (bottom-up) fills a table in an order where every entry's dependencies are already filled; it avoids recursion depth limits and often allows keeping only the last row or two of the table. The hard part is never the caching, it is defining the state: what exactly does <code>dp[i][j]</code> mean? A good definition is a sentence, such as "the minimum number of edits to turn the first <i>i</i> characters of <i>a</i> into the first <i>j</i> characters of <i>b</i>". From that sentence the recurrence usually follows by asking what the last step could have been.</p>
+<figure id="f-7-3" class="paper"><!--FIG:edit--><figcaption><b>Figure 7.3</b> Edit distance between kitten and sitting. Each cell depends on its left, upper and upper-left neighbours: delete, insert, or keep/replace the last character. The bottom-right cell is the answer (3), and tracing back the choices (amber) recovers the edits. Spell checkers, diff tools and DNA alignment use this table.</figcaption></figure>
+<pre class="hl"><code class="language-cpp">// Fewest coins summing to amount (unbounded supply), or -1. O(amount · coins) time, O(amount) space.
+int coin_change(const std::vector&lt;int&gt;&amp; coins, int amount) {
+    const int INF = amount + 1;
+    std::vector&lt;int&gt; dp(amount + 1, INF);        // dp[x] = fewest coins that sum to x
+    dp[0] = 0;
+    for (int x = 1; x &lt;= amount; ++x)
+        for (int c : coins)
+            if (c &lt;= x) dp[x] = std::min(dp[x], dp[x - c] + 1);   // last coin was c
+    return dp[amount] &gt;= INF ? -1 : dp[amount];
+}</code></pre>
+<p>For coins {1, 3, 4} and amount 6 this returns 2, where greedy returned 3. The common DP families are worth recognising by name: one-dimensional sequences (climbing stairs, house robber, longest increasing subsequence), two strings (edit distance, longest common subsequence), knapsack (choose items under a capacity), grids (paths with obstacles or costs), intervals (burst balloons, matrix-chain order) and DP over bitmasks of small sets (travelling salesman for <i>n</i> ≤ 20, Section 8.3). The cost is always the number of states times the work per state.</p>
+<div class="box talk"><span class="box-title">Talk track</span><p>"I'd define dp[x] as the fewest coins summing to x. The last coin is one of the denominations, so dp[x] = 1 + min over coins of dp[x − c]. That's amount × coins states and transitions, O(amount) memory. Greedy fails here, for example coins 1, 3, 4 and amount 6."</p></div>
+</section>
+</section>
+
+<section class="chapter" id="ch-8">
+<h2><span class="num">8</span>Bit manipulation</h2>
+<p class="lead">At the bottom, every value is a pattern of bits, and a few operations on those patterns replace loops, save memory, and express hardware registers, flags and sets compactly. Embedded and systems engineers use them daily, because they are how software reasons at the level of the hardware.</p>
+
+<section id="s-8-1">
+<h3><span class="num">8.1</span>Why bits: flags, sets, packing and hardware</h3>
+<p>A 64-bit integer is a set of 64 yes/no values that the CPU can test, combine and count in one instruction each. That makes bits the natural representation for flags (a file's permission bits, a TCP header's SYN and ACK flags, the shop's feature toggles per customer), for small sets (bit <i>i</i> set means element <i>i</i> is in the set; union is OR, intersection is AND), for packing several small fields into one word (an RGB565 pixel, a timestamp and a sequence number in one 64-bit id), and for hardware registers, where each bit or bit field controls something physical. The operations are AND (&amp;), OR (|), XOR (^), NOT (~) and the shifts (&lt;&lt;, &gt;&gt;). Setting bit <i>k</i> is <code>x |= 1u &lt;&lt; k</code>, clearing it <code>x &amp;= ~(1u &lt;&lt; k)</code>, toggling it <code>x ^= 1u &lt;&lt; k</code>, and testing it <code>(x &gt;&gt; k) &amp; 1</code>.</p>
+<p>Negative integers are stored in <b>two's complement</b>: −<i>x</i> is <code>~x + 1</code>. Its advantage is that addition and subtraction work the same for signed and unsigned numbers, so the hardware needs one adder. Its consequence is the set of tricks in Figure 8.1.</p>
+</section>
+
+<section id="s-8-2">
+<h3><span class="num">8.2</span>The core tricks and why they work</h3>
+<p>Subtracting 1 from a number flips its lowest set bit to 0 and every 0 below it to 1. So <code>x &amp; (x − 1)</code> clears the lowest set bit: it is 0 exactly when <i>x</i> is a power of two (or 0), and repeating it until <i>x</i> is 0 counts the set bits in as many steps as there are ones (Kernighan's method). Negation flips all bits and adds one, which leaves the lowest set bit and everything below it unchanged and flips everything above; so <code>x &amp; −x</code> isolates the lowest set bit. That is the core step of a Fenwick tree (a structure for prefix sums with updates in O(log <i>n</i>)) and of iterating over the set bits of a mask.</p>
+<figure id="f-8-1" class="paper"><!--FIG:bits--><figcaption><b>Figure 8.1</b> The tricks on x = 104 (0b01101000). x − 1 turns the trailing 1000 into 0111; AND with x clears the lowest set bit. −x keeps the trailing 1000 and inverts everything above it; AND with x isolates it. A right shift by k divides an unsigned number by 2ᵏ.</figcaption></figure>
+<p>XOR has its own family. It is its own inverse (<code>a ^ b ^ b == a</code>) and order does not matter, so XOR-ing all numbers in an array where every value appears twice except one leaves exactly the single one, in O(<i>n</i>) time and O(1) memory. The same property drives parity bits, RAID-5 recovery (the parity block is the XOR of the data blocks, so any one lost block is the XOR of the others) and simple checksums. C++20 added the <code>&lt;bit&gt;</code> header with portable names for what used to be compiler intrinsics: <code>std::popcount</code>, <code>std::countr_zero</code> (index of the lowest set bit), <code>std::countl_zero</code>, <code>std::has_single_bit</code> (power of two), <code>std::bit_ceil</code> (round up to a power of two, as the ring buffer of Section 2.5 needs) and <code>std::rotl</code>. Each compiles to a single instruction on current x86 and Arm cores.</p>
+</section>
+
+<section id="s-8-3">
+<h3><span class="num">8.3</span>Bitsets, subset enumeration and the traps</h3>
+<p>A <b>bitset</b> stores one bit per element: <code>std::bitset&lt;N&gt;</code> for a size known at compile time, <code>std::vector&lt;bool&gt;</code> (a packed specialisation with proxy references, famously not a real container) or <code>boost::dynamic_bitset</code> otherwise. Set operations on bitsets process 64 elements per instruction, which makes them the tool for visited-sets in huge graphs, Bloom filters (a bit array plus <i>k</i> hash functions that answers "definitely not present" or "probably present" in a few bits per element), allocation bitmaps in file systems and memory allocators, and database bitmap indexes. For sets of at most about 20 elements, an integer <i>is</i> the set, and looping <code>mask</code> from 0 to 2ⁿ − 1 enumerates every subset; DP over these masks solves the travelling salesman problem for 20 cities in about 2²⁰ × 20² ≈ 4 × 10⁸ steps instead of 20! ≈ 2.4 × 10¹⁸.</p>
+<div class="box pitfall"><span class="box-title">Pitfall</span><p>In C and C++, shifting by a negative amount or by at least the width of the type is undefined behaviour (<code>1 &lt;&lt; 32</code> on a 32-bit int), and <code>1 &lt;&lt; 31</code> on a 32-bit signed int is undefined in C (and was in C++ before C++14). Write <code>1u &lt;&lt; k</code> or <code>uint64_t{1} &lt;&lt; k</code>. Right-shifting a negative signed value was implementation-defined before C++20 (now arithmetic). And bit order is not byte order: when bits are read from a network packet or a register map, the byte order (endianness) and the bit numbering of the specification must both be checked.</p></div>
+<div class="box practice"><span class="box-title">In embedded</span><p>Hardware registers are read and written with masks and shifts on <code>volatile</code> pointers; C bit-fields are avoided for them because their layout and access width are implementation-defined. Read-modify-write sequences on shared registers need care when an interrupt can change the same register in between.</p></div>
+</section>
+</section>
+
+<section class="chapter" id="ch-9">
+<h2><span class="num">9</span>Solving an unfamiliar coding problem</h2>
+<p class="lead">The hard part of a new problem is turning a vague statement into a correct, efficient program. A repeatable method matters more than the number of problems memorised, because it keeps you moving when the problem is new and it makes your reasoning visible to whoever reviews the code.</p>
+
+<section id="s-9-1">
+<h3><span class="num">9.1</span>A method that works under pressure</h3>
+<p>The method in Figure 9.1 has seven steps, and the order is the point. <b>Clarify</b> first: the input types and sizes, whether the data can be empty, contain duplicates or negative numbers, whether it is sorted, what to return when there is no answer. The constraint on <i>n</i> tells you the target complexity (Section 1.3). <b>Work an example by hand</b>, including one tricky case; many solutions appear while doing this. <b>State a brute force</b> and its cost, even if it is obviously too slow: it proves you understand the problem and gives you a fallback. Then <b>optimise</b> by naming the waste in the brute force (repeated searches → hash map; repeated subproblems → DP; re-scanning a range → sliding window; sorting would make it easy → sort first) and choosing a pattern from Section 7.1.</p>
+<figure id="f-9-1" class="paper"><!--FIG:method--><figcaption><b>Figure 9.1</b> The seven steps with a rough time budget for a 45-minute problem. The optimise step is where most of the value is; coding is faster and cleaner when the algorithm is settled first.</figcaption></figure>
+<p>Only then <b>code</b>, with meaningful names and small helper functions, talking through what each part does. <b>Test</b> by walking your example through the code line by line, then the edge cases: empty input, one element, all equal, the largest values (overflow), and the case where no answer exists. Finally <b>state the complexity</b> in time and space and mention a trade-off or extension. The trade-offs are what a reviewer asks about next: what if the data does not fit in memory, what if it arrives as a stream, what if several threads call this.</p>
+<div class="box pitfall"><span class="box-title">Pitfall</span><p>Starting to type before the approach is clear is the most common failure. The second is silence: a reviewer or pair partner can only help with reasoning they hear. If you are stuck, say what you are trying and why it does not work yet.</p></div>
+</section>
+
+<section id="s-9-2">
+<h3><span class="num">9.2</span>Worked problems: recognising the pattern</h3>
+<p>The following problems are the classic representatives of the patterns in this chapter. For each, the useful part is the line of reasoning that leads to the pattern, not the code itself.</p>
+<p><b>Two sum (unsorted).</b> Find two indices whose values sum to a target. The brute force checks all pairs, O(<i>n</i>²). The waste: for each element we search the whole array for its complement. A hash map from value to index turns that search into O(1), so one pass suffices: for each <code>x</code>, check whether <code>target − x</code> was seen, then record <code>x</code>. O(<i>n</i>) time, O(<i>n</i>) memory. If the array were sorted, two pointers would do it in O(1) memory (Section 7.2), a trade-off worth mentioning.</p>
+<pre class="hl"><code class="language-cpp">std::optional&lt;std::pair&lt;int, int&gt;&gt; two_sum(const std::vector&lt;int&gt;&amp; a, int target) {
+    std::unordered_map&lt;int, int&gt; seen;               // value -&gt; index
+    seen.reserve(a.size());
+    for (int i = 0; i &lt; (int)a.size(); ++i) {
+        if (auto it = seen.find(target - a[i]); it != seen.end()) return std::pair{it-&gt;second, i};
+        seen.emplace(a[i], i);
+    }
+    return std::nullopt;                             // O(n) time, O(n) space
+}</code></pre>
+<p><b>Merge overlapping intervals.</b> Given booking intervals, merge the ones that overlap. Signal: intervals. Sorting by start makes every overlap adjacent, so one pass that extends the last merged interval or starts a new one suffices. O(<i>n</i> log <i>n</i>) for the sort, O(<i>n</i>) for the pass.</p>
+<pre class="hl"><code class="language-cpp">std::vector&lt;std::pair&lt;int, int&gt;&gt; merge(std::vector&lt;std::pair&lt;int, int&gt;&gt; v) {
+    std::sort(v.begin(), v.end());                   // by start, then end
+    std::vector&lt;std::pair&lt;int, int&gt;&gt; out;
+    for (auto [s, e] : v) {
+        if (!out.empty() &amp;&amp; s &lt;= out.back().second) out.back().second = std::max(out.back().second, e);
+        else out.push_back({s, e});
+    }
+    return out;
+}</code></pre>
+<p><b>Top-k frequent products.</b> From a log of purchases, return the k most frequent product ids. Count with a hash map, O(<i>n</i>). Then the "top k" signal says heap: keep a min-heap of size k of (count, id) pairs, O(<i>u</i> log k) for <i>u</i> distinct ids. If k is close to <i>u</i>, <code>nth_element</code> on the counts or a bucket sort by frequency (counts are at most <i>n</i>) gives O(<i>u</i>). For a stream too large to count exactly, the Count-Min sketch approximates the counts in fixed memory, which is how real "trending" features work.</p>
+<p><b>Number of islands.</b> Count connected groups of land cells in a grid. Signal: grid, connected regions. Scan every cell; on each unvisited land cell, increment the count and flood the whole island with BFS or DFS, marking cells visited. Every cell is visited a constant number of times, O(rows × cols). Union-find (Section 4.4) is the alternative when land cells are added one at a time and the count must be updated after each.</p>
+<p><b>Course schedule.</b> Given prerequisites, can all courses be finished, and in what order? Signal: dependencies. This is a topological sort (Section 5.3): the order exists if and only if Kahn's algorithm emits every node; otherwise there is a cycle. O(<i>V</i> + <i>E</i>).</p>
+<p><b>Kth largest element.</b> Signal: k-th. Three answers at three levels: sort, O(<i>n</i> log <i>n</i>); min-heap of size k, O(<i>n</i> log k) and works on a stream; quickselect (<code>std::nth_element</code>), O(<i>n</i>) on average. Naming all three and when each fits is a strong answer.</p>
+<p><b>Longest increasing subsequence.</b> Signal: optimal value over choices, so DP: <code>dp[i]</code> = length of the longest increasing subsequence ending at <i>i</i>, O(<i>n</i>²). The known improvement keeps, for each length, the smallest possible tail value; those tails are sorted, so each element finds its place by binary search, O(<i>n</i> log <i>n</i>). It is a good example of a DP sped up by a data structure.</p>
+</section>
+
+<section id="s-9-3">
+<h3><span class="num">9.3</span>Design an LRU cache</h3>
+<p>The shop caches product pages in memory. The cache has a fixed capacity, and when it is full the entry that was used least recently is evicted, on the theory that recently used pages will be used again. The textbook version asks for <code>get(key)</code> and <code>put(key, value)</code>, both in O(1). It is the classic design exercise at the boundary between data structures and system design, because it needs two structures working together.</p>
+<p>Two requirements pull in different directions. Lookup by key in O(1) says hash map. Knowing the least recently used entry and moving an entry to "most recent" in O(1) says an ordered list where any element can be unlinked and relinked at the front without searching, which is a doubly linked list. The combination: a list of (key, value) pairs ordered from most to least recently used, and a hash map from key to the list node (in C++, a list iterator, which stays valid when the node is moved). <code>get</code> finds the node through the map and splices it to the front. <code>put</code> updates and moves an existing node, or, if the key is new and the cache is full, evicts the node at the back (erasing its key from the map) and inserts the new node at the front.</p>
+<figure id="f-9-2" class="paper"><!--FIG:lru-->
+<div class="g-stepper" data-target="lru-svg">
+<div class="g-step" data-title="1 · Three puts"><p>After put(A), put(B), put(C) the list is C, B, A from most to least recent, and the map points from each key to its node.</p></div>
+<div class="g-step" data-title="2 · get(A)"><p>The map finds A's node in O(1); <code>splice</code> moves it to the front without copying or invalidating the iterator. B is now the least recently used.</p></div>
+<div class="g-step" data-title="3 · put(D)"><p>The cache is full, so the back node (B) is evicted: erase its key from the map and pop it from the list. D is inserted at the front.</p></div>
+</div>
+<figcaption><b>Figure 9.2</b> An LRU cache is a hash map that points into a doubly linked list. The map gives O(1) lookup; the list gives O(1) reordering and identifies the eviction victim at its back.</figcaption></figure>
+<pre class="hl"><code class="language-cpp">template &lt;class K, class V&gt;
+class LruCache {
+    std::size_t cap_;
+    std::list&lt;std::pair&lt;K, V&gt;&gt; items_;                                   // front = most recent
+    std::unordered_map&lt;K, typename std::list&lt;std::pair&lt;K, V&gt;&gt;::iterator&gt; index_;
+public:
+    explicit LruCache(std::size_t cap) : cap_(cap) { index_.reserve(cap); }
+    std::optional&lt;V&gt; get(const K&amp; k) {
+        auto it = index_.find(k);
+        if (it == index_.end()) return std::nullopt;
+        items_.splice(items_.begin(), items_, it-&gt;second);                // O(1), iterator stays valid
+        return it-&gt;second-&gt;second;
+    }
+    void put(const K&amp; k, V v) {
+        if (auto it = index_.find(k); it != index_.end()) {
+            it-&gt;second-&gt;second = std::move(v);
+            items_.splice(items_.begin(), items_, it-&gt;second);
+            return;
+        }
+        if (items_.size() == cap_) {                                     // evict least recent
+            index_.erase(items_.back().first);
+            items_.pop_back();
+        }
+        items_.emplace_front(k, std::move(v));
+        index_[k] = items_.begin();
+    }
+};</code></pre>
+<p>Both operations are O(1) on average. The production questions come next. <b>Thread safety</b>: a single mutex around both structures is correct but serialises every <code>get</code>, because even a read moves a node; production caches shard by key hash (one lock per shard) or approximate LRU to avoid writes on reads. <b>Memory</b>: every entry costs a list node and a hash node, two allocations; an allocation-free version keeps the entries in a fixed array and links them by index, which is what embedded and kernel code does. <b>Policy</b>: LRU is fooled by one large scan that flushes the whole cache; LFU (least frequently used), the CLOCK algorithm used by operating-system page caches, and admission policies such as TinyLFU (in Java's Caffeine) handle that better. Redis, for example, approximates LRU by sampling a few keys and evicting the oldest of the sample, which needs no list at all.</p>
+<div class="box talk"><span class="box-title">Talk track</span><p>"I need O(1) lookup, so a hash map, and O(1) access to and reordering of the least recently used entry, so a doubly linked list. The map stores list iterators, so get is a lookup plus a splice, and put evicts from the back. For concurrency I'd shard it; for embedded I'd use a fixed array with index links."</p></div>
+</section>
+
+<section id="s-9-4">
+<h3><span class="num">9.4</span>What production C++ and embedded code adds</h3>
+<p>In production code the algorithm is only the entry ticket; the real questions are about the constant factors and memory behaviour from Section 1.6 (why a vector of structs may beat a map, why a flat hash map beats <code>std::unordered_map</code>), about allocation (can this run without touching the heap after start-up, can it use a fixed-capacity container or a pool), about worst-case rather than average-case bounds where timing matters, about overflow in sums and midpoints, about recursion depth on small embedded stacks, and about what changes when the data is shared between threads (the concurrent versions of queues, maps and ring buffers are in <a href="concurrency.html#s-5-1">Concurrency 5</a>). Using the standard library fluently (<code>std::sort</code> with a lambda, <code>lower_bound</code>, <code>priority_queue</code> with <code>greater&lt;&gt;</code>, structured bindings, <code>reserve</code>) matters as much as the algorithm.</p>
+<div class="box practice"><span class="box-title">In automotive and embedded</span><p>Safety coding standards (MISRA C++ and AUTOSAR C++14 guidelines) restrict dynamic memory, recursion and unbounded loops, so the embedded form of these structures uses static arrays, explicit stacks, bounded queues and worst-case execution time arguments. The algorithms are the same; the containers and the analysis change.</p></div>
+</section>
+</section>
+
+<section class="chapter" id="ch-cheat">
+<h2><span class="num">10</span>Cheat sheet</h2>
+<p class="lead">The numbers and one-sentence explanations worth having ready.</p>
+<section id="s-10-1">
+<h3><span class="num">10.1</span>Numbers and facts</h3>
+<table class="rows"><thead><tr><th>Quantity</th><th>Value</th></tr></thead>
+<tbody>
+<tr><th scope="row">log₂ of 10³ / 10⁶ / 10⁹</th><td>≈ 10 / 20 / 30</td></tr>
+<tr><th scope="row">Feasible n for ~1 s</th><td>O(n) 10⁸–10⁹ · O(n log n) 10⁷ · O(n²) 10⁴ · O(n³) ~500 · 2ⁿ ~25 · n! ~11</td></tr>
+<tr><th scope="row">Memory latency (typical)</th><td>L1 ~1 ns · L2 ~4 ns · L3 10–40 ns · DRAM 80–120 ns; cache line 64 B</td></tr>
+<tr><th scope="row">Sum 1 M ints (measured)</th><td>vector 0.25 ns/elem · list in order 2.8 · list shuffled 139</td></tr>
+<tr><th scope="row">Lookup in 1 M keys (measured)</th><td>unordered_map 54 ns · sorted vector 355 ns · std::map 1 315 ns</td></tr>
+<tr><th scope="row">Linear vs binary search crossover</th><td>between 256 and 1 024 ints (measured)</td></tr>
+<tr><th scope="row">Vector growth</th><td>×2 in libstdc++/libc++, ×1.5 in MSVC; 2²⁰ pushes → 21 reallocations, 1 move per push</td></tr>
+<tr><th scope="row">Linear probing probes (hit / miss)</th><td>α = 0.5: 1.5 / 2.5 · α = 0.8: 3 / 13 · α = 0.9: 5.5 / 50</td></tr>
+<tr><th scope="row">Max load factor</th><td>std::unordered_map 1.0 · Swiss/flat tables 0.875</td></tr>
+<tr><th scope="row">Red-black tree height</th><td>≤ 2 log₂(n + 1); AVL ≤ ~1.44 log₂ n</td></tr>
+<tr><th scope="row">B-tree</th><td>fan-out 100–500; 10⁹ rows ≈ 4 levels</td></tr>
+<tr><th scope="row">Heap</th><td>children 2i+1, 2i+2, parent (i−1)/2; build O(n); push/pop O(log n)</td></tr>
+<tr><th scope="row">Union-find</th><td>O(α(n)) amortised, α ≤ 4 in practice</td></tr>
+<tr><th scope="row">Sort 2²⁰ ints (measured)</th><td>std::sort 74 ms · stable_sort 93 · heapsort 135 · qsort 140 · nth_element 8.4 · partial_sort top-100 0.5</td></tr>
+<tr><th scope="row">Comparison sort lower bound</th><td>log₂(n!) ≈ n log₂ n − 1.44 n comparisons</td></tr>
+<tr><th scope="row">std::sort internals</th><td>introsort: quicksort, heapsort after depth 2 log₂ n, insertion sort below 16</td></tr>
+</tbody></table>
+</section>
+<section id="s-10-2">
+<h3><span class="num">10.2</span>Complexity of the core operations</h3>
+<table class="rows"><thead><tr><th>Structure (C++)</th><th>Access / search</th><th>Insert / erase</th><th>Notes</th></tr></thead>
+<tbody>
+<tr><th scope="row">vector</th><td>O(1) index, O(n) search</td><td>back amortised O(1), middle O(n)</td><td>contiguous; reallocation invalidates</td></tr>
+<tr><th scope="row">deque</th><td>O(1) index</td><td>both ends O(1)</td><td>chunked</td></tr>
+<tr><th scope="row">list / forward_list</th><td>O(n)</td><td>O(1) at a known position</td><td>stable iterators, splice</td></tr>
+<tr><th scope="row">ring buffer</th><td>O(1)</td><td>O(1), fixed capacity</td><td>no allocation</td></tr>
+<tr><th scope="row">unordered_map / set</th><td>O(1) average, O(n) worst</td><td>O(1) average</td><td>no order; rehash invalidates iterators</td></tr>
+<tr><th scope="row">map / set (red-black)</th><td>O(log n)</td><td>O(log n)</td><td>ordered, ranges, stable references</td></tr>
+<tr><th scope="row">priority_queue (heap)</th><td>top O(1)</td><td>push/pop O(log n)</td><td>max-heap by default</td></tr>
+<tr><th scope="row">trie</th><td>O(L) for a key of length L</td><td>O(L)</td><td>prefix queries</td></tr>
+<tr><th scope="row">union-find</th><td>find ~O(1)</td><td>union ~O(1)</td><td>no split</td></tr>
+<tr><th scope="row">BFS / DFS / topological sort</th><td colspan="2">O(V + E)</td><td>BFS: unweighted shortest paths</td></tr>
+<tr><th scope="row">Dijkstra (binary heap)</th><td colspan="2">O((V + E) log V)</td><td>non-negative weights</td></tr>
+<tr><th scope="row">Kruskal / Prim</th><td colspan="2">O(E log E) / O(E log V)</td><td>minimum spanning tree</td></tr>
+</tbody></table>
+</section>
+<section id="s-10-3">
+<h3><span class="num">10.3</span>One-sentence explanations</h3>
+<table class="rows"><thead><tr><th>Term</th><th>In one sentence</th></tr></thead>
+<tbody>
+<tr><th scope="row">Big-O</th><td>How the work grows with the input size, ignoring constant factors and small inputs.</td></tr>
+<tr><th scope="row">Amortised O(1)</th><td>A sequence of n operations costs O(n) in total even if a single one is expensive.</td></tr>
+<tr><th scope="row">Hash table</th><td>An array indexed by a hash of the key, kept at bounded load by rehashing.</td></tr>
+<tr><th scope="row">Heap</th><td>A complete binary tree stored in an array, every parent at most its children, so the minimum is at the root.</td></tr>
+<tr><th scope="row">Balanced BST</th><td>A sorted tree that restructures itself with rotations to keep its height O(log n).</td></tr>
+<tr><th scope="row">Dijkstra</th><td>BFS with a priority queue keyed by distance; correct for non-negative weights.</td></tr>
+<tr><th scope="row">A*</th><td>Dijkstra ordered by cost so far plus an admissible estimate of the cost to go.</td></tr>
+<tr><th scope="row">Dynamic programming</th><td>Recursion over subproblems with each answer stored and reused.</td></tr>
+<tr><th scope="row">Greedy</th><td>Take the locally best choice when an exchange argument proves it is never worse.</td></tr>
+<tr><th scope="row">LRU cache</th><td>A hash map pointing into a doubly linked list ordered by recency.</td></tr>
+</tbody></table>
+</section>
+</section>
+
+<section class="chapter interview" id="ch-interview">
+<h2><span class="num">Q</span>Self-check questions</h2>
+<section id="s-q-1">
+<h3><span class="num">Q.1</span>Core questions</h3>
+<details><summary>What does O(n log n) mean, and why do we drop constants?<span class="level">Basic</span></summary><div class="answer"><p>It means that beyond some input size the work is at most a constant times n log n: doubling the input slightly more than doubles the work. Constants are dropped because they depend on the machine and implementation, while the growth rate decides which algorithms are viable at large n. Among algorithms of the same class, constants and memory layout decide the winner, so they still matter in practice.</p></div></details>
+<details><summary>Why is push_back on a vector O(1) if it sometimes copies the whole array?<span class="level">Basic</span></summary><div class="answer"><p>The capacity grows geometrically, so the copies happen at sizes 1, 2, 4, …, n/2 and sum to less than n over n pushes. The total work is O(n), O(1) per push amortised. A fixed increment instead of a factor would make it O(n) per push.</p></div></details>
+<details><summary>When would you use a linked list instead of a vector?<span class="level">Basic</span></summary><div class="answer"><p>When I need stable addresses or iterators while inserting and erasing, O(1) insertion or removal at a position I already hold, or O(1) splicing between lists, as in an LRU cache or an intrusive free list. For plain sequences a vector is almost always faster because it is contiguous and cache-friendly.</p></div></details>
+<details><summary>How does a hash table work, and what is its worst case?<span class="level">Basic</span></summary><div class="answer"><p>It hashes the key, reduces the hash to a bucket index and stores or looks up the entry there; collisions are handled by chaining or by probing other slots. The load factor is kept bounded by rehashing into a larger array, which keeps operations O(1) on average. The worst case is O(n) when many keys collide, through a bad hash or deliberately chosen keys.</p></div></details>
+<details><summary>What is the difference between std::map and std::unordered_map?<span class="level">Basic</span></summary><div class="answer"><p>std::map is a red-black tree: keys are ordered, operations are O(log n), and it supports range queries and successor lookups. std::unordered_map is a chained hash table: O(1) average, no order. The hash map is usually much faster for exact lookups (54 vs 1 315 ns per lookup in a million keys in the chapter's benchmark); the tree is needed for ordered queries or worst-case bounds.</p></div></details>
+<details><summary>How is a binary heap stored, and what do push and pop cost?<span class="level">Basic</span></summary><div class="answer"><p>As an array: children of i at 2i+1 and 2i+2, parent at (i−1)/2. Push appends and sifts up, pop moves the last element to the root and sifts down; both are O(log n). Reading the minimum is O(1), and building a heap from n elements is O(n).</p></div></details>
+<details><summary>BFS or DFS: which would you use for the shortest path in a maze?<span class="level">Basic</span></summary><div class="answer"><p>BFS, because it visits cells in order of distance in moves, so the first time it reaches the exit is via a shortest path. DFS finds a path but not necessarily the shortest. If moves have different costs, Dijkstra or A*.</p></div></details>
+<details><summary>Explain how binary search works and how to avoid the classic bugs.<span class="level">Basic</span></summary><div class="answer"><p>Keep a range that always contains the answer and halve it by comparing with the middle. Use a half-open range [lo, hi), compute mid as lo + (hi − lo)/2 to avoid overflow, and decide clearly whether mid can still be the answer (hi = mid) or not (lo = mid + 1), so the loop always shrinks the range.</p></div></details>
+<details><summary>Find two numbers in an array that sum to a target.<span class="level">Basic</span></summary><div class="answer"><p>One pass with a hash map from value to index: for each x, check whether target − x was seen, then insert x. O(n) time and space. If the array is sorted, two pointers from both ends give O(n) time and O(1) space.</p></div></details>
+<details><summary>Why is quicksort usually faster than merge sort, and why does std::sort not use plain quicksort?<span class="level">Intermediate</span></summary><div class="answer"><p>Quicksort partitions in place with sequential passes, so it has small constants and good cache behaviour, and needs no O(n) buffer. Its worst case is O(n²) on bad pivots, for example sorted input with a naive pivot. std::sort is introsort: median-of-three pivots, heapsort when recursion gets too deep (guaranteeing O(n log n)), and insertion sort for small ranges.</p></div></details>
+<details><summary>What does stable sorting mean and when do you need it?<span class="level">Intermediate</span></summary><div class="answer"><p>Equal elements keep their original relative order. It is needed when sorting by several keys in passes (sort by date, then stable-sort by customer) or when the input order carries meaning. std::stable_sort (merge sort) is stable; std::sort is not.</p></div></details>
+<details><summary>How would you find the k largest elements in a stream of a billion numbers?<span class="level">Intermediate</span></summary><div class="answer"><p>Keep a min-heap of size k. For each number larger than the heap's minimum, pop the minimum and push the number. O(n log k) time and O(k) memory, and it never needs the whole stream in memory. If all data is in memory and order does not matter, nth_element is O(n) on average.</p></div></details>
+<details><summary>How does Dijkstra's algorithm work, and when does it fail?<span class="level">Intermediate</span></summary><div class="answer"><p>It keeps tentative distances and a priority queue; it repeatedly takes the closest unfinished node, declares its distance final and relaxes its outgoing edges. With a binary heap it is O((V + E) log V). It fails with negative edge weights, because a finalised node could later be reached more cheaply; Bellman–Ford handles that case.</p></div></details>
+<details><summary>What makes A* faster than Dijkstra, and what must the heuristic satisfy?<span class="level">Intermediate</span></summary><div class="answer"><p>A* orders nodes by cost so far plus an estimate of the cost to the goal, so it expands nodes in the goal's direction first. The heuristic must be admissible (never overestimate) for the result to be optimal; consistent heuristics also guarantee each node is expanded once. In the chapter's grid example A* expanded 231 cells against Dijkstra's 381 for the same optimal path.</p></div></details>
+<details><summary>How do you detect a cycle in a directed graph?<span class="level">Intermediate</span></summary><div class="answer"><p>Either run Kahn's topological sort and check whether every node was emitted, or run DFS with three colours (unvisited, on the current path, finished) and report a cycle when an edge leads to a node on the current path. Both are O(V + E). For undirected graphs, union-find or DFS with a parent check works.</p></div></details>
+<details><summary>Explain union-find and its optimisations.<span class="level">Intermediate</span></summary><div class="answer"><p>Each element stores a parent; the root represents the set. find follows parents to the root, union links one root under the other. Union by rank keeps trees shallow, and path compression points visited nodes directly at the root; together the amortised cost per operation is the inverse Ackermann function, effectively constant.</p></div></details>
+<details><summary>Longest substring without repeating characters: approach and complexity?<span class="level">Intermediate</span></summary><div class="answer"><p>Sliding window with the last index of each character. Advance the right edge; if the new character was last seen inside the window, move the left edge just past that position. Track the maximum window length. Each index enters and leaves once: O(n) time, O(alphabet) space.</p></div></details>
+<details><summary>How do you recognise that a problem needs dynamic programming?<span class="level">Intermediate</span></summary><div class="answer"><p>It asks for an optimal value or a count over a sequence of choices, a natural recursion exists, and that recursion would solve the same subproblems repeatedly. Then I define the state in one sentence, write the recurrence from the possible last choices, and fill a table or memoise. The cost is states times transitions.</p></div></details>
+<details><summary>Design an LRU cache with O(1) get and put.<span class="level">Intermediate</span></summary><div class="answer"><p>A hash map from key to a node in a doubly linked list ordered by recency. get looks up the node and moves it to the front; put updates or inserts at the front and, when full, evicts the node at the back and erases its key from the map. In C++, std::list with splice and an unordered_map of list iterators.</p></div></details>
+<details><summary>How would you make an LRU cache thread-safe without a global bottleneck?<span class="level">Advanced</span></summary><div class="answer"><p>A single mutex works but serialises all calls, including reads, because every get reorders the list. Better: shard the cache by key hash with one lock per shard, or approximate LRU (sampling as Redis does, or CLOCK with a reference bit) so that reads only set a flag instead of moving nodes. The trade-off is exact LRU order for scalability.</p></div></details>
+<details><summary>Why can a sorted vector beat std::map even though both are O(log n)?<span class="level">Advanced</span></summary><div class="answer"><p>Binary search in a sorted vector touches a contiguous array whose upper levels stay in cache, and it has no per-element allocation. A red-black tree lookup follows pointers to nodes scattered on the heap, so each level can be a cache miss. Measured on a million keys: 355 ns against 1 315 ns. The vector loses when insertions in the middle are frequent.</p></div></details>
+<details><summary>Why do the fastest hash tables use open addressing rather than chaining?<span class="level">Advanced</span></summary><div class="answer"><p>Probes in an open-addressing table are adjacent slots in the same cache line, with no allocation per entry, while each chaining step follows a pointer to a separately allocated node. Swiss tables add a byte array of hash tags compared 16 at a time with SIMD, so most probes never touch a key. std::unordered_map uses chaining because the standard requires stable references across rehashing.</p></div></details>
+<details><summary>What is hash flooding and how is it prevented?<span class="level">Advanced</span></summary><div class="answer"><p>An attacker sends keys chosen to collide under a known hash function, turning O(1) operations into O(n) and a request into a CPU-bound denial of service. Defences: a keyed hash with a secret random seed (SipHash), limits on the number of keys per request, and tree-shaped buckets (Java 8 HashMap) that bound the worst case at O(log n).</p></div></details>
+<details><summary>How would you sort 100 GB of records on a machine with 8 GB of RAM?<span class="level">Advanced</span></summary><div class="answer"><p>External merge sort. Read chunks that fit in memory, sort each and write it as a sorted run; then merge the runs with a min-heap of their current front records, reading and writing sequentially with large buffers. With 8 GB chunks there are about 13 runs, so one merge pass suffices. Sequential I/O dominates the cost.</p></div></details>
+<details><summary>How would you implement a fixed-capacity queue for an interrupt handler and a task?<span class="level">Advanced</span></summary><div class="answer"><p>A single-producer, single-consumer ring buffer with a power-of-two capacity and free-running counters: the producer writes the slot and then publishes tail with release ordering, the consumer reads tail with acquire ordering. No locks, no allocation, O(1), and the full condition is tail − head == N with a documented overflow policy.</p></div></details>
+<details><summary>Count the set bits of an integer; check whether it is a power of two.<span class="level">Basic</span></summary><div class="answer"><p>std::popcount(x) compiles to one instruction; by hand, repeat x &amp;= x − 1 until zero and count the steps. x is a power of two if x != 0 and (x &amp; (x − 1)) == 0, or std::has_single_bit(x) in C++20.</p></div></details>
+<details><summary>Find the single number in an array where every other number appears twice.<span class="level">Basic</span></summary><div class="answer"><p>XOR all elements: pairs cancel because a ^ a = 0 and XOR is commutative and associative, so the result is the single number. O(n) time, O(1) memory.</p></div></details>
+</section>
+<section id="s-q-2">
+<h3><span class="num">Q.2</span>Why and what if</h3>
+<details><summary>Why can an O(n) linear scan beat an O(log n) binary search?<span class="level">Why</span></summary><div class="answer"><p>For small arrays the constants dominate. The scan reads consecutive memory and its loop branch is predictable; binary search jumps around and mispredicts about half its branches. In the chapter's benchmark the scan won up to 256 ints and lost at 1 024.</p></div></details>
+<details><summary>Why does a list traversal with nodes allocated in order run ten times faster than the same list after shuffling, when the code is identical?<span class="level">Why</span></summary><div class="answer"><p>Allocated in order, consecutive nodes sit in neighbouring memory, so most next pointers point into a cache line that is already loaded or being prefetched. Shuffled, every next pointer leads to a random address and each step waits for DRAM, about 100 ns. Measured: 2.8 vs 139 ns per element.</p></div></details>
+<details><summary>Why does std::unordered_map keep references valid across rehashing while an open-addressing table cannot?<span class="level">Why</span></summary><div class="answer"><p>In chaining, each element lives in its own heap node; rehashing only relinks nodes into a new bucket array, so the elements never move. In open addressing the elements live in the slot array itself, and rehashing copies them into a new array.</p></div></details>
+<details><summary>Why does BFS mark nodes when they are discovered rather than when they are dequeued?<span class="level">Why</span></summary><div class="answer"><p>If marking waited until dequeue, a node reachable from several nodes on the current level would be enqueued several times, wasting work and memory, and in dense graphs the queue could grow to O(E). Marking at discovery guarantees each node enters the queue once, with its correct shortest distance.</p></div></details>
+<details><summary>Why is building a heap O(n) while n pushes cost O(n log n)?<span class="level">Why</span></summary><div class="answer"><p>Bottom-up construction sifts down from the last parent to the root. Half the nodes are leaves and do no work, a quarter sift down at most one level, an eighth at most two, and the sum n/4·1 + n/8·2 + … is below n. Pushing one at a time sifts up from the bottom, and most elements may travel up to log n levels.</p></div></details>
+<details><summary>Why is the greedy coin algorithm right for euros and wrong for coins {1, 3, 4}?<span class="level">Why</span></summary><div class="answer"><p>For canonical coin systems like the euro, an exchange argument shows that taking the largest coin never prevents an optimal completion. For {1, 3, 4} and amount 6, taking 4 forces 1 + 1, while two 3s are better, so the locally best choice is not safe and DP is needed.</p></div></details>
+<details><summary>Why does Dijkstra not work with negative edge weights?<span class="level">Why</span></summary><div class="answer"><p>Dijkstra finalises the closest unfinished node on the assumption that any other path to it must be at least as long, because extending a path cannot make it cheaper. A negative edge breaks that: a longer detour through a negative edge can arrive cheaper after the node was already finalised.</p></div></details>
+<details><summary>What if your hash table's load factor is allowed to reach 0.95 with linear probing?<span class="level">What if</span></summary><div class="answer"><p>Clusters merge and probe sequences explode: about 10 probes for a hit and roughly 180–200 for a miss in the chapter's simulation, against 1.5 and 2.5 at α = 0.5. Inserts and misses slow down sharply, which is why open-addressing tables rehash at 0.5–0.875.</p></div></details>
+<details><summary>What if a hash table's hash is the identity and the bucket index takes the low bits?<span class="level">What if</span></summary><div class="answer"><p>Any keys that share their low bits, such as ids that are multiples of 16 or aligned pointers, land in a few buckets and the table degrades towards a list. Figure 3.2 shows this with ids ending in 0 and a modulo-20 table. A mixing step (multiply and shift) before masking fixes it.</p></div></details>
+<details><summary>What if a recursive DFS runs on a path graph of ten million nodes?<span class="level">What if</span></summary><div class="answer"><p>It recurses ten million levels deep. At 50–100 bytes per frame that is far beyond the default 8 MB stack and the program crashes with a stack overflow. Use an explicit stack on the heap, or BFS when the order does not matter.</p></div></details>
+<details><summary>What if quicksort always picks the first element as pivot and the input is already sorted?<span class="level">What if</span></summary><div class="answer"><p>Every partition puts all remaining elements on one side, the recursion depth becomes n and the cost O(n²): about 2 million comparisons for 2 000 sorted numbers against 24 000 for shuffled ones in the chapter's count. The recursion depth can also overflow the stack. Median-of-three pivots and introsort's depth limit prevent it.</p></div></details>
+<details><summary>What if A* uses a heuristic that sometimes overestimates?<span class="level">What if</span></summary><div class="answer"><p>It may expand fewer nodes and run faster, but it can return a path that is not the cheapest, because it can stop before exploring a better route that the inflated estimate made look worse. Weighted A* does this on purpose, trading bounded suboptimality for speed.</p></div></details>
+<details><summary>What if the data for a top-k query is spread across 100 servers?<span class="level">What if</span></summary><div class="answer"><p>Each server computes its local top k with a heap and sends only those k items; a coordinator merges the 100 lists with another heap. For exact global top-k of counts that are themselves split across servers, the local top k is not enough (an item could be just below k everywhere), so exact answers need the full counts or an iterative algorithm, while sketches give approximate answers cheaply.</p></div></details>
+<details><summary>What if the LRU cache must not allocate memory after start-up?<span class="level">What if</span></summary><div class="answer"><p>Preallocate an array of capacity entries and link them into the recency list by index (prev/next as integers). Use an open-addressing hash table of fixed size that stores entry indices, sized for a low load factor. Eviction reuses the tail entry's slot, so nothing is allocated or freed during operation.</p></div></details>
+<details><summary>What if you need a sorted map, but almost all operations are reads after an initial load?<span class="level">What if</span></summary><div class="answer"><p>Load into a vector, sort it once and use binary search (or C++23 std::flat_map). Lookups become cache-friendly, memory drops to the bare key-value pairs, and the O(n) cost of inserting into the middle no longer matters because inserts are rare.</p></div></details>
+</section>
+</section>
+
+<section class="chapter" id="ch-glossary">
+<h2><span class="num">G</span>Glossary</h2>
+<dl class="glossary">
+<dt id="gl-admissible">Admissible heuristic</dt><dd>An estimate of the remaining cost that never exceeds the true cost; makes A* return optimal paths.</dd>
+<dt id="gl-amortised">Amortised cost</dt><dd>The average cost per operation over a worst-case sequence of operations, as in vector growth or hash table rehashing.</dd>
+<dt id="gl-b-tree">B-tree</dt><dd>A balanced search tree with many keys and children per node, sized to disk pages or cache lines; the basis of database indexes and file systems.</dd>
+<dt id="gl-backtracking">Backtracking</dt><dd>Building candidates one choice at a time, recursing, and undoing each choice before trying the next, with pruning of hopeless branches.</dd>
+<dt id="gl-big-o">Big-O</dt><dd>An upper bound on growth: f = O(g) if f is at most a constant times g for large inputs. Ω is the lower bound, Θ both.</dd>
+<dt id="gl-bfs">BFS (breadth-first search)</dt><dd>Graph traversal in order of distance in edges, using a FIFO queue; finds shortest paths in unweighted graphs.</dd>
+<dt id="gl-bloom-filter">Bloom filter</dt><dd>A bit array with several hash functions that answers set membership with no false negatives and a tunable false-positive rate.</dd>
+<dt id="gl-csr">CSR (compressed sparse row)</dt><dd>A graph or sparse-matrix layout with an offset array and a flat target array; neighbours of node i are a contiguous slice.</dd>
+<dt id="gl-dfs">DFS (depth-first search)</dt><dd>Graph traversal that follows one branch as deep as possible before backing up, using a stack or recursion.</dd>
+<dt id="gl-dijkstra">Dijkstra's algorithm</dt><dd>Single-source shortest paths with non-negative weights, expanding nodes in order of distance from a priority queue.</dd>
+<dt id="gl-dp">Dynamic programming</dt><dd>Solving a problem by combining stored answers to overlapping subproblems, top-down (memoisation) or bottom-up (tabulation).</dd>
+<dt id="gl-hash-table">Hash table</dt><dd>An array indexed by a hash of the key; collisions handled by chaining or open addressing; O(1) average operations.</dd>
+<dt id="gl-heap">Heap (binary)</dt><dd>A complete binary tree stored in an array in which every parent is ordered before its children; implements a priority queue.</dd>
+<dt id="gl-introsort">Introsort</dt><dd>Quicksort that switches to heapsort when recursion gets too deep and to insertion sort for small ranges; std::sort.</dd>
+<dt id="gl-load-factor">Load factor</dt><dd>Entries divided by slots or buckets in a hash table; kept below a maximum by rehashing.</dd>
+<dt id="gl-lru">LRU (least recently used)</dt><dd>A cache eviction policy that removes the entry unused for the longest time; implemented with a hash map and a doubly linked list.</dd>
+<dt id="gl-mst">Minimum spanning tree</dt><dd>A set of V − 1 edges connecting all nodes of a weighted graph with minimum total weight; found by Kruskal or Prim.</dd>
+<dt id="gl-open-addressing">Open addressing</dt><dd>Hash table design storing entries in one flat array and resolving collisions by probing other slots.</dd>
+<dt id="gl-red-black-tree">Red-black tree</dt><dd>A balanced binary search tree with node colours and rules that keep its height at most 2 log₂(n + 1); std::map and std::set.</dd>
+<dt id="gl-ring-buffer">Ring buffer</dt><dd>A fixed array used as a FIFO with head and tail counters that wrap around; O(1) and allocation-free.</dd>
+<dt id="gl-sliding-window">Sliding window</dt><dd>A contiguous range bounded by two indices that advance monotonically, with its state updated incrementally.</dd>
+<dt id="gl-stable-sort">Stable sort</dt><dd>A sort that keeps equal elements in their original relative order.</dd>
+<dt id="gl-topological-sort">Topological sort</dt><dd>An ordering of a directed acyclic graph's nodes in which every edge points forward; Kahn's algorithm or DFS finish order.</dd>
+<dt id="gl-trie">Trie</dt><dd>A tree whose edges are characters, so that keys with a common prefix share a path; supports prefix queries in O(key length).</dd>
+<dt id="gl-two-pointers">Two pointers</dt><dd>A pattern in which two indices move monotonically through the data so that a pair search takes O(n) instead of O(n²).</dd>
+<dt id="gl-union-find">Union-find</dt><dd>A forest in a parent array that tracks disjoint sets with near-constant find and union, using union by rank and path compression.</dd>
+</dl>
+</section>
+
+<section class="chapter" id="ch-reading">
+<h2><span class="num">R</span>Further reading</h2>
+<ul>
+<li>T. H. Cormen, C. E. Leiserson, R. L. Rivest, C. Stein: <i>Introduction to Algorithms</i>, 4th ed., MIT Press, 2022. The reference for proofs and analysis.</li>
+<li>S. S. Skiena: <i>The Algorithm Design Manual</i>, 3rd ed., Springer, 2020. Practical, with a catalogue of problems and how to recognise them.</li>
+<li>R. Sedgewick, K. Wayne: <i>Algorithms</i>, 4th ed., Addison-Wesley, 2011, and the companion site algs4.cs.princeton.edu. Clear visual explanations.</li>
+<li>D. E. Knuth: <i>The Art of Computer Programming</i>, Vol. 3, Sorting and Searching, 2nd ed., 1998. Source of the linear-probing formulas in Section 3.3.</li>
+<li>G. L. McDowell: <i>Cracking the Coding Interview</i>, 6th ed., 2015, and the problem lists at leetcode.com (Blind 75, NeetCode 150) for practice by pattern.</li>
+<li>U. Drepper: "What Every Programmer Should Know About Memory", 2007. Caches, prefetching and why layout matters.</li>
+<li>M. Kulukundis: "Designing a Fast, Efficient, Cache-friendly Hash Table, Step by Step", CppCon 2017 (Swiss tables), and the Abseil documentation of <code>flat_hash_map</code> and <code>btree_map</code>.</li>
+<li>A. Klink, J. Wälde: "Efficient Denial of Service Attacks on Web Application Platforms", 28C3, 2011 (hash flooding).</li>
+<li>D. R. Musser: "Introspective Sorting and Selection Algorithms", Software: Practice and Experience, 1997 (introsort).</li>
+<li>Experiments for this chapter: tools/write/algorithms/experiments (bench.cpp for traversal, search, lookup and sort timings; hash_probes.py for probe counts and quicksort comparisons; check_interactive.js for the numbers of Figures 1.1, 3.2 and 5.2).</li>
+</ul>
+</section>
+</main>
+</div>
+<script>
+<!--FIG:interactive-js-->
+</script>
+</body>
+</html>

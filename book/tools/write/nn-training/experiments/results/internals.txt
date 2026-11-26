@@ -1,0 +1,61 @@
+torch 2.15.0+cu132
+
+=== autograd graph of a tiny computation
+NegBackward0
+  LogBackward0
+    SigmoidBackward0
+      AddBackward0
+        SumBackward0
+          MulBackward0
+            AccumulateGrad
+        AccumulateGrad
+saved by SigmoidBackward0: ['_saved_result']
+z = 0.1 p = 0.525 loss = 0.6444
+dL/dw = [-0.95, -0.475] dL/db = -0.475 (analytic: (p-1)*x = [-0.95, -0.475] )
+second backward: Trying to backward through the graph a second time (or directly access saved tensors after they have already been freed).
+
+=== in-place modification of a saved tensor
+one of the variables needed for gradient computation has been modified by an inplace operation: [torch.FloatTensor [3]], which is output 0 of Sigmoid, is at version 1; expected version 0 instead. Hint: enable anomaly det
+
+=== memory: activations kept for backward
+parameters 0.30 MB, saved for backward 201.6 MB (72 tensors), input 8.4 MB
+under no_grad: saved 0 bytes
+
+=== fp16 range and loss scaling
+fp32 grads       [0.0010000000474974513, 9.999999747378752e-06, 1.0000000116860974e-07, 9.99999993922529e-09]
+as fp16          [0.0010004043579101562, 1.0013580322265625e-05, 1.1920928955078125e-07, 0.0]
+scaled 65536 fp16 [65.5625, 0.6552734375, 0.00655364990234375, 0.0006551742553710938] -> /65536 in fp32: ['1.00e-03', '1.00e-05', '1.00e-07', '1.00e-08']
+as bf16          ['9.995e-04', '1.001e-05', '1.001e-07', '1.001e-08']
+fp16 max 65504.0 tiny 6.103515625e-05 | bf16 max 3.39e+38 eps fp16 0.0009765625 eps bf16 0.0078125
+1 + 1e-3 in bf16 = 1.0 | in fp16 = 1.0009765625
+
+=== autocast: which dtype each op produces (CPU, bfloat16)
+linear -> torch.bfloat16 | softmax -> torch.bfloat16 | cross_entropy -> torch.float32 | relu -> torch.bfloat16 | weight stays torch.float32
+
+=== torch.compile: graph breaks
+side effect
+graphs: 3 graph breaks: 2
+ - generic_jump TensorVariable()
+ - Failed to trace builtin operator
+
+=== torch.compile speed on a small MLP (CPU, inductor)
+eager 2.08 ms, compiled 2.37 ms, first call (compilation) 14.5 s
+
+=== torch.export
+def forward(self, p_c_weight, p_c_bias, p_bn_weight, p_bn_bias, b_bn_running_mean, b_bn_running_var, b_bn_num_batches_tracked, x):
+    conv2d = torch.ops.aten.conv2d.default(x, p_c_weight, p_c_bias, [1, 1], [1, 1]);  x = p_c_weight = p_c_bias = None
+    batch_norm = torch.ops.aten.batch_norm.default(conv2d, p_bn_weight, p_bn_bias, b_bn_running_mean, b_bn_running_var, False, 0.1, 1e-05, False);  conv2d = p_bn_weight = p_bn_bias = b_bn_running_mean = b_bn_running_var = None
+    relu = torch.ops.aten.relu.default(batch_norm);  batch_norm = None
+    mean = torch.ops.aten.mean.dim(relu, [2, 3]);  relu = None
+    return (mean,)
+inputs: ['p_c_weight', 'p_c_bias', 'p_bn_weight', 'p_bn_bias', 'b_bn_running_mean', 'b_bn_running_var', 'b_bn_num_batches_tracked', 'x']
+range constraints: {'s77': 'VR[1, 16]'}
+batch 32 -> AssertionError Guard failed: x.size()[0] <= 16
+
+=== custom op
+opcheck: {'test_schema': 'SUCCESS', 'test_autograd_registration': 'SUCCESS', 'test_faketensor': 'SUCCESS', 'test_aot_dispatch_dynamic': 'SUCCESS'}
+[<OpOverload(op='aten.relu', overload='default')>, <OpOverload(op='guide.box_decode', overload='default')>]
+compile + backward ok: True
+
+=== torch.compile on element-wise work (fusion)
+eager 24.55 ms, compiled 3.31 ms for 11 element-wise ops on 4M floats

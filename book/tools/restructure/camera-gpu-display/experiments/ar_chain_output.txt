@@ -1,0 +1,47 @@
+1 map/ENU   tip = (1288.12, 847.97, 0.00) m
+2 vehicle   tip = (42.00, -3.50, 0.00) m
+  camera HFOV 77.3 deg, VFOV 48.5 deg
+3 camera    tip = (3.50, 0.60, 40.02) m (X right, Y down, Z forward)
+4 image     tip = (1065.0, 558.0) px
+5 display   tip = (710.0, 372.0) px on 1280x720
+  ground point 15 m ahead: 4.95 deg below horizontal, image row 623
+  ground point 30 m ahead: 2.48 deg below horizontal, image row 571
+  ground point 40 m ahead: 1.86 deg below horizontal, image row 558
+  ground point 60 m ahead: 1.24 deg below horizontal, image row 545
+  ground point 80 m ahead: 0.93 deg below horizontal, image row 539
+6 HUD       tip seen 5.38 deg right, 1.67 deg down -> virtual-image px (1245, 116) of 1200x480
+  HUD vertical FOV covers the road from 14.6 m to 98.2 m
+  at 10 m the tip is 120 px per deg; one HUD pixel = 0.6 cm laterally at 40 m
+
+vertical errors (camera height 1.30 m):
+  0.10 deg low : 30 m -> 28.8 m, 40 m -> 38.0 m, 60 m -> 55.5 m
+  0.10 deg high: 30 m -> 31.3 m, 40 m -> 42.3 m, 60 m -> 65.3 m
+  0.25 deg low : 30 m -> 27.3 m, 40 m -> 35.3 m, 60 m -> 49.9 m
+  0.25 deg high: 30 m -> 33.4 m, 40 m -> 46.2 m, 60 m -> 75.1 m
+  0.50 deg low : 30 m -> 25.0 m, 40 m -> 31.5 m, 60 m -> 42.8 m
+  0.50 deg high: 30 m -> 37.6 m, 40 m -> 54.7 m, 60 m -> 100.5 m
+lateral: 1 deg heading error at 40 m = 0.70 m; 0.2 deg = 0.14 m
+latency 100 ms at 10 deg/s yaw: 1.00 deg -> 0.70 m at 40 m
+latency 50 ms at 10 deg/s yaw: 0.50 deg -> 0.35 m at 40 m
+latency 100 ms at 20 deg/s yaw: 2.00 deg -> 1.40 m at 40 m
+pitch bump 5 deg/s for 50 ms: 0.25 deg
+eye offset 10 mm, VID 2.5 m, object 40 m: 3.75 mrad = 0.215 deg
+eye offset 10 mm, VID 10.0 m, object 40 m: 0.75 mrad = 0.043 deg
+eye offset 50 mm, VID 2.5 m, object 40 m: 18.75 mrad = 1.074 deg
+eye offset 50 mm, VID 10.0 m, object 40 m: 3.75 mrad = 0.215 deg
+  50 mm vertical eye error at VID 10 m moves the 40 m point (eye h 1.2 m) to 35.6 / 45.7 m
+binocular disparity VID 2.5 m vs object at 40 m: 24.38 mrad = 1.40 deg = 83.8 arcmin
+binocular disparity VID 10.0 m vs object at 40 m: 4.88 mrad = 0.28 deg = 16.8 arcmin
+
+error budget at 40 m (1-sigma contributions)
+  HUD/camera mounting calibration        lateral 0.035 m  longitudinal 1.13 m
+  Body pitch after live estimation       lateral 0.000 m  longitudinal 2.20 m
+  Localization heading                   lateral 0.140 m  longitudinal 0.00 m
+  Localization lateral position          lateral 0.150 m  longitudinal 0.00 m
+  Map lane geometry                      lateral 0.100 m  longitudinal 0.00 m
+  Residual latency 15 ms at 10 deg/s     lateral 0.105 m  longitudinal 0.00 m
+  Eye tracking 10 mm                     lateral 0.030 m  longitudinal 0.98 m
+  Windscreen warp residual 1 arcmin      lateral 0.012 m  longitudinal 0.38 m
+  RSS: lateral 0.26 m, longitudinal 2.69 m; worst-case sum lateral 0.57 m, longitudinal 4.69 m
+
+HUD tip at 60 m: 3.62 deg right, 1.12 deg down -> px (1035, 51)

@@ -1,0 +1,33 @@
+scale gap=4 sigma=0 noise=10: resolved=true contrast=100% snr=7.1 edgeErr=0.27
+scale gap=4 sigma=0 noise=25: resolved=true contrast=100% snr=2.8 edgeErr=0.58
+scale gap=4 sigma=1 noise=10: resolved=true contrast=99% snr=9.7 edgeErr=0.25
+scale gap=4 sigma=1 noise=25: resolved=true contrast=99% snr=3.9 edgeErr=0.57
+scale gap=4 sigma=2 noise=10: resolved=true contrast=79% snr=14.4 edgeErr=0.02
+scale gap=4 sigma=2 noise=25: resolved=true contrast=79% snr=5.8 edgeErr=0.19
+scale gap=4 sigma=3 noise=10: resolved=true contrast=61% snr=14.8 edgeErr=0.72
+scale gap=4 sigma=3 noise=25: resolved=true contrast=61% snr=5.9 edgeErr=0.48
+scale gap=4 sigma=4 noise=10: resolved=false contrast=54% snr=14.7 edgeErr=1.26
+scale gap=4 sigma=4 noise=25: resolved=false contrast=54% snr=5.9 edgeErr=0.89
+scale gap=4 sigma=6 noise=10: resolved=false contrast=49% snr=15.5 edgeErr=1.59
+scale gap=4 sigma=6 noise=25: resolved=false contrast=49% snr=6.2 edgeErr=0.94
+scale gap=8 sigma=0 noise=10: resolved=true contrast=100% snr=7.1 edgeErr=0.01
+scale gap=8 sigma=0 noise=25: resolved=true contrast=100% snr=2.8 edgeErr=0.02
+scale gap=8 sigma=1 noise=10: resolved=true contrast=99% snr=9.7 edgeErr=0.06
+scale gap=8 sigma=1 noise=25: resolved=true contrast=99% snr=3.9 edgeErr=0.12
+scale gap=8 sigma=2 noise=10: resolved=true contrast=79% snr=14.4 edgeErr=0.15
+scale gap=8 sigma=2 noise=25: resolved=true contrast=79% snr=5.8 edgeErr=0.06
+scale gap=8 sigma=3 noise=10: resolved=true contrast=60% snr=14.8 edgeErr=0.76
+scale gap=8 sigma=3 noise=25: resolved=true contrast=60% snr=5.9 edgeErr=0.54
+scale gap=8 sigma=4 noise=10: resolved=true contrast=47% snr=14.2 edgeErr=1.61
+scale gap=8 sigma=4 noise=25: resolved=true contrast=47% snr=5.7 edgeErr=1.26
+scale gap=8 sigma=6 noise=10: resolved=false contrast=38% snr=12.8 edgeErr=2.68
+scale gap=8 sigma=6 noise=25: resolved=false contrast=38% snr=5.1 edgeErr=1.88
+tri b=0.3 Z=10 s=0.25 yaw=0: d=36.0 sigZ=0.098 mcSdZ=0.098 mcMeanZ-Z=0.001 medianZ-Z=0.000 sigX=0.0015 ratio=67 bias=0.000 invalid=0
+tri b=0.3 Z=20 s=0.25 yaw=0: d=18.0 sigZ=0.393 mcSdZ=0.392 mcMeanZ-Z=0.008 medianZ-Z=0.000 sigX=0.0029 ratio=133 bias=0.000 invalid=0
+tri b=0.3 Z=40 s=0.25 yaw=0: d=9.0 sigZ=1.571 mcSdZ=1.576 mcMeanZ-Z=0.064 medianZ-Z=0.001 sigX=0.0059 ratio=267 bias=0.000 invalid=0
+tri b=0.3 Z=80 s=0.25 yaw=0: d=4.5 sigZ=6.285 mcSdZ=6.427 mcMeanZ-Z=0.509 medianZ-Z=0.004 sigX=0.0118 ratio=533 bias=0.000 invalid=0
+tri b=0.3 Z=20 s=0.25 yaw=0.01: d=18.0 sigZ=0.393 mcSdZ=0.401 mcMeanZ-Z=0.244 medianZ-Z=0.236 sigX=0.0029 ratio=133 bias=0.235 invalid=0
+tri b=0.3 Z=40 s=0.25 yaw=0.01: d=9.0 sigZ=1.571 mcSdZ=1.652 mcMeanZ-Z=1.021 medianZ-Z=0.954 sigX=0.0059 ratio=267 bias=0.953 invalid=0
+tri b=1 Z=40 s=0.25 yaw=0: d=30.0 sigZ=0.471 mcSdZ=0.470 mcMeanZ-Z=0.006 medianZ-Z=0.000 sigX=0.0059 ratio=80 bias=0.000 invalid=0
+tri b=0.3 Z=60 s=0.5 yaw=0: d=6.0 sigZ=7.071 mcSdZ=7.484 mcMeanZ-Z=0.875 medianZ-Z=0.004 sigX=0.0177 ratio=400 bias=0.000 invalid=0
+tri b=0.12 Z=60 s=0.5 yaw=0: d=2.4 sigZ=17.678 mcSdZ=83.872 mcMeanZ-Z=8.728 medianZ-Z=-0.000 sigX=0.0177 ratio=1000 bias=0.000 invalid=6

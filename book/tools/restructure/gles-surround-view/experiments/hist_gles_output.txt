@@ -1,0 +1,4 @@
+EGL 1.5, llvmpipe (LLVM 20.1.2, 256 bits) / OpenGL ES 3.2 Mesa 25.2.8-0ubuntu0.24.04.4
+max work group size 1024 x 1024 x 1024, max invocations 1024
+dispatch 80 x 45 groups of 16x16; total 921600 pixels (expected 921600), bins != 3600: 0
+first attempt with layout(r8) image2D: "0:3(21): error: unrecognized layout identifier `r8'"

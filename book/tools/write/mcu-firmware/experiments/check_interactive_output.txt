@@ -1,0 +1,7 @@
+tB=25 higher latency B=7 cycles end=138: late arrival: B arrived during A’s stacking and runs first, without a second stacking; A follows by tail-chaining
+tB=40 higher latency B=12 cycles end=154: preemption: B has higher priority, so it interrupts A; a second frame is stacked on top of A’s
+tB=40 equal  latency B=58 cycles end=138: B does not have higher priority, so it stays pending; tail-chaining: B starts 6 cycles after A ends, with no unstack and restack in between
+tB=40 lower  latency B=58 cycles end=138: B does not have higher priority, so it stays pending; tail-chaining: B starts 6 cycles after A ends, with no unstack and restack in between
+tB=95 higher latency B=6 cycles end=141: pop pre-emption: B arrived while A’s frame was being unstacked; the core abandons the unstacking and goes straight to B
+tB=100 equal  latency B=6 cycles end=146: pop pre-emption: B arrived while A’s frame was being unstacked; the core abandons the unstacking and goes straight to B
+tB=130 equal  latency B=12 cycles end=182: independent: A had fully returned, so B pays a normal 12-cycle entry

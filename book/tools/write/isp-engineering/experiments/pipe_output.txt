@@ -1,0 +1,45 @@
+[1.x stages] scene white 990 e- at gain 4.0: luma SNR on a smooth patch before NR 13.7 dB, after NR 14.6 dB
+[5.1] demosaic zone bilinear: PSNR 16.1 dB, false colour rms 28.4 (8-bit)
+[5.1] demosaic zone malvar  : PSNR 27.5 dB, false colour rms 8.9 (8-bit)
+[5.1] demosaic zone menon   : PSNR 37.9 dB, false colour rms 2.7 (8-bit)
+[5.1] demosaic flag bilinear: PSNR 40.7 dB
+[5.1] demosaic flag malvar  : PSNR 41.6 dB
+[5.1] demosaic flag menon   : PSNR 41.9 dB
+[3.2] DPC same-colour only              threshold   20 DN: hot pixels removed 98 %, distant point lights damaged 97 %
+[3.2] DPC same-colour only              threshold   80 DN: hot pixels removed 98 %, distant point lights damaged 97 %
+[3.2] DPC same-colour only              threshold  160 DN: hot pixels removed 98 %, distant point lights damaged 97 %
+[3.2] DPC same-colour only              threshold  320 DN: hot pixels removed 92 %, distant point lights damaged 97 %
+[3.2] DPC same-colour only              threshold  640 DN: hot pixels removed 67 %, distant point lights damaged 0 %
+[3.2] DPC same-colour + neighbour check threshold   20 DN: hot pixels removed 92 %, distant point lights damaged 0 %
+[3.2] DPC same-colour + neighbour check threshold   80 DN: hot pixels removed 92 %, distant point lights damaged 0 %
+[3.2] DPC same-colour + neighbour check threshold  160 DN: hot pixels removed 92 %, distant point lights damaged 0 %
+[3.2] DPC same-colour + neighbour check threshold  320 DN: hot pixels removed 86 %, distant point lights damaged 0 %
+[3.2] DPC same-colour + neighbour check threshold  640 DN: hot pixels removed 64 %, distant point lights damaged 0 %
+[5.5] NR k=0 sharpen 0.0: SNR 21.8 dB, MTF(0.25 cy/px) 0.61, texture fidelity 0.74, edge overshoot 2 %
+[5.5] NR k=0 sharpen 0.5: SNR 19.1 dB, MTF(0.25 cy/px) 0.82, texture fidelity 0.67, edge overshoot 6 %
+[5.5] NR k=0 sharpen 1.0: SNR 17.1 dB, MTF(0.25 cy/px) 1.04, texture fidelity 0.62, edge overshoot 12 %
+[5.5] NR k=0 sharpen 1.5: SNR 15.4 dB, MTF(0.25 cy/px) 1.25, texture fidelity 0.58, edge overshoot 17 %
+[5.5] NR k=1 sharpen 0.0: SNR 27.9 dB, MTF(0.25 cy/px) 0.66, texture fidelity 0.85, edge overshoot 2 %
+[5.5] NR k=1 sharpen 0.5: SNR 26.2 dB, MTF(0.25 cy/px) 0.89, texture fidelity 0.82, edge overshoot 2 %
+[5.5] NR k=1 sharpen 1.0: SNR 24.6 dB, MTF(0.25 cy/px) 1.11, texture fidelity 0.79, edge overshoot 6 %
+[5.5] NR k=1 sharpen 1.5: SNR 23.3 dB, MTF(0.25 cy/px) 1.34, texture fidelity 0.77, edge overshoot 11 %
+[5.5] NR k=2 sharpen 0.0: SNR 29.9 dB, MTF(0.25 cy/px) 0.69, texture fidelity 0.87, edge overshoot 2 %
+[5.5] NR k=2 sharpen 0.5: SNR 28.8 dB, MTF(0.25 cy/px) 0.94, texture fidelity 0.86, edge overshoot 2 %
+[5.5] NR k=2 sharpen 1.0: SNR 27.8 dB, MTF(0.25 cy/px) 1.18, texture fidelity 0.86, edge overshoot 8 %
+[5.5] NR k=2 sharpen 1.5: SNR 26.8 dB, MTF(0.25 cy/px) 1.42, texture fidelity 0.85, edge overshoot 18 %
+[5.5] NR k=3 sharpen 0.0: SNR 30.3 dB, MTF(0.25 cy/px) 0.62, texture fidelity 0.86, edge overshoot 2 %
+[5.5] NR k=3 sharpen 0.5: SNR 29.4 dB, MTF(0.25 cy/px) 0.84, texture fidelity 0.86, edge overshoot 2 %
+[5.5] NR k=3 sharpen 1.0: SNR 28.4 dB, MTF(0.25 cy/px) 1.05, texture fidelity 0.86, edge overshoot 2 %
+[5.5] NR k=3 sharpen 1.5: SNR 27.6 dB, MTF(0.25 cy/px) 1.27, texture fidelity 0.86, edge overshoot 11 %
+[5.5] NR k=4 sharpen 0.0: SNR 30.5 dB, MTF(0.25 cy/px) 0.51, texture fidelity 0.86, edge overshoot 2 %
+[5.5] NR k=4 sharpen 0.5: SNR 29.5 dB, MTF(0.25 cy/px) 0.69, texture fidelity 0.86, edge overshoot 2 %
+[5.5] NR k=4 sharpen 1.0: SNR 28.6 dB, MTF(0.25 cy/px) 0.87, texture fidelity 0.86, edge overshoot 2 %
+[5.5] NR k=4 sharpen 1.5: SNR 27.8 dB, MTF(0.25 cy/px) 1.04, texture fidelity 0.86, edge overshoot 2 %
+[6.1] HDR scene: luminance range p99.9/p0.5 = 103 dB
+[6.2] base compression giving the room the same brightness as the log curve (edge-aware base): 0.37; the Gaussian variant uses the same value
+[6.2] expose window    : room mean 2/255, local contrast room 1.1, window 29.4, halo (wall next to window minus wall further away) -0
+[6.2] expose room      : room mean 69/255, local contrast room 17.4, window 24.3, halo (wall next to window minus wall further away) +7
+[6.2] global log curve : room mean 49/255, local contrast room 7.5, window 21.2, halo (wall next to window minus wall further away) +4
+[6.2] local, Gaussian base: room mean 14/255, local contrast room 6.1, window 23.3, halo (wall next to window minus wall further away) -8
+[6.2] local, edge-aware base: room mean 49/255, local contrast room 8.8, window 25.0, halo (wall next to window minus wall further away) +4
+pipe.json 399 KB

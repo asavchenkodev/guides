@@ -1,0 +1,8 @@
+linear | t=1: abar=0.9999 sqrt=1.000 SNR=1e+04, t=250: abar=0.5241 sqrt=0.724 SNR=1.1, t=500: abar=0.07859 sqrt=0.280 SNR=0.0853, t=750: abar=0.003351 sqrt=0.058 SNR=0.00336, t=1000: abar=4.036e-05 sqrt=0.006 SNR=4.04e-05
+   t where SNR<1 first: 260  t where SNR<0.01: 675
+sd-scaled-linear | t=1: abar=0.9991 sqrt=1.000 SNR=1.18e+03, t=250: abar=0.6754 sqrt=0.822 SNR=2.08, t=500: abar=0.2777 sqrt=0.527 SNR=0.384, t=750: abar=0.05662 sqrt=0.238 SNR=0.06, t=1000: abar=0.00466 sqrt=0.068 SNR=0.00468
+   t where SNR<1 first: 355  t where SNR<0.01: 935
+cosine | t=1: abar=1 sqrt=1.000 SNR=2.42e+04, t=250: abar=0.847 sqrt=0.920 SNR=5.54, t=500: abar=0.4938 sqrt=0.703 SNR=0.976, t=750: abar=0.1443 sqrt=0.380 SNR=0.169, t=1000: abar=3.75e-33 sqrt=0.000 SNR=3.75e-33
+   t where SNR<1 first: 497  t where SNR<0.01: 937
+SD latent: 512x512x3 = 786432  64x64x4 = 16384  ratio 48.0
+SDXL 1024: 128x128x4 = 65536  SD3/FLUX 16ch 128x128x16 = 262144  ratio 12.0

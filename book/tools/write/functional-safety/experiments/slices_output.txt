@@ -1,0 +1,12 @@
+day, clear, adult      n= 4200 miss= 63 recall=0.985 LB95=0.982
+night, lit street      n=  900 miss= 25 recall=0.972 LB95=0.961
+night, unlit           n=  310 miss= 14 recall=0.955 LB95=0.930
+rain at night          n=  120 miss=  3 recall=0.975 LB95=0.937
+child < 1.2 m          n=  640 miss= 21 recall=0.967 LB95=0.953
+occluded > 50 %        n=  380 miss= 31 recall=0.918 LB95=0.891
+low sun, backlight     n=  150 miss=  3 recall=0.980 LB95=0.949
+wheelchair, pram       n=   45 miss=  0 recall=1.000 LB95=0.936
+zero misses, req 0.95: n = 59 ; req 0.97: 99
+true recall 0.99: n needed to show >= 0.95 at 95 %: 95
+true recall 0.98: n needed to show >= 0.95 at 95 %: 155
+true recall 0.97: n needed to show >= 0.95 at 95 %: 315

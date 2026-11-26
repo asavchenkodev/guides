@@ -1,0 +1,3 @@
+frames total 227, tester->ECU 175, ECU->tester 52
+image 1024 bytes, blocks 4
+crc32 5D3DE8ED, ecu memory matches: True

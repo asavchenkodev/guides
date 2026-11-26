@@ -1,0 +1,18 @@
+# 1 avalanche
+SHA-256("transfer 100 EUR") = e298422468964759d755954e1ec35ab2...
+SHA-256("transfer 900 EUR") = 8df49afd780d5716ec6a8425008faf77...
+bits that differ: 139 of 256
+
+# 2 length extension against tag = SHA-256(secret || msg)
+server accepts forged message: True
+forged message is 59 bytes: original + 26 bytes of padding + b'&role=admin'
+HMAC tags of the two messages equal? False
+
+# 3 AES-GCM nonce reuse
+attacker knows p1 and sees c1, c2 -> b'{"pin": "4711", "user": "eve"}'
+
+# 4 ECDSA (P-256) nonce reuse
+same r in both signatures: True | private key recovered: True
+
+# 5 password hashing cost
+one SHA-256 of a password: 295 ns (Python, one core); PBKDF2-HMAC-SHA256 600k iterations: 90 ms (304,652x)

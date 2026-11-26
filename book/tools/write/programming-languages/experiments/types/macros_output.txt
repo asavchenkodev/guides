@@ -1,0 +1,13 @@
++
+7
+fib 25 took 26 ms
+75025
+(let* ((t0 (get-internal-real-time)) (result (fib 5)))
+  (format
+    #t
+    "~a took ~a ms~%"
+    "x"
+    (quotient
+      (* 1000 (- (get-internal-real-time) t0))
+      internal-time-units-per-second))
+  result)

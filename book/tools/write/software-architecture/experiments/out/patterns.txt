@@ -1,0 +1,25 @@
+== factory
+created npu, first score 0.91
+created cpu-reference, first score 0.90
+error: unknown backend: gpu
+== observer
+subscribers 2, hmi 1, recorder 1
+after recorder left: subscribers 1, hmi 2, recorder 1
+== strategy
+run-time DropOldest, cap 2, after 5 frames: holds 4..5
+compile-time DropNewest, cap 2: size 2, oldest held 1
+callable exposure strategy: luma 59 -> 20.0 ms
+== state
+Off       -> Starting
+Starting  -> Starting
+Starting  -> Streaming
+Streaming -> Streaming
+Streaming -> Streaming
+Streaming -> Degraded
+Degraded  -> Streaming
+Streaming -> Degraded
+after 15 more timeouts: Failed (frame timeout)
+== singleton versus injection
+age 50 ms: stale=0
+age 250 ms: stale=1
+hidden singleton on a real clock: stale=1 (cannot be steered by a test)

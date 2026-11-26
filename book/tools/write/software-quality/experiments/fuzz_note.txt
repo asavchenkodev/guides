@@ -1,0 +1,1 @@
+libFuzzer + ASan, clang 18, seeds 1-10: crash (heap-buffer-overflow READ of size 1 at fuzz_decode.c:18) on 2-4 byte inputs such as "%!", "%\n", "%+".

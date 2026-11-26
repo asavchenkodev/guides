@@ -1,0 +1,15 @@
+speed at frame 205 (m/s, from positions, 20 fps): 20.0
+distance driven to frame 113 (m): {20: 58.4, 60: 36.4, 100: 9.9}
+frame 20 lit green lenses (x, y, w, h), full-frame px: [(612, 340, 8, 6), (739, 358, 9, 9), (688, 376, 6, 6), (257, 382, 5, 5)]
+frame 20 lit red lenses   (x, y, w, h), full-frame px: [(523, 367, 4, 4), (417, 375, 8, 7)]
+frame 20: lit lens blob w x h = (8, 6)
+frame 60: lit lens blob w x h = (8, 6)
+frame 100: lit lens blob w x h = (12, 8)
+geometric size of a 0.30 m lens at 60/80 m with f=910 px: 4.5 3.4
+school sign yellow blob (x, y, w, h): []
+flow median |v| white car in the next lane: 5.5 px/frame
+flow median |v| parked car, right edge: 40.4 px/frame
+flow median |v| parked cars, far left: 13.4 px/frame
+flow median |v| car near the vanishing point: 0.3 px/frame
+flow median |v| road just ahead: 16.3 px/frame
+flow vectors: 216

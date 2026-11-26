@@ -1,0 +1,19 @@
+<?xml version='1.0' encoding='utf-8'?>
+<OpenSCENARIO xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="OpenScenario.xsd">
+    <FileHeader description="sweep ego and child speed" author="guides book" revMajor="1" revMinor="3" date="2026-11-07T10:35:13.785134"/>
+    <ParameterValueDistribution>
+        <ScenarioFile filepath="ped_behind_parked_car.xosc"/>
+        <Deterministic>
+            <DeterministicSingleParameterDistribution parameterName="EgoSpeed">
+                <DistributionRange stepWidth="1.39">
+                    <Range lowerLimit="2.78" upperLimit="16.7"/>
+                </DistributionRange>
+            </DeterministicSingleParameterDistribution>
+            <DeterministicSingleParameterDistribution parameterName="PedSpeed">
+                <DistributionRange stepWidth="0.5">
+                    <Range lowerLimit="0.5" upperLimit="2.5"/>
+                </DistributionRange>
+            </DeterministicSingleParameterDistribution>
+        </Deterministic>
+    </ParameterValueDistribution>
+</OpenSCENARIO>

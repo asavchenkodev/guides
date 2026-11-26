@@ -1,0 +1,19 @@
+== single runs (defaults: 30 Hz camera, 3-frame confirmation, 100 ms latency, mu 0.9, AEB at TTC 1.4 s)
+{"vEgo":40} PASS gap 5.33 m | trigger dist 23.2 m | walk->visible 220 | ->confirmed 100 | ->track out 100 | ->brake req 265 | req->stop 1.55 s
+{"vEgo":60} PASS gap 2.65 m | trigger dist 34.8 m | walk->visible 270 | ->confirmed 65 | ->track out 100 | ->brake req 255 | req->stop 2.18 s
+{"vEgo":40,"vPed":8} PASS gap 0.70 m | trigger dist 14.5 m | walk->visible 120 | ->confirmed 100 | ->track out 100 | ->brake req 0 | req->stop 1.55 s
+{"vEgo":50,"vPed":8} FAIL impact 17.6 km/h | trigger dist 18.1 m | walk->visible 150 | ->confirmed 65 | ->track out 100 | ->brake req 0 | req->stop -
+{"vEgo":40,"vPed":8,"latency":300} FAIL impact 18.7 km/h | trigger dist 14.5 m | walk->visible 120 | ->confirmed 100 | ->track out 300 | ->brake req 0 | req->stop -
+{"vEgo":40,"mu":0.5} PASS gap 0.61 m | trigger dist 23.2 m | walk->visible 220 | ->confirmed 100 | ->track out 100 | ->brake req 265 | req->stop 2.49 s
+== sweeps, 11 speeds x 9 latencies = 99 concrete scenarios
+child 5 km/h, confirm 3, mu 0.9: 0 fail, smallest gap 1.9 m
+child 8 km/h, confirm 3, mu 0.9: 42 fail, worst impact 47 km/h
+child 8 km/h, confirm 1, mu 0.9: 37 fail, worst impact 45 km/h
+child 8 km/h, confirm 6, mu 0.9: 53 fail, worst impact 50 km/h
+child 5 km/h, confirm 3, mu 0.6: 24 fail, worst impact 28 km/h
+child 5 km/h, confirm 3, mu 0.5: 36 fail, worst impact 35 km/h
+== determinism, borderline case child 8 km/h, ego 45 km/h, 100 ms
+lockstep, same seed x1000:       0/1000 collide, gaps 0.20-0.20 m
+lockstep, seeds 1..1000:         228/1000 collide, impact 9.7-23.7 km/h, gaps 0.20-0.20 m
+free-running (phase 0-33 ms, latency jitter +-30 ms, 3% frame drops), detection seed 7, timing random:
+  468/1000 collide, impact 7.0-26.9 km/h, gaps 0.03-0.52 m

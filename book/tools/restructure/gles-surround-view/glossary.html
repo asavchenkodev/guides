@@ -1,0 +1,50 @@
+<section class="chapter" id="ch-glossary">
+<h2><span class="num">G</span>Glossary</h2>
+<dl class="glossary">
+<dt>Bowl model</dt><dd>3D projection surface that is flat near the car and curves upwards further away.</dd>
+<dt>Compute shader</dt><dd>Shader run as a grid of work groups without the raster pipeline; ES 3.1+ and Vulkan.</dd>
+<dt>Descriptor set</dt><dd>Vulkan object binding buffers, images and samplers to the shader's set/binding slots.</dd>
+<dt>DMA-BUF</dt><dd>Linux object for sharing a buffer between devices and processes, passed as a file descriptor.</dd>
+<dt>DRM FourCC</dt><dd>Four-character code describing a pixel format, such as NV12 or NV16.</dd>
+<dt>DRM/KMS</dt><dd>Linux kernel interface for display control: CRTCs, planes, connectors and atomic commits.</dd>
+<dt>EGL</dt><dd>Platform interface that connects GLES to displays, windows, contexts, surfaces and external images.</dd>
+<dt>EGLImage</dt><dd>EGL handle to an image that lives outside GLES, for example a camera DMA-BUF.</dd>
+<dt>EGLSync / fence</dt><dd>Object signalled when GPU work up to a point is complete; can be exported as a native fence fd.</dd>
+<dt>External texture</dt><dd>GLES texture bound to an EGLImage with <code>GL_TEXTURE_EXTERNAL_OES</code>; YUV may be converted by the sampler.</dd>
+<dt>FBO</dt><dd>Framebuffer object: an offscreen render target with colour, depth and stencil attachments.</dd>
+<dt>Fence (Vulkan)</dt><dd>Object the GPU signals and the CPU waits on, e.g. before reusing a frame slot.</dd>
+<dt>Format modifier</dt><dd>64-bit DRM value describing tiling or compression of a buffer.</dd>
+<dt>Fragment-bound</dt><dd>Frame time limited by per-pixel shading or memory bandwidth; falls with resolution.</dd>
+<dt>Frames in flight</dt><dd>Number of frames the CPU may record ahead of the GPU; each has its own per-frame resources.</dd>
+<dt>Image layout</dt><dd>Vulkan state describing how an image is currently used (attachment, sampled, present); changed by barriers.</dd>
+<dt>Immediate-mode GPU</dt><dd>GPU that shades triangles in submission order and writes directly to framebuffer memory.</dd>
+<dt>Invalidate</dt><dd><code>glInvalidateFramebuffer</code>: tells a tile-based GPU that an attachment need not be stored or loaded.</dd>
+<dt>IOMMU</dt><dd>Unit that translates device addresses to physical memory and isolates DMA engines.</dd>
+<dt>LUT remap</dt><dd>Remap that stores a source coordinate for every output pixel in a texture.</dd>
+<dt>Mesh remap</dt><dd>Remap that stores source coordinates per vertex and lets the rasteriser interpolate between them.</dd>
+<dt>Mipmap</dt><dd>Chain of pre-filtered, half-size texture levels used to avoid aliasing when minifying.</dd>
+<dt>MSAA</dt><dd>Multisample anti-aliasing: several coverage samples per pixel, resolved to one.</dd>
+<dt>NV12 / NV16</dt><dd>Semi-planar YUV: a Y plane and an interleaved UV plane, with 4:2:0 or 4:2:2 chroma.</dd>
+<dt>Overdraw</dt><dd>Pixels shaded more than once per frame because surfaces overlap.</dd>
+<dt>PBR</dt><dd>Physically based rendering: material models based on energy conservation and microfacets.</dd>
+<dt>Pipeline (Vulkan)</dt><dd>Immutable object holding shaders and all fixed-function state; created ahead of time.</dd>
+<dt>Pipeline barrier</dt><dd>Command ordering earlier and later work in a queue and making memory writes visible.</dd>
+<dt>Pipeline cache</dt><dd>Serialised compiled pipelines, valid for one GPU and driver version; shortens start-up.</dd>
+<dt>Pitch / stride</dt><dd>Bytes from the start of one row to the next; often larger than width × bytes per pixel.</dd>
+<dt>Render pass</dt><dd>One set of draws into a render target, from load to store of its attachments.</dd>
+<dt>Seam</dt><dd>Region where two camera views overlap and are blended in the stitched image.</dd>
+<dt>Semaphore (Vulkan)</dt><dd>Object ordering GPU operations (acquire, render, present, queues) without the CPU; timeline semaphores carry a counter.</dd>
+<dt>Share group</dt><dd>Set of EGL contexts that share textures, buffers and programs.</dd>
+<dt>Shared memory</dt><dd>On-chip memory visible to the invocations of one work group.</dd>
+<dt>SPIR-V</dt><dd>Binary intermediate shader representation consumed by Vulkan; compiled offline from GLSL or HLSL.</dd>
+<dt>Swap interval</dt><dd>Number of vblanks <code>eglSwapBuffers</code> waits for; 1 means vsync.</dd>
+<dt>Swapchain</dt><dd>Vulkan set of presentable images replacing the EGL window surface.</dd>
+<dt>Tile-based GPU</dt><dd>GPU that bins geometry into screen tiles and renders each tile in on-chip memory.</dd>
+<dt>Vblank</dt><dd>Interval between frames when the display controller can switch to a new buffer.</dd>
+<dt>Vulkan SC</dt><dd>Safety-critical Vulkan profile (2022, based on 1.2): offline pipelines, static memory reservation.</dd>
+<dt>Wayland / Weston</dt><dd>Display protocol and its reference compositor, which places client surfaces on screen.</dd>
+<dt>Work group</dt><dd>Group of compute invocations that run on one core and can share memory and barriers.</dd>
+<dt>YCbCr conversion</dt><dd>Vulkan sampler object describing YUV matrix, range and siting; used as an immutable sampler.</dd>
+<dt>YUV range</dt><dd>Limited (16–235 for Y) or full (0–255) mapping of signal values to codes.</dd>
+</dl>
+</section>

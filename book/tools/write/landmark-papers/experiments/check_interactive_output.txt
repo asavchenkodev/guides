@@ -1,0 +1,10 @@
+d=4 unscaled: max weight 0.57, entropy 1.74 bits, grad 0.196
+d=4 scaled  : max weight 0.37, entropy 2.47 bits, grad 0.209
+d=16 unscaled: max weight 0.75, entropy 0.97 bits, grad 0.148
+d=16 scaled  : max weight 0.35, entropy 2.51 bits, grad 0.217
+d=64 unscaled: max weight 0.87, entropy 0.46 bits, grad 0.083
+d=64 scaled  : max weight 0.36, entropy 2.48 bits, grad 0.219
+d=256 unscaled: max weight 0.95, entropy 0.21 bits, grad 0.039
+d=256 scaled  : max weight 0.35, entropy 2.51 bits, grad 0.215
+d=1024 unscaled: max weight 0.96, entropy 0.13 bits, grad 0.026
+d=1024 scaled  : max weight 0.36, entropy 2.48 bits, grad 0.217

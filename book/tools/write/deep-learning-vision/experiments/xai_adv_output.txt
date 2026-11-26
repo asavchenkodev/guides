@@ -1,0 +1,22 @@
+== 15.4 shortcut
+train acc: clean model 0.995, shortcut model 0.987
+clean test: clean model 0.996, shortcut model 0.780
+test with cue on horizontal bars: clean model 0.992, shortcut model 0.298
+clean: horizontal+cue called vertical 0.012; clean vertical called vertical 0.996; clean horizontal called horizontal 0.996
+shortcut: horizontal+cue called vertical 0.984; clean vertical called vertical 0.570; clean horizontal called horizontal 0.998
+median share of CAM mass in the corner (vertical bar + cue): clean 0.19, shortcut 0.44
+corner area share of map: 0.046
+P(vertical) for figure examples: {'v_cue_clean': 0.903, 'v_cue_short': 0.999, 'h_cue_clean': 0.028, 'h_cue_short': 0.933}
+== 15.5 adversarial (clean model, clean test set)
+eps 2/255: FGSM acc 0.893, random-sign acc 1.000
+eps 4/255: FGSM acc 0.469, random-sign acc 1.000
+eps 8/255: FGSM acc 0.013, random-sign acc 0.998
+eps 16/255: FGSM acc 0.000, random-sign acc 0.994
+eps 32/255: FGSM acc 0.000, random-sign acc 0.974
+PGD-10 eps 4/255 acc 0.439
+PGD-10 eps 8/255 acc 0.002
+median minimal FGSM eps: 4/255, share flipped by <=8/255: 0.99
+adv-trained: clean test 0.995; FGSM 8/255 0.864; PGD-10 8/255 0.845
+figure example: class 1, eps 8/255 (min flip 4/255), P(true) clean 0.930 -> adv 0.089
+linear argument: eps*||w||_1 with ||w||_1 = d*mean|w|: for d=1024 and d=3*1920*1080 the gain ratio is 6075
+done

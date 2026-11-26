@@ -1,0 +1,27 @@
+== file ==
+ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), static-pie linked, BuildID[sha1]=ef655b05ac
+runtime ELF ends at offset 944632 of 15133176 bytes
+== magic at that offset ==
+   h   s   q   s
+== ELF sections the AppImage spec adds ==
+.digest_md5 .sha256_sig .sig_key .upd_info 
+== top of the embedded file system ==
+.DirIcon
+AppRun
+appimagetool.desktop
+appimagetool.png
+usr
+usr/bin
+usr/share
+== assemble framegrab.AppImage: same runtime + our AppDir as squashfs ==
+runtime 944632 + squashfs 61440 = AppImage 1006072 bytes
+/AppRun
+/framegrab.desktop
+/framegrab.png
+/usr
+/usr/bin
+/usr/bin/framegrab
+/usr/lib
+/usr/lib/libz.so.1
+== the payload alone runs once mounted/extracted (here: extracted with unsquashfs) ==
+framegrab 0.0.0-dev (zlib 1.3)

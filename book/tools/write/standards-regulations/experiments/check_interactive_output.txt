@@ -1,0 +1,17 @@
+n=10 c=1: A=0.33 rho=33% Pwait=33.3% Wq=2.00 min P(>2min)=23.9% strand=480 need=2 cap(c)=2
+n=20 c=1: A=0.67 rho=67% Pwait=66.7% Wq=8.00 min P(>2min)=56.4% strand=1920 need=3 cap(c)=2
+n=25 c=1: A=0.83 rho=83% Pwait=83.3% Wq=20.00 min P(>2min)=76.7% strand=4800 need=3 cap(c)=2
+n=40 c=2: A=1.33 rho=67% Pwait=53.3% Wq=3.20 min P(>2min)=38.2% strand=2304 need=4 cap(c)=15
+n=40 c=3: A=1.33 rho=44% Pwait=18.1% Wq=0.43 min P(>2min)=7.9% strand=1419 need=4 cap(c)=34
+n=80 c=3: A=2.67 rho=89% Pwait=79.8% Wq=9.57 min P(>2min)=67.5% strand=8685 need=6 cap(c)=34
+n=80 c=4: A=2.67 rho=67% Pwait=37.8% Wq=1.14 min P(>2min)=19.4% strand=3287 need=6 cap(c)=56
+n=120 c=5: A=4.00 rho=80% Pwait=55.4% Wq=2.22 min P(>2min)=33.6% strand=5968 need=7 cap(c)=79
+c=1: max fleet at 5% = 2  (per supervisor 2.0)
+c=2: max fleet at 5% = 15  (per supervisor 7.5)
+c=3: max fleet at 5% = 34  (per supervisor 11.3)
+c=4: max fleet at 5% = 56  (per supervisor 14.0)
+c=6: max fleet at 5% = 104  (per supervisor 17.3)
+c=8: max fleet at 5% = 156  (per supervisor 19.5)
+burst r=0.5 n=80 c=4: rho=67% Wq=1.14 P(>2)=19.4%
+burst r=1 n=80 c=4: rho=133% Wq=inf P(>2)=100.0%
+burst r=1.5 n=80 c=4: rho=200% Wq=inf P(>2)=100.0%

@@ -1,0 +1,96 @@
+ptxas info    : 20 bytes gmem, 40 bytes cmem[4]
+ptxas info    : Compiling entry function '_Z7mm_wmmaPK6__halfS1_Pfi' for 'sm_87'
+ptxas info    : Function properties for _Z7mm_wmmaPK6__halfS1_Pfi
+ptxas         .     0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 40 registers, used 0 barriers, 380 bytes cmem[0]
+ptxas info    : Compile time = 26.639 ms
+ptxas info    : Compiling entry function '_Z11mm_regblockPKfS0_Pfi' for 'sm_87'
+ptxas info    : Function properties for _Z11mm_regblockPKfS0_Pfi
+ptxas         .     0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 40 registers, used 1 barriers, 8192 bytes smem, 380 bytes cmem[0], 8 bytes cmem[2]
+ptxas info    : Compile time = 27.706 ms
+ptxas info    : Compiling entry function '_Z8mm_tiledPKfS0_Pfi' for 'sm_87'
+ptxas info    : Function properties for _Z8mm_tiledPKfS0_Pfi
+ptxas         .     0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 38 registers, used 1 barriers, 8192 bytes smem, 380 bytes cmem[0]
+ptxas info    : Compile time = 5.751 ms
+ptxas info    : Compiling entry function '_Z8mm_naivePKfS0_Pfi' for 'sm_87'
+ptxas info    : Function properties for _Z8mm_naivePKfS0_Pfi
+ptxas         .     0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 40 registers, used 0 barriers, 380 bytes cmem[0]
+ptxas info    : Compile time = 7.297 ms
+ptxas info    : Compiling entry function '_Z15transpose_tiledILi1EEvPKfPfii' for 'sm_87'
+ptxas info    : Function properties for _Z15transpose_tiledILi1EEvPKfPfii
+ptxas         .     0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 16 registers, used 1 barriers, 4224 bytes smem, 376 bytes cmem[0]
+ptxas info    : Compile time = 3.239 ms
+ptxas info    : Compiling entry function '_Z15transpose_tiledILi0EEvPKfPfii' for 'sm_87'
+ptxas info    : Function properties for _Z15transpose_tiledILi0EEvPKfPfii
+ptxas         .     0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 16 registers, used 1 barriers, 4096 bytes smem, 376 bytes cmem[0]
+ptxas info    : Compile time = 3.110 ms
+ptxas info    : Compiling entry function '_Z15transpose_naivePKfPfii' for 'sm_87'
+ptxas info    : Function properties for _Z15transpose_naivePKfPfii
+ptxas         .     0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 16 registers, used 0 barriers, 376 bytes cmem[0]
+ptxas info    : Compile time = 2.031 ms
+ptxas info    : Compiling entry function '_Z11hist_sharedPKhiPj' for 'sm_87'
+ptxas info    : Function properties for _Z11hist_sharedPKhiPj
+ptxas         .     0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 10 registers, used 1 barriers, 1024 bytes smem, 376 bytes cmem[0]
+ptxas info    : Compile time = 2.615 ms
+ptxas info    : Compiling entry function '_Z11hist_globalPKhiPj' for 'sm_87'
+ptxas info    : Function properties for _Z11hist_globalPKhiPj
+ptxas         .     0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 12 registers, used 0 barriers, 376 bytes cmem[0]
+ptxas info    : Compile time = 1.631 ms
+ptxas info    : Compiling entry function '_Z14reduce_shufflePKfPfi' for 'sm_87'
+ptxas info    : Function properties for _Z14reduce_shufflePKfPfi
+ptxas         .     0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 12 registers, used 1 barriers, 128 bytes smem, 372 bytes cmem[0]
+ptxas info    : Compile time = 3.848 ms
+ptxas info    : Compiling entry function '_Z17reduce_sequentialPKfPfi' for 'sm_87'
+ptxas info    : Function properties for _Z17reduce_sequentialPKfPfi
+ptxas         .     0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 10 registers, used 1 barriers, 372 bytes cmem[0]
+ptxas info    : Compile time = 2.251 ms
+ptxas info    : Compiling entry function '_Z18reduce_interleavedPKfPfi' for 'sm_87'
+ptxas info    : Function properties for _Z18reduce_interleavedPKfPfi
+ptxas         .     0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 13 registers, used 1 barriers, 372 bytes cmem[0]
+ptxas info    : Compile time = 2.822 ms
+ptxas info    : Compiling entry function '_Z7divergePfi' for 'sm_87'
+ptxas info    : Function properties for _Z7divergePfi
+ptxas         .     0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 12 registers, used 0 barriers, 364 bytes cmem[0]
+ptxas info    : Compile time = 2.879 ms
+ptxas info    : Compiling entry function '_Z17k3_fused_2to1_vecPKhS0_iP6__halfiiii4Norm' for 'sm_87'
+ptxas info    : Function properties for _Z17k3_fused_2to1_vecPKhS0_iP6__halfiiii4Norm
+ptxas         .     0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 24 registers, used 0 barriers, 424 bytes cmem[0]
+ptxas info    : Compile time = 6.558 ms
+ptxas info    : Compiling entry function '_Z15k2_fused_pixelsPKhS0_iiiP6__halfiiiif4Norm' for 'sm_87'
+ptxas info    : Function properties for _Z15k2_fused_pixelsPKhS0_iiiP6__halfiiiif4Norm
+ptxas         .     0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 34 registers, used 0 barriers, 436 bytes cmem[0]
+ptxas info    : Compile time = 6.140 ms
+ptxas info    : Compiling entry function '_Z13k1_fused_rowsPKhS0_iiiP6__halfiiiif4Norm' for 'sm_87'
+ptxas info    : Function properties for _Z13k1_fused_rowsPKhS0_iiiP6__halfiiiif4Norm
+ptxas         .     0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 34 registers, used 0 barriers, 436 bytes cmem[0]
+ptxas info    : Compile time = 6.688 ms
+ptxas info    : Compiling entry function '_Z12k0_normalizePKfP6__halfiiii4Norm' for 'sm_87'
+ptxas info    : Function properties for _Z12k0_normalizePKfP6__halfiiii4Norm
+ptxas         .     0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 18 registers, used 0 barriers, 408 bytes cmem[0]
+ptxas info    : Compile time = 3.028 ms
+ptxas info    : Compiling entry function '_Z9k0_resizePKfiiPfiiff' for 'sm_87'
+ptxas info    : Function properties for _Z9k0_resizePKfiiPfiiff
+ptxas         .     0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 24 registers, used 0 barriers, 392 bytes cmem[0]
+ptxas info    : Compile time = 3.357 ms
+ptxas info    : Compiling entry function '_Z14k0_nv12_to_rgbPKhS0_iPfii' for 'sm_87'
+ptxas info    : Function properties for _Z14k0_nv12_to_rgbPKhS0_iPfii
+ptxas         .     0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 14 registers, used 0 barriers, 392 bytes cmem[0]
+ptxas info    : Compile time = 2.201 ms

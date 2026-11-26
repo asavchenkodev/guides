@@ -1,0 +1,9 @@
+# steady-state median ms per iteration (iterations 11-40), 1M elements
+java -Xint (interpreter only): 21.955
+java C1 only (TieredStopAtLevel=1): 3.705
+java default (C2): 2.852
+node --jitless (Ignition only): 35.223
+node --max-opt=1 (Sparkplug baseline): 26.060
+node default: 4.295
+python3: 46.009
+gcc -O2: 2.940

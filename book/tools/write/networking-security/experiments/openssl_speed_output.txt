@@ -1,0 +1,16 @@
+OpenSSL 3.0.13 30 Jan 2024 (Library: OpenSSL 3.0.13 30 Jan 2024)
+model name	: Intel(R) Xeon(R) Processor @ 2.10GHz
+aes avx2 sha_ni vaes 
+AES-128-GCM   13582106.62k
+AES-256-GCM   12839836.17k
+ChaCha20-Poly1305  3365494.78k
+sha256         1558744.12k
+sha512          648954.60k
+                  sign    verify    sign/s verify/s
+rsa 2048 bits 0.000358s 0.000021s   2793.9  48651.8
+                              sign    verify    sign/s verify/s
+ 256 bits ecdsa (nistp256)   0.0000s   0.0001s  37895.9  12150.5
+                              op      op/s
+ 256 bits ecdh (nistp256)   0.0001s  16445.7
+                              sign    verify    sign/s verify/s
+ 253 bits EdDSA (Ed25519)   0.0000s   0.0001s  24452.0   8425.8

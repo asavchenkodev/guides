@@ -1,0 +1,12 @@
+aware settle 42 crossings 0 | speed 0.2 delay 2 zone 0.05: settle 19 frames, crossings 0, undershoot 0 %
+aware settle 28 crossings 0 | speed 0.3 delay 2 zone 0.05: settle 12 frames, crossings 1, undershoot 0 %
+aware settle 16 crossings 0 | speed 0.5 delay 2 zone 0.05: settle 10 frames, crossings 2, undershoot 26 %
+aware settle 10 crossings 0 | speed 0.8 delay 2 zone 0.05: settle 23 frames, crossings 9, undershoot 60 %
+aware settle 6 crossings 0 | speed 1 delay 2 zone 0.05: settle null frames, crossings 24, undershoot 74 %
+aware settle 3 crossings 0 | speed 1 delay 1 zone 0.05: settle 3 frames, crossings 0, undershoot 0 %
+aware settle 8 crossings 0 | speed 0.5 delay 1 zone 0.05: settle 8 frames, crossings 0, undershoot 0 %
+aware settle 42 crossings 0 | speed 0.3 delay 3 zone 0.05: settle 17 frames, crossings 3, undershoot 26 %
+aware settle 24 crossings 0 | speed 0.5 delay 3 zone 0.05: settle 44 frames, crossings 10, undershoot 62 %
+aware settle 16 crossings 0 | speed 0.5 delay 2 zone 0: settle 10 frames, crossings 17, undershoot 26 %
+aware settle 16 crossings 0 | speed 0.5 delay 2 zone 0.1: settle 10 frames, crossings 2, undershoot 26 %
+luma right after the step (speed 0.5): 0.25 1.00 1.00 1.00 0.99 0.92 0.60 0.33

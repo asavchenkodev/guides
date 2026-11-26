@@ -1,0 +1,23 @@
+host: ldd (Ubuntu GLIBC 2.39-0ubuntu8.9) 2.39
+== dynamic: NEEDED entries ==
+ 0x0000000000000001 (NEEDED)             Shared library: [libz.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
+== dynamic: highest glibc symbol version required ==
+GLIBC_2.2.5 GLIBC_2.3.4 GLIBC_2.4 GLIBC_2.34 
+== which symbols need GLIBC_2.34 ==
+__libc_start_main
+== static glibc ==
+warning: Using 'getaddrinfo' in statically linked applications requires at runtime the shared libraries from the glibc version used for linking
+== static musl (zlib built from the system's static archive is glibc-built, so build a tiny zlib-free variant) ==
+dyn                 14472 bytes  ELF 64-bit LSB pie executable, x86-64, interpreter /lib64/ld-linux-x86
+dyn_nozlib          14472 bytes  ELF 64-bit LSB pie executable, x86-64, interpreter /lib64/ld-linux-x86
+st_glibc          1001536 bytes  ELF 64-bit LSB executable, x86-64, BuildID[sha1]=ab4032b5c13024be2ce68
+st_glibc_nozlib    952384 bytes  ELF 64-bit LSB executable, x86-64, BuildID[sha1]=bad37b0eea6ad85a3d8fc
+st_musl             71328 bytes  ELF 64-bit LSB executable, x86-64, stripped
+== static binaries resolve names? ==
+getaddrinfo(localhost) -> ok
+getaddrinfo(localhost) -> ok
+== bundling: copy libz next to the binary and point RUNPATH at $ORIGIN/../lib ==
+ 0x000000000000001d (RUNPATH)            Library runpath: [$ORIGIN/../lib]
+calling init: AppDir/usr/bin/../lib/libz.so.1
+framegrab 0.0.0-dev (zlib 1.3)

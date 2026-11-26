@@ -1,0 +1,20 @@
+block at x=224 y=632; values min 86 max 229; DC coefficient 224
+  quality 90: non-zero coefficients 35 of 64, block PSNR 38.1 dB, max error 7
+  quality 75: non-zero coefficients 21 of 64, block PSNR 31.0 dB, max error 15
+  quality 50: non-zero coefficients 16 of 64, block PSNR 25.7 dB, max error 35
+  quality 20: non-zero coefficients 8 of 64, block PSNR 21.4 dB, max error 65
+frame raw RGB 2.76 MB; PNG lossless 0.98 MB (2.8:1)
+  JPEG q=95:  211.0 kB  1.83 bit/px  ratio  13.1:1  PSNR-Y 46.00 dB
+  JPEG q=75:   63.2 kB  0.55 bit/px  ratio  43.8:1  PSNR-Y 40.11 dB
+  JPEG q=50:   42.5 kB  0.37 bit/px  ratio  65.0:1  PSNR-Y 37.70 dB
+  JPEG q=20:   27.7 kB  0.24 bit/px  ratio  99.8:1  PSNR-Y 34.93 dB
+  JPEG q= 5:   18.4 kB  0.16 bit/px  ratio 150.5:1  PSNR-Y 29.43 dB
+reference (lossless): 2557 keypoints, 1699 cross-checked matches
+  CRF 18:   3337 kbit/s PSNR-Y 42.61  keypoints 2532  matches 1785  consistent with reference 1483
+  CRF 23:   1750 kbit/s PSNR-Y 40.91  keypoints 2551  matches 1822  consistent with reference 1461
+  CRF 28:   1075 kbit/s PSNR-Y 38.08  keypoints 2656  matches 1909  consistent with reference 1376
+  CRF 33:    686 kbit/s PSNR-Y 35.03  keypoints 2595  matches 1822  consistent with reference 1212
+  CRF 38:    446 kbit/s PSNR-Y 32.03  keypoints 2618  matches 1818  consistent with reference 909
+  CRF 43:    297 kbit/s PSNR-Y 29.06  keypoints 2567  matches 1565  consistent with reference 456
+  flat:    896 kbit/s  PSNR-Y inside ROI 33.02 dB, outside 37.82 dB
+  roi :    945 kbit/s  PSNR-Y inside ROI 41.62 dB, outside 36.11 dB

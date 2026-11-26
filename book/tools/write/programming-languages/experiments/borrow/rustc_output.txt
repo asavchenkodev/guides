@@ -1,0 +1,105 @@
+=== e1_move
+error[E0382]: borrow of moved value: `paths`
+ --> e1_move.rs:5:24
+  |
+3 |     let paths = vec![String::from("/api/orders")];
+  |         ----- move occurs because `paths` has type `Vec<String>`, which does not implement the `Copy` trait
+4 |     let n = consume(paths);          // ownership moves into consume
+  |                     ----- value moved here
+5 |     println!("{n} {}", paths[0]);    // use after move
+  |                        ^^^^^ value borrowed here after move
+  |
+note: consider changing this parameter type in function `consume` to borrow instead if owning the value isn't necessary
+ --> e1_move.rs:1:15
+  |
+1 | fn consume(v: Vec<String>) -> usize { v.len() }
+  |    -------    ^^^^^^^^^^^ this parameter takes ownership of the value
+  |    |
+  |    in this function
+help: consider cloning the value if the performance cost is acceptable
+  |
+4 |     let n = consume(paths.clone());          // ownership moves into consume
+  |                          ++++++++
+error: aborting due to 1 previous error
+For more information about this error, try `rustc --explain E0382`.
+=== e2_alias
+error[E0502]: cannot borrow `latencies` as mutable because it is also borrowed as immutable
+ --> e2_alias.rs:4:5
+  |
+3 |     let first = &latencies[0];       // shared borrow into the vector's buffer
+  |                  --------- immutable borrow occurs here
+4 |     latencies.push(40);              // may reallocate the buffer
+  |     ^^^^^^^^^^^^^^^^^^ mutable borrow occurs here
+5 |     println!("{first}");
+  |                ----- immutable borrow later used here
+error: aborting due to 1 previous error
+For more information about this error, try `rustc --explain E0502`.
+=== e3_dangling
+error[E0106]: missing lifetime specifier
+ --> e3_dangling.rs:1:22
+  |
+1 | fn longest_path() -> &str {
+  |                      ^ expected named lifetime parameter
+  |
+  = help: this function's return type contains a borrowed value, but there is no value for it to be borrowed from
+help: consider using the `'static` lifetime, but this is uncommon unless you're returning a borrowed value from a `const` or a `static`
+  |
+1 | fn longest_path() -> &'static str {
+  |                       +++++++
+help: instead, you are more likely to want to return an owned value
+  |
+1 - fn longest_path() -> &str {
+1 + fn longest_path() -> String {
+  |
+error: aborting due to 1 previous error
+For more information about this error, try `rustc --explain E0106`.
+=== e4_race
+error: lifetime may not live long enough
+ --> e4_race.rs:4:42
+  |
+4 |     let handles: Vec<_> = (0..4).map(|_| thread::spawn(|| { count += 1; })).collect();
+  |                                      --- ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ argument requires that `'1` must outlive `'static`
+  |                                      |
+  |                                      lifetime `'1` represents this closure's body
+  |
+  = note: closure implements `FnMut`, so references to captured variables can't escape the closure
+error[E0597]: `count` does not live long enough
+ --> e4_race.rs:4:61
+  |
+3 |     let mut count = 0;
+  |         --------- binding `count` declared here
+4 |     let handles: Vec<_> = (0..4).map(|_| thread::spawn(|| { count += 1; })).collect();
+  |                                      --- -------------------^^^^^---------
+  |                                      |   |                  |
+  |                                      |   |                  borrowed value does not live long enough
+  |                                      |   argument requires that `count` is borrowed for `'static`
+  |                                      value captured here
+...
+7 | }
+  | - `count` dropped here while still borrowed
+error[E0502]: cannot borrow `count` as immutable because it is also borrowed as mutable
+=== e5_rc
+error[E0277]: `Rc<Vec<i32>>` cannot be sent between threads safely
+ --> e5_rc.rs:6:19
+  |
+6 |     thread::spawn(move || println!("{}", s2.len())).join().unwrap();
+  |     ------------- -------^^^^^^^^^^^^^^^^^^^^^^^^^
+  |     |             |
+  |     |             `Rc<Vec<i32>>` cannot be sent between threads safely
+  |     |             within this `{closure@e5_rc.rs:6:19}`
+  |     required by a bound introduced by this call
+  |
+  = help: within `{closure@e5_rc.rs:6:19}`, the trait `Send` is not implemented for `Rc<Vec<i32>>`
+note: required because it's used within this closure
+ --> e5_rc.rs:6:19
+  |
+6 |     thread::spawn(move || println!("{}", s2.len())).join().unwrap();
+  |                   ^^^^^^^
+note: required by a bound in `spawn`
+ --> /rustc/2d8144b7880597b6e6d3dfd63a9a9efae3f533d3/library/std/src/thread/functions.rs:125:0
+  = note: the full name for the type has been written to '/tmp/x.long-type-12511722801053205520.txt'
+  = note: consider using `--verbose` to print the full type name to the console
+error: aborting due to 1 previous error
+For more information about this error, try `rustc --explain E0277`.
+=== ok_arc (compiles; prints)
+400000

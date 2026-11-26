@@ -1,0 +1,13 @@
+{"legs":4,"runners":8,"hit":0,"native":false} wall 28.5 crit 28.5 runner-min 75.0 queued 0.0
+{"legs":4,"runners":2,"hit":0,"native":false} wall 42.0 crit 28.5 runner-min 75.0 queued 49.5
+{"legs":4,"runners":8,"hit":0.9,"native":false} wall 19.9 crit 19.9 runner-min 46.2 queued 0.0
+{"legs":4,"runners":8,"hit":0.9,"native":true} wall 17.0 crit 17.0 runner-min 42.4 queued 0.0
+{"legs":6,"runners":2,"hit":0,"native":false} wall 58.5 crit 28.5 runner-min 108.0 queued 155.5
+{"legs":6,"runners":8,"hit":0,"native":false} wall 28.5 crit 28.5 runner-min 108.0 queued 0.0
+rolling {"surge":1,"unav":0} done 209 minCap 10 peak 11 stuck false
+rolling {"surge":3,"unav":0} done 83 minCap 10 peak 13 stuck false
+rolling {"surge":0,"unav":1} done 210 minCap 9 peak 10 stuck false
+rolling {"surge":2,"unav":2} done 63 minCap 8 peak 12 stuck false
+rolling {"surge":5,"unav":5} done 23 minCap 5 peak 15 stuck false
+rolling {"surge":1,"unav":0,"bad":true} done -1 minCap 10 peak 11 stuck true
+rolling {"surge":2,"unav":2,"bad":true} done -1 minCap 8 peak 12 stuck true

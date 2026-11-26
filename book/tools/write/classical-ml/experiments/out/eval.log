@@ -1,0 +1,32 @@
+LightGBM native categoricals: test AUC 0.8178 PR-AUC 0.4761
+t=0.5: TP 309 FP 171 FN 1219 TN 8301 | precision 0.644 recall 0.202 FPR 0.020 accuracy 0.861 flagged 480
+t=0.3: TP 734 FP 840 FN 794 TN 7632 | precision 0.466 recall 0.480 FPR 0.099 accuracy 0.837 flagged 1574
+t=0.2: TP 1003 FP 1657 FN 525 TN 6815 | precision 0.377 recall 0.656 FPR 0.196 accuracy 0.782 flagged 2660
+t=0.1: TP 1306 FP 3393 FN 222 TN 5079 | precision 0.278 recall 0.855 FPR 0.400 accuracy 0.638 flagged 4699
+always "stay": accuracy 0.847
+  cost-view t=0.05: value   10255  cost-view t=0.10: value   15685  cost-view t=0.15: value   17330  cost-view t=0.20: value   16790  cost-view t=0.25: value   15320  cost-view t=0.30: value   14150  cost-view t=0.35: value   12940  cost-view t=0.40: value   11290  cost-view t=0.45: value    8945  cost-view t=0.50: value    6870  cost-view t=0.55: value    4905
+prevalence 0.1528: ROC-AUC 0.8178 PR-AUC 0.4761
+prevalence 0.0500: ROC-AUC 0.8178 PR-AUC 0.2362
+prevalence 0.0050: ROC-AUC 0.8178 PR-AUC 0.0393
+rare version: prevalence 0.0128, test positives 384
+  plain                              AUC 0.8055 PR-AUC 0.0776 mean score 0.0127 @0.5: TP 0 FP 3 recall 0.000
+  scale_pos_weight=prevalence ratio  AUC 0.7972 PR-AUC 0.0701 mean score 0.2517 @0.5: TP 238 FP 5242 recall 0.620
+LightGBM n=500: train 0.994 test 0.726 n=1000: train 0.998 test 0.749 n=2000: train 0.996 test 0.768 n=5000: train 0.955 test 0.792 n=10000: train 0.909 test 0.808 n=20000: train 0.868 test 0.814 n=40000: train 0.843 test 0.817
+Logistic n=500: train 0.827 test 0.761 n=1000: train 0.805 test 0.785 n=2000: train 0.810 test 0.798 n=5000: train 0.795 test 0.803 n=10000: train 0.804 test 0.805 n=20000: train 0.799 test 0.807 n=40000: train 0.796 test 0.806
+5-fold AUC on 4000 rows: [0.7984 0.789  0.7816 0.781  0.7674] mean 0.7835 sd 0.0102
+random search 40 configs on 4000 rows: best CV 0.7959 -> test 0.8079 (560s) params {'reg_lambda': 0, 'num_leaves': 4, 'n_estimators': 100, 'min_child_samples': 100, 'learning_rate': 0.1, 'colsample_bytree': 0.5}
+  CV scores range 0.7324..0.7959, median 0.7850
+noise data 100x5000: CV accuracy with selection outside CV 0.850, inside the pipeline 0.460
+with retention_offer_sent: test AUC 0.9093 PR-AUC 0.7580; at prediction time the flag is 0 for everyone -> AUC 0.8165
+naive target encoding of a random ID: train AUC of the encoding alone 0.928, test AUC 0.508
+RF impurity importance top 6: {'monthly_charges': 0.165, 'tenure_months': 0.14, 'account_hash': 0.133, 'age': 0.112, 'days_since_login': 0.106, 'support_calls_90d': 0.054}  rank of account_hash: 3
+RF permutation importance (AUC drop) top 6: {'contract_monthly': 0.0663, 'tenure_months': 0.0524, 'monthly_charges': 0.0423, 'days_since_login': 0.0183, 'support_calls_90d': 0.0174, 'contract_two_year': 0.0145}  account_hash: -0.0007
+SHAP mean |value| (log-odds): {'contract': 0.851, 'tenure_months': 0.385, 'monthly_charges': 0.263, 'days_since_login': 0.238, 'num_products': 0.229, 'payment': 0.171, 'support_calls_90d': 0.158, 'price_increase_pct': 0.088, 'age': 0.048, 'region': 0.043, 'account_hash': 0.038}
+customer #2650: base log-odds -2.259 (p 0.095); sum 0.715 -> p 0.671
+  features: {'tenure_months': 13.0, 'monthly_charges': 126.83, 'support_calls_90d': 2, 'days_since_login': 9.0, 'num_products': 2, 'age': 37.0, 'price_increase_pct': 0.0, 'account_hash': 0.14237716735757888, 'contract': 'monthly', 'payment': 'manual', 'region': 'R02'}
+  contributions: {'monthly_charges': 1.313, 'contract': 1.148, 'payment': 0.305, 'tenure_months': 0.146, 'days_since_login': 0.108, 'price_increase_pct': -0.106, 'support_calls_90d': 0.063, 'account_hash': -0.028, 'age': 0.021, 'region': 0.004, 'num_products': 0.001}
+tenure dependence (mean SHAP per bin): [(0, 3, 1.266), (3, 6, 1.018), (6, 9, 0.635), (9, 12, 0.29), (12, 18, 0.071), (18, 24, -0.114), (24, 36, -0.356), (36, 48, -0.414), (48, 73, -0.379)]
+dim     2: nearest/farthest distance ratio 0.006
+dim    10: nearest/farthest distance ratio 0.325
+dim   100: nearest/farthest distance ratio 0.704
+dim  1000: nearest/farthest distance ratio 0.893

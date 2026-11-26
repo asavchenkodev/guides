@@ -1,0 +1,11 @@
+JPEG q=90: nonzero 35, last zigzag 62, PSNR 38.1 dB, max err 7, Q[0]=3 Q[63]=20
+JPEG q=75: nonzero 21, last zigzag 62, PSNR 31.0 dB, max err 15, Q[0]=8 Q[63]=50
+JPEG q=50: nonzero 16, last zigzag 62, PSNR 25.7 dB, max err 35, Q[0]=16 Q[63]=99
+JPEG q=20: nonzero 8, last zigzag 32, PSNR 21.4 dB, max err 65, Q[0]=40 Q[63]=248
+JPEG q=10: nonzero 7, last zigzag 18, PSNR 20.5 dB, max err 54, Q[0]=80 Q[63]=255
+VBV idr 4 Mbit/s I/P 5 GOP 30: budget 16.7 kB, I 73.5 kB, I tx 147 ms, max delay 147 ms
+VBV idr 2 Mbit/s I/P 8 GOP 30: budget 8.3 kB, I 54.1 kB, I tx 216 ms, max delay 216 ms
+VBV idr 4 Mbit/s I/P 5 GOP 60: budget 16.7 kB, I 78.1 kB, I tx 156 ms, max delay 156 ms
+VBV ir 4 Mbit/s I/P 5 GOP 30: budget 16.7 kB, I 73.5 kB, I tx 147 ms, max delay 33 ms
+VBV ir 2 Mbit/s I/P 8 GOP 30: budget 8.3 kB, I 54.1 kB, I tx 216 ms, max delay 33 ms
+VBV ir 4 Mbit/s I/P 5 GOP 60: budget 16.7 kB, I 78.1 kB, I tx 156 ms, max delay 33 ms

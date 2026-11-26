@@ -1,0 +1,73 @@
+<section class="chapter" id="ch-glossary">
+<h2><span class="num">G</span>Glossary</h2>
+<dl class="glossary">
+<dt id="gl-aliasing">Aliasing</dt><dd>False low-frequency patterns created by sampling too slowly: moiré in space, LED flicker in time.</dd>
+<dt id="gl-bev">BEV</dt><dd>Bird's-eye view: top-down metric representation of the scene around the vehicle.</dd>
+<dt id="gl-bootstrap">Bootstrap</dt><dd>Estimating uncertainty by resampling the independent units of the data with replacement and recomputing the metric.</dd>
+<dt id="gl-bundle-adjustment">Bundle adjustment</dt><dd>Joint nonlinear least-squares refinement of camera poses and 3D points.</dd>
+<dt id="gl-ccm">CCM</dt><dd>Colour correction matrix: 3×3 matrix mapping sensor RGB to a standard colour space.</dd>
+<dt id="gl-cholesky">Cholesky factorisation</dt><dd>A = LLᵀ for symmetric positive-definite matrices; the fastest solver for normal equations and covariances.</dd>
+<dt id="gl-clopper-pearson">Clopper–Pearson interval</dt><dd>Exact binomial confidence interval with guaranteed coverage; standard for safety-related rates.</dd>
+<dt id="gl-condition-number">Condition number</dt><dd>κ = σ<sub>max</sub>/σ<sub>min</sub>; the error amplification of a problem, about log₁₀ κ digits lost.</dd>
+<dt id="gl-confidence-interval">Confidence interval</dt><dd>Interval from a procedure that contains the true value in the stated fraction of repeated experiments.</dd>
+<dt id="gl-covariance">Covariance matrix</dt><dd>Second moments of a random vector; its eigenvectors and eigenvalues give the axes and size of the uncertainty ellipse.</dd>
+<dt id="gl-cross-entropy">Cross-entropy</dt><dd>Average surprise of outcomes from y under a model p; the standard classification loss, −log p of the true class.</dd>
+<dt id="gl-design-effect">Design effect</dt><dd>Variance inflation 1 + (m − 1)ρ from clustered samples; divides the effective sample size.</dd>
+<dt id="gl-dlt">DLT</dt><dd>Direct Linear Transform: linear estimation of a homography or projection matrix via SVD.</dd>
+<dt id="gl-dual-number">Dual number</dt><dd>a + bε with ε² = 0; arithmetic on it propagates derivatives, the basis of forward-mode autodiff.</dd>
+<dt id="gl-eigenvector">Eigenvector, eigenvalue</dt><dd>A direction a matrix only scales (Av = λv) and the scale factor; the natural axes of a problem.</dd>
+<dt id="gl-ekf">EKF / UKF</dt><dd>Extended / Unscented Kalman Filter for nonlinear models (linearisation / sigma points).</dd>
+<dt id="gl-entropy">Entropy</dt><dd>Average surprise −Σ p log p of a random variable, in bits or nats; the limit of lossless compression.</dd>
+<dt id="gl-eol">EOL</dt><dd>End of line: final factory station where cameras are calibrated and checked.</dd>
+<dt id="gl-epipolar">Epipolar line</dt><dd>The line in a second image on which the match of a point from the first image must lie; given by the essential or fundamental matrix.</dd>
+<dt id="gl-exp-map">Exponential map</dt><dd>Maps a tangent vector (rotation vector, twist) to a group element; the logarithm map is its inverse.</dd>
+<dt id="gl-extrinsics">Extrinsics / intrinsics</dt><dd>Camera pose on the vehicle / internal camera parameters (focal length, principal point, distortion).</dd>
+<dt id="gl-fit">FIT</dt><dd>Failures in time: failures per 10⁹ device hours, the unit of hardware failure rates.</dd>
+<dt id="gl-fixed-point">Fixed point (Q format)</dt><dd>Integers with an implied binary point, e.g. Q1.15; used in ISPs, DSPs and microcontrollers.</dd>
+<dt id="gl-gauge">Gauge freedom</dt><dd>Transformations of the whole solution (move, rotate, scale) that leave the cost unchanged and must be fixed.</dd>
+<dt id="gl-gimbal-lock">Gimbal lock</dt><dd>Loss of one degree of freedom in Euler angles when the middle rotation reaches ±90°.</dd>
+<dt id="gl-homogeneous">Homogeneous coordinates</dt><dd>Points with an extra coordinate (X, Y, Z, 1) so translation and projection become matrix products; a last coordinate of 0 is a direction.</dd>
+<dt id="gl-homography">Homography</dt><dd>3×3 projective mapping between two planes or between a plane and its image, H = K[r₁ r₂ t] for the road plane.</dd>
+<dt id="gl-ipm">IPM</dt><dd>Inverse perspective mapping: image to ground plane via homography.</dd>
+<dt id="gl-iso-8855">ISO 8855</dt><dd>Standard vehicle axis system: x forward, y left, z up.</dd>
+<dt id="gl-jacobian">Jacobian</dt><dd>Matrix of partial derivatives of every output with respect to every input; drives optimisers and uncertainty propagation.</dd>
+<dt id="gl-jet">Jet</dt><dd>Ceres forward-mode autodiff type holding a value and N partial derivatives.</dd>
+<dt id="gl-kalman-gain">Kalman gain</dt><dd>K = PHᵀ(HPHᵀ + R)⁻¹: the weight with which a measurement corrects the prediction.</dd>
+<dt id="gl-kl-divergence">KL divergence</dt><dd>D(p‖q) = Σ p log(p/q) ≥ 0: extra cost of using q instead of p; not symmetric.</dd>
+<dt id="gl-label-smoothing">Label smoothing</dt><dd>Training target that moves a little probability from the true class to the others, limiting overconfidence.</dd>
+<dt id="gl-lm">Levenberg–Marquardt</dt><dd>Damped Gauss–Newton optimiser, (JᵀJ + λI)δ = −Jᵀr; the default for calibration and pose refinement.</dd>
+<dt id="gl-lfm">LFM</dt><dd>LED flicker mitigation in image sensors.</dd>
+<dt id="gl-lie-group">Lie group</dt><dd>A group that is also a smooth manifold, such as SO(3) rotations or SE(3) poses.</dd>
+<dt id="gl-mahalanobis">Mahalanobis distance</dt><dd>Distance scaled by covariance, yᵀS⁻¹y; used to gate which measurement may update which track.</dd>
+<dt id="gl-manifold-ceres">Manifold (Ceres)</dt><dd>Ceres object that defines how a parameter block is updated: QuaternionManifold, SubsetManifold and others.</dd>
+<dt id="gl-mcnemar">McNemar's test</dt><dd>Paired test for two classifiers on the same items, using only the items on which they disagree.</dd>
+<dt id="gl-memoryless">Memorylessness</dt><dd>Property of the exponential distribution: the remaining lifetime does not depend on the age already reached.</dd>
+<dt id="gl-mtf">MTF</dt><dd>Modulation transfer function: contrast transfer versus spatial frequency; the measure of sharpness.</dd>
+<dt id="gl-mutual-information">Mutual information</dt><dd>How much knowing one variable reduces uncertainty about another; zero only for independent variables.</dd>
+<dt id="gl-nis">NIS / NEES</dt><dd>Normalised innovation / estimation error squared: consistency tests for Kalman filters.</dd>
+<dt id="gl-operating-characteristic">Operating characteristic</dt><dd>Probability that a test passes as a function of the true failure rate.</dd>
+<dt id="gl-pnp">PnP</dt><dd>Perspective-n-Point: estimating camera pose from known 3D points and their image positions.</dd>
+<dt id="gl-poisson-process">Poisson process</dt><dd>Events at random moments with a constant average rate; counts per window are Poisson, gaps are exponential.</dd>
+<dt id="gl-ptq">PTQ / QAT</dt><dd>Post-training quantization / quantization-aware training.</dd>
+<dt id="gl-p-value">p-value</dt><dd>Probability of a result at least as extreme as the observed one if the null hypothesis were true.</dd>
+<dt id="gl-quaternion">Quaternion</dt><dd>Four numbers (w, x, y, z) storing a rotation without singularities; q and −q are the same rotation.</dd>
+<dt id="gl-ransac">RANSAC</dt><dd>Random sample consensus: fit models to random minimal samples and keep the one most data agree with.</dd>
+<dt id="gl-reprojection-error">Reprojection error</dt><dd>Pixel distance between observed and model-predicted image points; the standard calibration metric.</dd>
+<dt id="gl-reverse-mode">Reverse-mode autodiff</dt><dd>Records the computation and propagates adjoints from the output back; backpropagation is this.</dd>
+<dt id="gl-robust-loss">Robust loss</dt><dd>Cost such as Huber or Cauchy that limits the influence of large residuals (outliers).</dd>
+<dt id="gl-rolling-shutter">Rolling shutter</dt><dd>Row-by-row exposure and readout, so each image row is captured at a different time.</dd>
+<dt id="gl-rotation-vector">Rotation vector</dt><dd>Axis times angle (OpenCV's Rodrigues rvec); minimal three-number rotation, singular at 180°.</dd>
+<dt id="gl-rule-of-three">Rule of three</dt><dd>Zero failures in n independent trials bounds the failure rate below 3/n with 95% confidence.</dd>
+<dt id="gl-schur">Schur complement</dt><dd>Eliminating one block of unknowns from a linear system; in bundle adjustment, the points, leaving a camera-only system.</dd>
+<dt id="gl-se3">SE(3)</dt><dd>The group of rigid 3D transforms (rotation plus translation), six degrees of freedom.</dd>
+<dt id="gl-shot-noise">Shot noise</dt><dd>Poisson noise of photon arrival, σ = √S; makes SNR grow with the square root of the signal.</dd>
+<dt id="gl-slerp">Slerp</dt><dd>Spherical linear interpolation between quaternions at constant angular speed.</dd>
+<dt id="gl-softmax">Softmax</dt><dd>Maps logits z to probabilities exp(z_i)/Σ exp(z_j); a temperature T divides the logits first.</dd>
+<dt id="gl-sotif">SOTIF</dt><dd>Safety of the intended functionality (ISO 21448): hazards from functional insufficiencies such as perception limits.</dd>
+<dt id="gl-power">Statistical power</dt><dd>Probability that a test detects a real effect of a given size, 1 − β.</dd>
+<dt id="gl-ste">Straight-through estimator</dt><dd>Treats a rounding or step function as the identity in the backward pass, used in quantization-aware training.</dd>
+<dt id="gl-svd">SVD</dt><dd>Singular value decomposition A = UΣVᵀ: rotate, stretch, rotate; solves homogeneous systems and diagnoses degeneracy.</dd>
+<dt id="gl-tangent-space">Tangent space</dt><dd>The flat vector space of small motions at a point of a manifold; where solvers take steps and covariances live.</dd>
+<dt id="gl-wilson-interval">Wilson interval</dt><dd>Score-based binomial interval that behaves well near 0% and 100%, unlike the Wald interval.</dd>
+</dl>
+</section>

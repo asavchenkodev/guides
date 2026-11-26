@@ -1,0 +1,13 @@
+variants 20000, night 6029; collisions 989 (4.95%)
+open-loop frame recall (vis>=0.5): all 0.876, day 0.922, night 0.769
+  root cause unavoidable    405  41%
+  root cause detector       338  34%
+  root cause confirmation   246  25%
+  root cause other            0  0%
+detector-caused: night 154 (46%); night share of all variants 30%
+detector-caused with emergence beyond 30 m: 17 (5%)
+detector-caused ttc0 median 1.49 s
+same collisions re-run with independent misses (rho=0): 771 of 989 still collide
+after night-data fix: night frame recall 0.893; collisions 918 (4.59%)
+  night collisions before 340 after 269
+  unavoidable stay: 406

@@ -1,0 +1,16 @@
+python 3.14.6 gil=True
+cpu 1 task serial      0.13 s
+cpu 4 tasks serial     0.42 s
+cpu 4 tasks 4 threads  0.42 s  speedup 1.01x
+cpu 4 tasks 4 procs    0.13 s  speedup 3.18x
+io 20 x 0.2 s sleeps, 20 threads 0.20 s
+asyncio 1000 x 0.2 s awaits   0.21 s
+asyncio 5 x blocking sleep    1.00 s
+asyncio 5 x to_thread(sleep)  0.20 s
+await of a trivial coroutine  58 ns
+one event-loop round trip (sleep(0)) 1.6 us
+thread start+join 83 us each
+python 3.14.6 gil=False
+cpu 1 task serial      0.13 s
+cpu 4 tasks serial     0.50 s
+cpu 4 tasks 4 threads  0.13 s  speedup 3.85x

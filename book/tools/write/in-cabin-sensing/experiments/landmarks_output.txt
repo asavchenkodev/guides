@@ -1,0 +1,26 @@
+landmarks: 478  median CPU time per frame (detector+mesh+blendshapes): 10.0 ms
+EAR right eye: 0.312
+EAR left eye: 0.312
+blendshapes eyeBlinkLeft/Right: 0.040 0.027, eyeLookDownLeft 0.146
+head pose from transformation matrix: yaw 0.6  pitch 14.9  roll -3.5 deg; translation z -70.0 cm
+outer-corner distance 60 px, eye width 19 px, iris diameter 8.5 px
+
+EAR frontal (mesh, open): 0.312
+pitch (rotation about the camera x axis, both signs) vs EAR, eyes open:
+  head pitched -30 deg: EAR 0.304 (97% of frontal)
+  head pitched  0 deg: EAR 0.312 (100% of frontal)
+  head pitched 10 deg: EAR 0.297 (95% of frontal)
+  head pitched 20 deg: EAR 0.274 (88% of frontal)
+  head pitched 30 deg: EAR 0.245 (78% of frontal)
+  head pitched 40 deg: EAR 0.209 (67% of frontal)
+yaw vs EAR, eyes open:
+  yaw  0 deg: EAR 0.312 (100%)
+  yaw 20 deg: EAR 0.333 (107%)
+  yaw 40 deg: EAR 0.414 (132%)
+  yaw 60 deg: EAR 0.659 (211%)
+eyelid closure vs EAR, frontal:
+   0% closed: EAR 0.312
+  30% closed: EAR 0.223
+  50% closed: EAR 0.164
+  80% closed: EAR 0.075
+crop box 168 53 282 187 -> 360 x 423

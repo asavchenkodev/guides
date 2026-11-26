@@ -1,0 +1,12 @@
+machine: 4 vCPU, 6.18.44-fc-v242; log: 2000000 lines, 90 MB
+lang  median_s(5 runs)  startup_ms(empty file)  maxRSS_MB  artifact  LOC
+C  0.17  1  1  20KB  36
+C++  0.10  2  3  40KB  24
+Rust  0.38  1  2  4308KB  22
+Go  0.39  1  7  2236KB  38
+Java  0.61  62  228  4KB+JVM  21
+TS/Node  1.07  28  81  4KB+node  19
+Python  0.75  14  11  4KB+python  10
+Scheme  6.74  8  9  4KB+guile  20
+versions: gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0; rustc 1.97.0 (2d8144b78 2026-07-07); go version go1.24.7 linux/amd64; java "21.0.12.1"; node v22.23.4; Python 3.13.18; guile 3.0.9
+rust tuned: 0.16 s

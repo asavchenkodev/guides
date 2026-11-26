@@ -1,0 +1,990 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="guide-id" content="python">
+<meta name="guide-version" content="2026-11-06">
+<title>Python internals and engineering practice</title>
+<!-- book:head -->
+<!-- /book:head -->
+</head>
+<body>
+<div class="g-layout">
+<nav class="g-toc" aria-label="Contents"></nav>
+<main class="g-doc" data-guide>
+<header class="g-title">
+  <div class="kicker">Foundations · Python</div>
+  <h1>Python internals and engineering practice</h1>
+  <p class="subtitle">What CPython actually does underneath your code (objects, reference counts, bytecode, the GIL and its free-threaded successor), the language machinery that frameworks are built from (generators, decorators, context managers, descriptors, metaclasses, type hints), and the engineering practice around it: asyncio, NumPy memory layout, C++ bindings, packaging with uv, backend services with FastAPI and Django, profiling and pytest. Running examples: a small FastAPI order service, a pandas/Polars data pipeline, a command-line tool packaged with <code>pyproject.toml</code> and uv, and one pybind11 binding of a C++ image filter. Every number was measured on CPython 3.14.6 (and its free-threaded build 3.14t) for this chapter.</p>
+</header>
+
+<section class="chapter" id="ch-1">
+<h2><span class="num">1</span>The big picture: what runs when you type python app.py</h2>
+<p class="lead">Python is the language the wider industry reaches for when the important thing is how quickly people can build and change something: web backends, data pipelines, machine-learning code, test harnesses and glue scripts. It pays for that with a slow interpreter, and it gets away with it because the heavy work usually happens in C, C++ or Rust underneath. Understanding where that boundary lies is the single most useful thing to know about Python performance.</p>
+
+<section id="s-1-1">
+<h3><span class="num">1.1</span>Python is a language; CPython is the program that runs it</h3>
+<p>"Python" names a language specification, and several programs implement it. <b>CPython</b>, the reference implementation written in C, is what you get from python.org, from your Linux distribution, from <code>uv python install</code> and inside nearly every Docker image. <b>PyPy</b> is an alternative with a tracing JIT compiler that runs pure-Python loops several times faster, <b>MicroPython</b> runs on microcontrollers, and <b>GraalPy</b> runs on the JVM's Graal compiler. When people say "Python does X", they almost always mean "CPython does X", and many things that look like language rules (reference counting, the GIL, the size of an int) are really CPython implementation details.</p>
+<p>CPython dominates for one practical reason: its <b>C API</b>. NumPy, pandas, PyTorch, OpenCV's Python bindings, cryptography, lxml and thousands of other packages are compiled extensions that talk directly to CPython's internal object structures. An alternative interpreter must either emulate that API (slowly) or lose the ecosystem. That is also why CPython changes carefully: removing the GIL took years largely because extensions had silently relied on it.</p>
+<p>This chapter follows one interpreter version as its reference, CPython 3.14 (October 2025), and says when a behaviour is new. The annual release cycle matters in practice: 3.11 made the interpreter about 25 % faster on average, 3.12 made some objects immortal, 3.13 shipped an experimental free-threaded build, and 3.14 made that build officially supported. A team on 3.9 is running a noticeably different machine from a team on 3.14.</p>
+</section>
+
+<section id="s-1-2">
+<h3><span class="num">1.2</span>From source text to a running program</h3>
+<p>CPython is often called an interpreter, but it does not interpret your source text line by line. When a module is imported (or run as the main script), CPython first <b>compiles</b> it. The tokenizer splits the text into tokens; the parser, a PEG parser since 3.9, builds an <b>abstract syntax tree</b> (AST); the compiler turns the AST into a <b>code object</b> per function, class body and module: a compact array of bytecode instructions plus tables of constants, local variable names and line numbers. Only then does the <b>evaluation loop</b> (the function <code>_PyEval_EvalFrameDefault</code> in <code>ceval.c</code>, usually just called "ceval") execute the bytecode one instruction at a time.</p>
+<figure id="f-1-1" class="paper"><!--FIG:pipeline--><figcaption><b>Figure 1.1</b> CPython compiles each module to bytecode once, caches the result in a <code>.pyc</code> file, and executes the bytecode in the eval loop. Note that the expensive part at run time is the right-hand box: every instruction manipulates heap objects.</figcaption></figure>
+<p>Compilation is cached. The marshalled code object is written to <code>__pycache__/app.cpython-314.pyc</code>, keyed by the source file's modification time and size (or by a hash, if you ask for reproducible builds), so the next import skips straight to execution. The main script itself is compiled every time, which is one reason tools keep the entry script tiny and put the code in an importable package. Once imported, a module object is stored in <code>sys.modules</code>; a second <code>import</code> of the same name is just a dictionary lookup. You can watch each stage yourself: <code>ast.dump(ast.parse(src))</code> prints the tree, <code>dis.dis(fn)</code> prints the bytecode, and <code>python -X importtime app.py</code> prints how long each import took, which is often the first thing to look at when a command-line tool feels sluggish to start.</p>
+<div class="box detail"><span class="box-title">Interesting detail</span><p>Because import executes the module's top-level code, "import" in Python is a run-time action, not a compile-time declaration as in C++. Class and function definitions are statements that create objects when they execute. That is what makes decorators, metaclasses and plugin registries possible, and also why a slow or side-effecting import (connecting to a database at module level) is a design smell. Python 3.15 adds explicit lazy imports (PEP 810) precisely because eager import time became a real cost for large command-line tools.</p></div>
+</section>
+
+<section id="s-1-3">
+<h3><span class="num">1.3</span>Why Python is slow, and why that is usually fine</h3>
+<p>Take the smallest possible loop: adding up a list of a million integers. In C++ the compiler knows the type of every value, keeps them in registers and may vectorise the loop into a handful of SIMD instructions per eight elements. In CPython each iteration executes about six bytecode instructions; each instruction is a trip through the dispatch loop; the integers are separate heap objects with a type pointer and a reference count; the addition must check the types, allocate a new int object for the result and adjust reference counts on the old ones. Measured on CPython 3.14, a plain <code>for</code> loop takes 20.4 ms for a million integers, about 20 ns per element. The builtin <code>sum()</code> does the same thing in a C loop and takes 3.6 ms. NumPy's <code>arr.sum()</code> over a contiguous array of machine integers takes 0.26 ms, eighty times faster than the Python loop.</p>
+<figure id="f-1-2" class="paper"><!--FIG:speed--><figcaption><b>Figure 1.2</b> The same work at different levels, measured for this chapter (log scale). Notice two things: each step down into compiled code buys roughly an order of magnitude, and a naive C++ loop can still lose to well-used NumPy (Section 11.2 explains why).</figcaption></figure>
+<p>The industry's answer is not to make Python fast but to keep Python as the <b>orchestration layer</b> and push the inner loops down. A FastAPI service spends its time waiting for the database and in Pydantic's validation core, written in Rust. A pandas or Polars pipeline spends its time in C, C++ or Rust kernels over columnar buffers. A PyTorch training script spends its time in CUDA kernels; Python just decides which ones to launch. The skill that separates a strong Python engineer is knowing which side of that boundary each line of code is on. A loop over a million rows written in Python is a bug in a data pipeline, but a loop over ten HTTP handlers is not worth a second thought.</p>
+<div class="box numbers"><span class="box-title">Numbers</span><p>Measured on CPython 3.14.6, x86-64 cloud VM: one attribute load <code>o.x</code> ≈ 8 ns, one int addition ≈ 9 ns, one call into a pybind11 function ≈ 0.6 µs, awaiting a trivial coroutine ≈ 58 ns, one event-loop round trip ≈ 1.6 µs, starting and joining a thread ≈ 80–100 µs. A useful mental unit: CPython executes on the order of 50–100 million simple bytecode instructions per second per core, a C++ loop on the order of billions of operations.</p></div>
+<div class="box talk"><span class="box-title">Talk track</span><p>"Python is slow per operation, roughly fifty times slower than C++ on a tight loop, because every value is a heap object and every operation is dynamically dispatched. We use it anyway because the expensive work runs in compiled libraries: NumPy, Polars, PyTorch, the database. Our job is to keep the hot loops inside those libraries and to measure before we optimise."</p></div>
+</section>
+
+<section id="s-1-4">
+<h3><span class="num">1.4</span>How this chapter is organised</h3>
+<p>Chapters 2 to 4 open the hood: what an object is in memory, how memory is reclaimed, and how bytecode executes. Chapters 5 and 6 cover the language machinery that libraries and frameworks are built from: the iteration protocol and generators, then functions, decorators, context managers, descriptors and metaclasses. Chapters 7 and 8 cover concurrency in Python specifically (the GIL, threads, processes, free-threading, asyncio); the general theory of threads, memory models and event loops lives in the <a href="concurrency.html#s-6-4">concurrency chapter</a>. Chapter 9 covers type hints and data classes. Chapter 10 covers NumPy's memory model and the dataframe libraries, Chapter 11 the bridge to C and C++, Chapter 12 packaging and environments, Chapter 13 backend services, and Chapter 14 profiling, testing and automation.</p>
+<p>Four running examples come back throughout. The <b>order service</b> is a small FastAPI application with Pydantic models and pytest tests (Chapter 13). The <b>sales pipeline</b> aggregates two million synthetic orders with pure Python, pandas and Polars (Chapter 10). <b>csvstat</b> is a command-line tool packaged with <code>pyproject.toml</code> and uv (Chapter 12). <b>imglib</b> is a 3×3 box blur in C++ exposed to Python with pybind11 (Chapter 11). All of them are in the chapter's experiments folder and run as they are shown.</p>
+<p class="see">Not in this chapter: general concurrency theory is in the <a href="concurrency.html#s-1-5">concurrency chapter</a>; the mathematics done with NumPy belongs to the mathematics chapter; C++ build systems and CMake are in <a href="build-containers.html#s-5-5">Build systems 5.5</a>; distributed backend design belongs to the planned backend system design chapter.</p>
+</section>
+</section>
+
+<section class="chapter" id="ch-2">
+<h2><span class="num">2</span>Objects, names and references</h2>
+<p class="lead">Almost every surprise a C++ programmer has with Python, and many that Python programmers have too, comes from one fact: variables do not hold values, they hold references to objects on the heap. Once you see the objects and the arrows, mutability, aliasing, argument passing and the cost of a list of numbers all follow.</p>
+
+<section id="s-2-1">
+<h3><span class="num">2.1</span>Everything is a PyObject</h3>
+<p>Every value in CPython, from the integer <code>1</code> to a function, a class or a module, is a C struct allocated on the heap that begins with the same two fields: <code>ob_refcnt</code>, a reference count, and <code>ob_type</code>, a pointer to the object's type. The type object is itself a PyObject (of type <code>type</code>) and holds a table of function pointers: how to add, compare, hash, iterate, get attributes, and how to free an instance. When the interpreter executes <code>a + b</code>, it does not know at compile time what <code>a</code> is; it follows <code>a</code>'s type pointer and calls whatever the type supplies for addition. This is the dynamic dispatch that a C++ virtual call does through a vtable, except that it happens for every operation, including arithmetic on numbers.</p>
+<figure id="f-2-1" class="paper"><!--FIG:objlayout--><figcaption><b>Figure 2.1</b> The memory layout of four common objects on 64-bit CPython 3.14. Note that even the integer 1 occupies 28 bytes, and that a list does not contain its items: it points to a separate array of pointers, which point to the item objects.</figcaption></figure>
+<p>The sizes explain why a list of numbers is expensive. An int is a variable-length object holding its value in 30-bit "digits" (Python ints have unlimited precision, so <code>2**64</code> simply needs more digits: 36 bytes). A float is a boxed C <code>double</code>: 24 bytes for 8 bytes of payload. A tuple stores its item pointers inline after a header; a list stores them in a separately allocated, over-allocated array so that <code>append</code> is amortised O(1). Container objects that can take part in reference cycles (lists, dicts, tuples, instances) carry an extra 16-byte header for the cycle collector, which is why an empty tuple is 48 bytes and an empty list 56. Measured with <code>sys.getsizeof</code>: <code>object()</code> 16 bytes, <code>1.0</code> 24, <code>"abc"</code> 44, an empty dict 64, a three-key dict 184, an empty set 216.</p>
+<p>CPython's integer objects for −5 to 256 are created at start-up and shared. <code>int("256") is 256</code> is <code>True</code>; <code>int("257") is 257</code> is <code>False</code>, because 257 is built fresh each time. Short strings that look like identifiers are similarly <b>interned</b> (one shared copy), which makes attribute and dictionary lookups with them faster because equal strings are then usually the same object and compare by pointer first.</p>
+<div class="box pitfall"><span class="box-title">Pitfall</span><p><code>is</code> compares identity (the same object), <code>==</code> compares values. <code>x is 257</code> may be true in one place and false in another depending on how the value was produced; CPython even emits a <code>SyntaxWarning</code> for <code>is</code> with a literal. Use <code>is</code> only for singletons: <code>None</code>, <code>True</code>, <code>False</code>, sentinel objects and enum members.</p></div>
+</section>
+
+<section id="s-2-2">
+<h3><span class="num">2.2</span>Names are labels, assignment binds</h3>
+<p>A Python variable is a name in a namespace (a function's local slots, a module's dictionary, an object's attribute dictionary) that refers to an object. Assignment <code>b = a</code> never copies anything: it makes the name <code>b</code> refer to the same object as <code>a</code> and increments that object's reference count. Whether a later change through <code>b</code> is visible through <code>a</code> depends only on whether the operation <em>mutates the object</em> or <em>rebinds the name</em>. Step through the figure to see the difference.</p>
+<figure id="f-2-2" class="paper"><!--FIG:names--><div class="g-stepper" data-target="f22svg"><div class="g-step" data-title="1 · a = [1, 2]"><p>Evaluating the right-hand side creates a list object on the heap; the assignment binds the name <code>a</code> to it. Reference count 1.</p></div><div class="g-step" data-title="2 · b = a"><p>No copy. The name <code>b</code> is bound to the same object, and the reference count becomes 2.</p></div><div class="g-step" data-title="3 · b.append(3)"><p><code>append</code> mutates the one list object. Reading <code>a</code> now shows <code>[1, 2, 3]</code>, because <code>a</code> and <code>b</code> are two names for one object.</p></div><div class="g-step" data-title="4 · b = b + [4]"><p><code>+</code> on lists builds a new list. The assignment rebinds <code>b</code> to the new object; <code>a</code> still refers to the old one. Note that <code>b += [4]</code> would instead have mutated the shared list in place, because lists implement <code>__iadd__</code>.</p></div></div><figcaption><b>Figure 2.2</b> Names and objects, step by step. Notice that the only way to "change a variable" seen by someone else is to mutate the object they also refer to.</figcaption></figure>
+<p>Function arguments work the same way, which is sometimes called <b>call by sharing</b>: the parameter name is bound to the caller's object. A function that appends to a list parameter changes the caller's list; a function that assigns a new list to the parameter changes nothing outside. This is neither C++ pass-by-value (no copy is made) nor pass-by-reference (rebinding the parameter does not rebind the caller's variable). The closest C++ picture is that every Python variable is a <code>std::shared_ptr&lt;Object&gt;</code> passed by value: the pointer is copied, the object is shared, and the reference count tracks the owners (the <a href="cpp.html#s-5-smart-pointers-in-memory">C++ chapter</a> shows what that costs in C++).</p>
+</section>
+
+<section id="s-2-3">
+<h3><span class="num">2.3</span>Mutability, hashing and the mistakes that follow from them</h3>
+<p>Some types are <b>immutable</b>: int, float, str, bytes, tuple, frozenset, and by convention frozen dataclasses. Every operation on them produces a new object. Others are <b>mutable</b>: list, dict, set, bytearray and ordinary class instances. The split exists for hashing. A dictionary finds a key by its hash; if the key could change after insertion, its hash would change and the entry would be lost in the wrong slot. So only hashable objects (whose hash never changes during their lifetime) can be dict keys or set members, and the built-in mutable containers deliberately define <code>__hash__ = None</code>. A tuple is hashable only if everything inside it is.</p>
+<p>Three classic mistakes come straight from this model. The <b>mutable default argument</b>: <code>def add(item, bucket=[])</code> evaluates <code>[]</code> once, when the <code>def</code> statement runs, so every call that omits <code>bucket</code> shares the same list and it grows across calls. The fix is <code>bucket=None</code> and creating the list inside. The <b>shallow copy</b>: <code>grid = [[0] * 3] * 3</code> creates one inner list and three references to it, so setting <code>grid[0][0]</code> changes all three rows; <code>[[0] * 3 for _ in range(3)]</code> creates three lists. And <b>aliasing across layers</b>: a service caches a dict and returns it to callers, one caller mutates it, and every later request sees the change. <code>copy.copy</code> copies the outer container, <code>copy.deepcopy</code> recursively copies everything it can reach (and is slow); returning immutable objects (tuples, frozen dataclasses, Pydantic models with <code>frozen=True</code>) avoids the question.</p>
+<pre class="hl"><code class="language-python">def add(item, bucket=[]):        # the [] is created once, at def time
+    bucket.append(item)
+    return bucket
+
+add(1); add(2)                   # -> [1, 2]: the default list is shared between calls
+
+def add(item, bucket=None):      # the idiom
+    if bucket is None:
+        bucket = []
+    bucket.append(item)
+    return bucket</code></pre>
+<div class="box why"><span class="box-title">Why it matters</span><p>In a backend service, a module-level dict or list is shared by every request that the process handles, across threads and, with asyncio, across interleaved coroutines. Most "it works in tests, corrupts data under load" bugs in Python services are shared mutable state that nobody meant to share.</p></div>
+</section>
+
+<section id="s-2-4">
+<h3><span class="num">2.4</span>Inside the containers: list, tuple, dict and set</h3>
+<p>A <b>list</b> is a dynamic array of pointers. When it runs out of space, CPython grows it by about one-eighth plus a constant, which gives the capacities measured in 3.14: 4, 8, 16, 24, 32, 40 for the first 40 appends. Appending and popping at the end are amortised O(1); inserting or deleting at the front shifts every pointer, which is O(n) (use <code>collections.deque</code> for queues). Indexing is O(1), membership <code>x in lst</code> is a linear scan. A <b>tuple</b> is a fixed-size array stored inline, slightly smaller and faster to create than a list; CPython 3.14 also caches a tuple's hash inside it.</p>
+<p>A <b>dict</b> is a hash table, and since Python 3.6 it is a <b>compact</b> one. It keeps two arrays: a small, sparse <code>indices</code> table (one byte per slot while the dict has fewer than 128 entries) and a dense <code>entries</code> array of (hash, key, value) triples in insertion order. A lookup hashes the key, uses the low bits to pick a slot, follows the slot's index to the entry, and confirms the match by comparing the stored hash and then the key. Collisions are resolved by probing other slots in a pseudo-random sequence that mixes in the higher bits of the hash. Because iteration walks the dense entries array, dicts preserve insertion order, a CPython detail in 3.6 that became a language guarantee in 3.7.</p>
+<figure id="f-2-3" class="paper"><!--FIG:dict--><figcaption><b>Figure 2.3</b> The compact dict: the index table is sparse but tiny, the entries are dense and ordered. Notice that a lookup costs one hash (cached for strings), one or two slot probes and one key comparison, which is why dicts are fast enough to implement namespaces, objects and keyword arguments.</figcaption></figure>
+<p>A <b>set</b> is a hash table of keys without values (and without the compact layout, which is why an empty set is larger than an empty dict). Hash tables in CPython resize before they are two-thirds full, so the expected number of probes stays close to one. String hashes are randomised per process (<code>PYTHONHASHSEED</code>), which defends web services against attackers who send many keys with colliding hashes to turn O(1) lookups into O(n). The <a href="algorithms.html#s-1-6">algorithms chapter</a> explains why such cache-friendly layouts beat theoretically equivalent pointer-based structures.</p>
+</section>
+
+<section id="s-2-5">
+<h3><span class="num">2.5</span>Classes and instances</h3>
+<p>A class is an object too, created at run time when the <code>class</code> statement executes, and an instance stores its attributes in a per-instance namespace. Historically that was a full dict per instance; recent CPython versions create the dict lazily and store attribute values inline in the instance when all instances of a class share the same attribute names (the "shared keys" layout), so the memory gap between a plain instance and a <code>__slots__</code> instance is much smaller than it was before 3.11 (memory advice written for Python 2 often overstates it). <code>__slots__ = ("x", "y")</code> still has its uses: it forbids any other attribute (a typo like <code>p.xx = 1</code> raises instead of silently creating a new attribute), removes the dict entirely, and makes attribute access a fixed-offset load. <code>@dataclass(slots=True)</code> generates it for you.</p>
+<p>Method calls follow the <b>method resolution order</b> (MRO), a linearisation of the class and its bases computed by the C3 algorithm, visible as <code>Cls.__mro__</code>. <code>super()</code> does not mean "my parent"; it means "the next class after me in the MRO of the object's actual type", which is what makes cooperative multiple inheritance (mixins) work. Chapter 6 shows the exact attribute lookup rules, including why a property beats an instance attribute but an instance attribute beats a method.</p>
+<div class="box practice"><span class="box-title">In practice</span><p>Coming from C++: there is no "private" in Python, only conventions (<code>_internal</code>, and <code>__mangled</code> names that get the class name prefixed). There are no overloads by type (use <code>functools.singledispatch</code> or default arguments), no const, and no destructors you can rely on for anything but memory (use context managers, Chapter 6). Interfaces are expressed with abstract base classes or, more idiomatically today, structural <code>Protocol</code> types (Chapter 9).</p></div>
+<div class="box talk"><span class="box-title">Talk track</span><p>"In Python every value is a heap object with a reference count and a type pointer, and variables are just names bound to those objects. Assignment and argument passing copy the reference, never the object, so a mutation is visible to everyone holding the same object and a rebinding is visible to nobody. That is why mutable defaults and shared module-level state cause bugs, and why only immutable things can be dictionary keys."</p></div>
+</section>
+</section>
+
+<section class="chapter" id="ch-3">
+<h2><span class="num">3</span>Memory management: reference counting, the cycle collector and the allocator</h2>
+<p class="lead">C++ makes you decide who frees each object; Python decides for you. CPython does it with two mechanisms that work together: reference counting frees most objects the instant they become unused, and a cycle collector periodically finds groups of objects that only reference each other. Knowing both explains when memory is released, why it sometimes is not, and why the GIL existed in the first place.</p>
+
+<section id="s-3-1">
+<h3><span class="num">3.1</span>Reference counting: deterministic and cheap per step, but everywhere</h3>
+<p>Every time a reference to an object is created (bound to a name, stored in a list, pushed on the value stack, passed as an argument), CPython increments the object's <code>ob_refcnt</code>; every time a reference disappears, it decrements it. When the count reaches zero, the object's type's deallocation function runs immediately: it decrements the counts of everything the object refers to (which may free them in turn) and returns the memory to the allocator. You can see the count with <code>sys.getrefcount(x)</code>, which reports one more than you expect because the argument itself is a temporary reference: a fresh list measured 2, and after <code>y = x</code> and <code>z = [x, x]</code> it measured 5.</p>
+<p>The great property of reference counting is <b>determinism</b>. A file object closes its file descriptor the moment the last reference goes away, a large NumPy array's buffer is freed when the last view of it dies, and memory use follows the program's actual working set instead of waiting for a collector. The costs are a write to memory on nearly every operation (even reading a value from a list increments and later decrements its count), and the fact that those writes must not race. Two threads incrementing the same count without synchronisation could lose an update and free an object that is still in use. The simplest protection is one lock around the whole interpreter: the <b>GIL</b> (Chapter 7).</p>
+<p>Since Python 3.12 some objects are <b>immortal</b> (PEP 683): <code>None</code>, <code>True</code>, small integers, interned strings and other objects that live for the whole process have their reference count set to a huge sentinel (measured: 3,221,225,472 for both <code>None</code> and <code>1</code>) and increments and decrements on them are skipped. That removes millions of useless writes and, importantly for servers that fork worker processes, stops those writes from dirtying shared memory pages that would otherwise be copied by the operating system's copy-on-write.</p>
+</section>
+
+<section id="s-3-2">
+<h3><span class="num">3.2</span>Cycles and the cycle collector</h3>
+<p>Reference counting alone cannot free a cycle. A parent node holding a list of children, where each child holds a reference back to its parent, keeps every count at one or more even when nothing outside refers to the structure. CPython therefore runs a second mechanism, the <b>cycle collector</b> (the <code>gc</code> module), which considers only container objects (those that can refer to other objects) and finds groups that are unreachable from outside. The algorithm is clever because it never needs to know the program's roots (stack variables, C globals): it works purely from reference counts.</p>
+<figure id="f-3-1" class="paper"><!--FIG:gc--><div class="g-stepper" data-target="f31svg"><div class="g-step" data-title="1 · Copy counts"><p>The collector copies each tracked container's reference count into a scratch field, <code>gc_refs</code>. A and B form a cycle with nothing else pointing at them; C is referenced by a module global and by D.</p></div><div class="g-step" data-title="2 · Subtract internal"><p>It walks every container's references (each type supplies a <code>tp_traverse</code> function for this) and decrements the target's <code>gc_refs</code> for each reference that comes from inside the set. What remains counts only references from outside: from stack frames, C code or objects not being collected.</p></div><div class="g-step" data-title="3 · Mark reachable"><p>Objects with <code>gc_refs</code> &gt; 0 are certainly reachable. Everything they reach is reachable too, even if its own <code>gc_refs</code> dropped to zero: D is rescued by C.</p></div><div class="g-step" data-title="4 · Free the rest"><p>Whatever is left is unreachable garbage. Weak references are cleared, finalizers run, and the cycle is broken so that reference counting frees the objects.</p></div></div><figcaption><b>Figure 3.1</b> Cycle detection without roots, step by step. Notice that step 2 is the whole trick: after subtracting internal references, a positive count can only come from something outside the collected set.</figcaption></figure>
+<p>Scanning every container on every allocation would be far too expensive, so the collector is <b>generational</b>: new containers start in the young generation, and a collection of the young generation is triggered when allocations minus deallocations of containers exceed a threshold (2,000 on 3.14, from <code>gc.get_threshold()</code> = <code>(2000, 10, 10)</code>). Objects that survive are promoted to older generations that are collected less often, on the observation that most objects die young. Recent releases have experimented with making the old-generation collection incremental to reduce pause times on very large heaps, so treat the thresholds as tunables of your version rather than constants of the language.</p>
+<div class="box practice"><span class="box-title">In practice</span><p>Large services sometimes tune the collector rather than leave it alone. Instagram famously ran Django with the cycle collector disabled and later used <code>gc.freeze()</code> (3.7+): call it in the parent process just before forking workers, and every object that exists at that moment is moved to a permanent generation that is never scanned, so the collector's writes do not trigger copy-on-write copies of shared pages in every worker. If a batch job allocates millions of long-lived objects, temporarily disabling the collector with <code>gc.disable()</code> during the build phase can also save seconds of repeated scans.</p></div>
+<div class="box pitfall"><span class="box-title">Pitfall</span><p>Reference cycles that include big objects delay their release until the next collection, which matters for GPU tensors, large arrays and open sockets. A classic source is an exception stored in a variable: the traceback references the frame, the frame references the variable, and the variable references the exception. Python deletes the name bound by <code>except E as e:</code> at the end of the block for exactly this reason. Use <code>weakref</code> for back-pointers (child → parent, observer lists, caches with <code>WeakValueDictionary</code>) when you design structures with natural cycles.</p></div>
+</section>
+
+<section id="s-3-3">
+<h3><span class="num">3.3</span>The allocator, and why memory does not go back to the operating system</h3>
+<p>Allocating many small objects with <code>malloc</code> would be slow and fragment the heap, so CPython has its own small-object allocator, <b>pymalloc</b>. Requests up to 512 bytes are rounded up to one of 32 size classes (multiples of 16 bytes) and served from 16 KiB <b>pools</b>, each pool holding blocks of one size class; pools are carved out of 1 MiB <b>arenas</b> obtained from the operating system with <code>mmap</code> (sizes from <code>sys._debugmallocstats()</code> on 3.14). Larger requests go to the system <code>malloc</code>. The free-threaded build replaces pymalloc with Microsoft's <b>mimalloc</b>, which is thread-safe without a global lock.</p>
+<p>An arena is returned to the operating system only when every block in it is free. A long-running service that briefly builds a million small objects and then frees most of them can therefore keep its resident memory high: a few survivors pin many arenas. This is fragmentation, not a leak, and it is why the standard production answer is <b>worker recycling</b>: Gunicorn's <code>max_requests</code>, Celery's <code>worker_max_tasks_per_child</code> or a Kubernetes memory limit with a restart policy replace worker processes after a while. To find a real leak, compare two <code>tracemalloc</code> snapshots, which attribute live allocations to source lines, or use Bloomberg's <b>memray</b>, which also tracks allocations made by C extensions.</p>
+<pre class="hl"><code class="language-python">import tracemalloc
+tracemalloc.start(25)                       # keep 25 frames of traceback per allocation
+before = tracemalloc.take_snapshot()
+handle_many_requests()
+after = tracemalloc.take_snapshot()
+for stat in after.compare_to(before, "lineno")[:5]:
+    print(stat)                             # e.g. cache.py:41: size=48.2 MiB (+48.2 MiB), count=401234 (+401234)</code></pre>
+<div class="box talk"><span class="box-title">Talk track</span><p>"CPython frees most objects immediately by reference counting, which is deterministic but needs every count update to be protected, historically by the GIL. Cycles are found by a generational collector that subtracts internal references and frees what is left. Memory often doesn't shrink after a spike because the small-object allocator can only release arenas that are completely empty, so services recycle workers rather than hunting for a leak that isn't there; tracemalloc or memray tell you which it is."</p></div>
+</section>
+</section>
+
+<section class="chapter" id="ch-4">
+<h2><span class="num">4</span>Executing code: bytecode, frames and the adaptive interpreter</h2>
+<p class="lead">To reason about Python performance you need a picture of what the interpreter does per line. That picture is a stack machine executing bytecode on frames, and since 3.11 a machine that rewrites its own instructions to specialise for the types it actually sees.</p>
+
+<section id="s-4-1">
+<h3><span class="num">4.1</span>Code objects, frames and the value stack</h3>
+<p>Each function is compiled into a <b>code object</b>: its bytecode, constants, variable names and some flags. Calling the function creates a <b>frame</b>: an activation record holding the local variables in fixed slots (an array, not a dictionary, which is why local variables are faster than globals), the value stack, the instruction pointer and a link to the calling frame. Since 3.11 frames live in a contiguous per-thread stack of memory and are only turned into full Python objects when something asks for them, such as a traceback or <code>sys._getframe()</code>.</p>
+<p>CPython's bytecode is for a <b>stack machine</b>: instructions push operands onto the frame's value stack and pop them off. Here is the real output of <code>dis.dis</code> on CPython 3.14 for the summing loop from Section 1.3, with the loop body highlighted in the stepper below.</p>
+<pre class="hl"><code class="language-python">def add_all(xs):
+    total = 0
+    for x in xs:
+        total += x
+    return total</code></pre>
+<pre class="hl"><code class="language-text"> 46   LOAD_SMALL_INT           0
+      STORE_FAST               1 (total)
+ 47   LOAD_FAST_BORROW         0 (xs)
+      GET_ITER
+L1:   FOR_ITER                11 (to L2)
+      STORE_FAST               2 (x)
+ 48   LOAD_FAST_BORROW_LOAD_FAST_BORROW 18 (total, x)
+      BINARY_OP               13 (+=)
+      STORE_FAST               1 (total)
+      JUMP_BACKWARD           13 (to L1)
+ 47 L2: END_FOR
+      POP_ITER
+ 49   LOAD_FAST_BORROW         1 (total)
+      RETURN_VALUE</code></pre>
+<figure id="f-4-1" class="paper"><!--FIG:stack--><div class="g-stepper" data-target="f41svg"><div class="g-step" data-title="1 · FOR_ITER"><p>The iterator sits on the stack for the whole loop. <code>FOR_ITER</code> calls its <code>__next__</code> and pushes the result, or jumps to the end when the iterator is exhausted.</p></div><div class="g-step" data-title="2 · STORE_FAST x"><p>Pops the item into local slot 2. "FAST" means an array index into the frame, not a name lookup.</p></div><div class="g-step" data-title="3 · LOAD × 2"><p>A super-instruction added in 3.13/3.14 pushes two locals with one dispatch. "BORROW" means the push does not increment the reference count, because the local slot keeps the object alive anyway.</p></div><div class="g-step" data-title="4 · BINARY_OP"><p>Pops two operands, pushes their sum: a new int object. This is where the type check, the allocation and the reference-count updates happen.</p></div><div class="g-step" data-title="5 · STORE_FAST total"><p>Rebinds <code>total</code>; the previous int loses its reference and, unless it is a cached small int, is freed right here.</p></div><div class="g-step" data-title="6 · JUMP_BACKWARD"><p>Back to the top. Backward jumps and function entries are where the interpreter checks its <b>eval breaker</b>: pending signals (Ctrl-C), asynchronous exceptions, and requests from other threads to drop the GIL.</p></div></div><figcaption><b>Figure 4.1</b> One iteration of the loop body on the value stack, using the specialised instruction names the interpreter actually runs after warm-up. Note how much happens to add two numbers: six dispatches, one allocation, several reference-count updates.</figcaption></figure>
+<p>Names that are not local are looked up differently. A global is found in the module's dict and then the builtins dict (<code>LOAD_GLOBAL</code>), an attribute through the attribute protocol (<code>LOAD_ATTR</code>, Section 6.4), and a variable from an enclosing function through a <b>cell</b> object (Section 6.1). This order, Local, Enclosing, Global, Built-in, is called LEGB. The old advice to copy globals into locals for speed (<code>append = out.append</code> before a loop) matters much less since 3.11, because of what the next section describes.</p>
+</section>
+
+<section id="s-4-2">
+<h3><span class="num">4.2</span>The specialising adaptive interpreter</h3>
+<p>Python code is dynamically typed, but most code is not dynamically used: a given <code>+</code> in a given line adds ints almost every time it runs, and a given <code>obj.x</code> almost always sees the same class. CPython 3.11 introduced the <b>specialising adaptive interpreter</b> (PEP 659), the main reason 3.11 was about 25 % faster than 3.10. Each instruction that can benefit has a small inline cache next to it in the bytecode. After the instruction has executed a few times, the interpreter looks at the operands it saw and rewrites the instruction in place to a specialised form: <code>BINARY_OP</code> becomes <code>BINARY_OP_ADD_INT</code>, <code>LOAD_ATTR</code> becomes <code>LOAD_ATTR_INSTANCE_VALUE</code> with the attribute's offset cached, <code>LOAD_GLOBAL</code> becomes <code>LOAD_GLOBAL_MODULE</code> with the dict's version number cached. The specialised form starts with a cheap <b>guard</b> (is it really an int? is the type version unchanged?) and takes the fast path. If the guard keeps failing, the instruction is de-specialised and tried again later.</p>
+<figure id="f-4-2" class="paper"><!--FIG:specialise--><figcaption><b>Figure 4.2</b> An instruction's life in the adaptive interpreter. Note that the speedup depends on code being type-stable: a line that sometimes adds ints and sometimes floats keeps falling back to the generic path.</figcaption></figure>
+<p>You can watch it happen. Running <code>add_all</code> 2,000 times and calling <code>dis.dis(add_all, adaptive=True)</code> on 3.14 shows <code>FOR_ITER_LIST</code>, <code>BINARY_OP_ADD_INT</code> and <code>RESUME_CHECK</code> where the plain disassembly showed the generic forms. The specialised code is the input to the next step, a <b>JIT compiler</b>: 3.13 added an experimental "copy-and-patch" JIT that stitches together precompiled machine-code templates for hot sequences of specialised instructions. It is off by default (enabled with <code>PYTHON_JIT=1</code> on builds that include it), its gains so far are modest, and the build used here was compiled without it, which is why the loop's jump shows up as <code>JUMP_BACKWARD_NO_JIT</code>. CPython 3.14 also gained an alternative interpreter loop built on tail calls between instruction handlers when compiled with a recent Clang, worth a few percent.</p>
+<div class="box detail"><span class="box-title">Interesting detail</span><p>Exceptions became "zero-cost" in 3.11: entering a <code>try</code> block no longer executes any instruction. Instead the compiler emits an exception table mapping instruction ranges to handlers, consulted only when an exception is actually raised. Raising and catching is still not free (it creates an exception object and a traceback), so "ask forgiveness, not permission" (<code>try: d[k] except KeyError</code>) is the right style when the exception is rare and the wrong one in a hot loop where it is common.</p></div>
+</section>
+
+<section id="s-4-3">
+<h3><span class="num">4.3</span>Faster Python: the options in order of effort</h3>
+<p>When profiling shows that Python itself, not I/O or a library, is the bottleneck, the options form a ladder. First, <b>use a better algorithm or a builtin</b>: <code>sum</code>, <code>sorted</code>, <code>collections.Counter</code>, set membership instead of list scans, <code>str.join</code> instead of repeated <code>+=</code>. Second, <b>vectorise</b> with NumPy, pandas or Polars so that the loop runs in compiled code (Chapter 10). Third, <b>upgrade the interpreter</b>: moving from 3.10 to 3.14 is a free speedup for most code. Fourth, <b>compile the hot function</b>: Numba JIT-compiles numerical functions over NumPy arrays from a decorator; Cython and mypyc compile annotated Python to C extensions. Fifth, <b>write the kernel in C++ or Rust</b> and bind it (Chapter 11). A different interpreter such as PyPy is attractive for pure-Python workloads but is usually ruled out by C extensions.</p>
+<div class="box pitfall"><span class="box-title">Pitfall</span><p>Micro-optimising Python code that is not the bottleneck is the most common waste of time in Python performance work. A web endpoint that spends 40 ms in a database query and 0.2 ms in Python gains nothing from local-variable tricks. Measure with a profiler first (Section 14.1), then decide which rung of the ladder to climb.</p></div>
+</section>
+
+<section id="s-4-4">
+<h3><span class="num">4.4</span>The import system</h3>
+<p>An <code>import x</code> statement first checks <code>sys.modules</code>. On a miss it asks each <b>finder</b> on <code>sys.meta_path</code> whether it can locate <code>x</code>; the default path finder walks <code>sys.path</code> entries in order (Figure 12.1) and returns a <b>spec</b> naming a <b>loader</b>. The loader creates an empty module object, inserts it into <code>sys.modules</code> <em>before</em> running its code (so circular imports see a partially initialised module rather than recursing forever), and executes the module's code object in the module's namespace. A <b>package</b> is a module with a <code>__path__</code>: a directory with an <code>__init__.py</code>, or, without one, a namespace package that can be spread over several directories.</p>
+<p>The model explains the classic import errors. A circular import fails with "cannot import name X (most likely due to a circular import)" when module A does <code>from b import f</code> while b, half-initialised, is importing A: the name does not exist yet. A local file named <code>json.py</code> or <code>random.py</code> next to your script shadows the standard library because the script's directory is the first entry on <code>sys.path</code>. And a module-level import of a heavy library (pandas takes several hundred milliseconds to import) is paid by every command of a CLI, which is why tools import heavy modules inside the function that needs them.</p>
+</section>
+</section>
+
+<section class="chapter" id="ch-5">
+<h2><span class="num">5</span>Protocols, iteration and generators</h2>
+<p class="lead">Python's flexibility comes from a small number of protocols: special methods with double-underscore names that the interpreter calls on your behalf. Iteration is the most important of them, and generators make it possible to process data that does not fit in memory with code that reads like a simple loop.</p>
+
+<section id="s-5-1">
+<h3><span class="num">5.1</span>The data model: operators are method calls</h3>
+<p>Every piece of syntax maps to a special method on the operand's type. <code>len(x)</code> calls <code>type(x).__len__(x)</code>, <code>x[i]</code> calls <code>__getitem__</code>, <code>x == y</code> calls <code>__eq__</code>, <code>with</code> calls <code>__enter__</code> and <code>__exit__</code>, <code>for</code> calls <code>__iter__</code> and <code>__next__</code>. For binary operators the left operand gets the first try: <code>a + b</code> calls <code>a.__add__(b)</code>, and if that returns the special value <code>NotImplemented</code>, Python tries <code>b.__radd__(a)</code>. That two-sided rule is how <code>2 * np.array([1, 2])</code> works although the int type knows nothing about NumPy. Lookups of special methods go to the type, not the instance, which is both faster and why you cannot make one object iterable by assigning <code>obj.__iter__ = ...</code>.</p>
+<p>The practical consequence is <b>duck typing</b>: a function that iterates over its argument works with a list, a generator, a file, a database cursor or your own class, as long as it implements the protocol. Libraries lean on this heavily. A Polars DataFrame, a FastAPI request body and a PyTorch tensor all feel native because they implement the same handful of protocols as built-in types.</p>
+</section>
+
+<section id="s-5-2">
+<h3><span class="num">5.2</span>Iterables and iterators</h3>
+<p>An <b>iterable</b> is anything with <code>__iter__</code> that returns an iterator; an <b>iterator</b> is an object with <code>__next__</code>, which returns the next item or raises <code>StopIteration</code>, and an <code>__iter__</code> that returns itself. A <code>for</code> loop is shorthand for exactly that:</p>
+<pre class="hl"><code class="language-python">for row in rows:          # is executed as:
+    use(row)
+
+it = iter(rows)           # rows.__iter__()
+while True:
+    try:
+        row = next(it)    # it.__next__()
+    except StopIteration:
+        break
+    use(row)</code></pre>
+<p>The distinction matters because an iterator is consumed. A list is an iterable you can loop over many times; a generator, a file object or <code>zip(...)</code> is an iterator you can loop over once, and a second loop silently sees nothing. Functions that need two passes over their input should either accept a sequence or materialise it with <code>list(...)</code> knowingly.</p>
+</section>
+
+<section id="s-5-3">
+<h3><span class="num">5.3</span>Generators: functions that can pause</h3>
+<p>A function containing <code>yield</code> is a <b>generator function</b>. Calling it does not run its body; it returns a generator object that holds a suspended frame. Each <code>next()</code> resumes the frame until the next <code>yield</code>, which hands a value to the caller and suspends the frame again, keeping all its local variables, its position and even an open file. When the function returns, the generator raises <code>StopIteration</code>. Mechanically, a generator is a frame that lives on the heap instead of the C stack, which is why suspending and resuming costs about as much as a function call.</p>
+<figure id="f-5-1" class="paper"><!--FIG:generator--><figcaption><b>Figure 5.1</b> A generator and the loop that consumes it alternate on one thread; nothing runs in parallel. Notice that the generator does work only when asked, which is what makes generator pipelines lazy.</figcaption></figure>
+<p>Generators turn data processing into a pipeline of small, composable stages that stream in constant memory. The first stage of the sales pipeline could read a large CSV file like this:</p>
+<pre class="hl"><code class="language-python">import csv
+from collections.abc import Iterator
+
+def read_rows(path: str) -> Iterator[dict[str, str]]:
+    with open(path, newline="") as f:          # the file stays open while the generator is suspended
+        yield from csv.DictReader(f)
+
+def valid(rows):
+    for r in rows:
+        if r["qty"].isdigit() and int(r["qty"]) >= 3:
+            yield r
+
+def revenue(rows):
+    for r in rows:
+        yield r["city"], int(r["qty"]) * float(r["price"])
+
+totals: dict[str, float] = {}
+for city, amount in revenue(valid(read_rows("orders.csv"))):   # one row in memory at a time
+    totals[city] = totals.get(city, 0.0) + amount</code></pre>
+<p><code>yield from</code> delegates to a sub-iterator, passing values through in both directions. Generators can also receive values (<code>gen.send(v)</code> makes the paused <code>yield</code> expression evaluate to <code>v</code>), be told to raise an exception at the pause point (<code>throw</code>) or be closed (<code>close</code>). Those three methods were the original building blocks of coroutines, and Chapter 8 shows that <code>async def</code> coroutines are a direct descendant: the same suspended-frame machinery, driven by an event loop instead of a for loop.</p>
+<div class="box pitfall"><span class="box-title">Pitfall</span><p>A generator's <code>finally</code> blocks and <code>with</code> exits run only when the generator finishes or is closed. If a consumer stops early (a <code>break</code>, an exception) and keeps a reference to the generator, the file stays open until the generator is garbage-collected. For resources that must be released promptly, close the generator explicitly or wrap it in <code>contextlib.closing</code>.</p></div>
+</section>
+
+<section id="s-5-4">
+<h3><span class="num">5.4</span>Comprehensions and functional techniques</h3>
+<p>List, dict and set <b>comprehensions</b> (<code>[f(x) for x in xs if p(x)]</code>) are the idiomatic replacement for map-and-filter loops; a <b>generator expression</b> with round brackets is the lazy version and can be passed straight to <code>sum</code>, <code>any</code>, <code>max</code> or <code>"".join</code>. Since 3.12 comprehensions are inlined into the enclosing function (PEP 709) instead of creating a hidden function call, which made them up to twice as fast.</p>
+<p>Python supports a functional style without being a functional language. Functions are first-class values; <code>functools.partial</code> fixes some arguments; <code>functools.reduce</code> folds; <code>functools.cache</code> and <code>lru_cache</code> memoise pure functions; <code>functools.singledispatch</code> gives open-ended dispatch on the type of the first argument; <code>operator.itemgetter</code> and <code>attrgetter</code> make fast key functions for sorting. The <code>itertools</code> module is the toolkit for lazy streams: <code>chain</code>, <code>islice</code>, <code>groupby</code> (which groups only <em>consecutive</em> equal keys, so sort first), <code>accumulate</code>, <code>product</code>, <code>pairwise</code> and <code>batched</code> (3.12), which cuts a stream into chunks, for example to insert rows into a database in batches of 1,000. What Python does not have is tail-call elimination (recursion is limited to about 1,000 frames by default) or cheap immutable collections, so deep recursion and persistent data structures are not idiomatic.</p>
+<div class="box talk"><span class="box-title">Talk track</span><p>"A for loop calls iter() once and next() until StopIteration. A generator is a function whose frame can be suspended at yield and resumed by next(), so a pipeline of generators processes one item at a time in constant memory, however big the input. async/await is built on the same suspended-frame mechanism."</p></div>
+</section>
+</section>
+
+<section class="chapter" id="ch-6">
+<h2><span class="num">6</span>Functions, decorators, context managers, descriptors and metaclasses</h2>
+<p class="lead">Frameworks look like magic until you know the five mechanisms they are built from. <code>@app.get("/orders")</code> is a decorator, <code>with session:</code> is a context manager, <code>@property</code> and every method call are descriptors, and a Pydantic model or a Django model class is assembled by a metaclass. Each one is a small, well-defined hook into code that runs when Python executes a definition or looks up an attribute.</p>
+
+<section id="s-6-1">
+<h3><span class="num">6.1</span>Functions are objects, and closures capture variables</h3>
+<p>Executing a <code>def</code> statement creates a function object: the code object plus the module's globals, the default argument values (evaluated once, at that moment, hence the mutable-default trap of Section 2.3), and a tuple of <b>cells</b> for variables captured from enclosing functions. A function that refers to a variable of an enclosing function is a <b>closure</b>: the compiler stores that variable in a cell object shared by both functions, so the inner function sees the variable itself, not a snapshot of its value. <code>nonlocal</code> lets the inner function rebind it.</p>
+<pre class="hl"><code class="language-python">def make_counter():
+    count = 0                     # lives in a cell, shared with inc
+    def inc():
+        nonlocal count
+        count += 1
+        return count
+    return inc
+
+handlers = [lambda: i for i in range(3)]
+[h() for h in handlers]           # [2, 2, 2]: all three closures share one variable i
+handlers = [lambda i=i: i for i in range(3)]
+[h() for h in handlers]           # [0, 1, 2]: the default captures the value at def time</code></pre>
+<p>The second example is the <b>late-binding</b> pitfall: closures capture variables, not values, so callbacks created in a loop all see the loop variable's final value. A default argument or <code>functools.partial</code> captures the value instead. C++ programmers can map this directly: a Python closure always captures by reference, like <code>[&amp;]</code>, except that the cell keeps the variable alive as long as any closure needs it.</p>
+</section>
+
+<section id="s-6-2">
+<h3><span class="num">6.2</span>Decorators: functions that transform functions</h3>
+<p>A decorator is any callable that takes a function (or class) and returns a replacement. The syntax is pure shorthand: <code>@timed</code> above <code>def f</code> means <code>f = timed(f)</code>, executed once, when the definition runs. A decorator with arguments, such as <code>@retry(times=3)</code>, is a function that returns a decorator. The idiomatic shape wraps the original in a closure and copies its name, docstring and signature with <code>functools.wraps</code>, so that tracebacks, documentation tools and frameworks that inspect signatures (FastAPI, pytest, Typer) still see the original.</p>
+<pre class="hl"><code class="language-python">import functools, time, logging
+from collections.abc import Callable
+
+def retry[**P, R](times: int = 3, delay: float = 0.1) -> Callable[[Callable[P, R]], Callable[P, R]]:
+    def decorate(fn: Callable[P, R]) -> Callable[P, R]:
+        @functools.wraps(fn)
+        def wrapper(*args: P.args, **kwargs: P.kwargs) -> R:
+            for attempt in range(1, times + 1):
+                try:
+                    return fn(*args, **kwargs)
+                except ConnectionError:
+                    if attempt == times:
+                        raise
+                    logging.warning("retry %s (%d/%d)", fn.__name__, attempt, times)
+                    time.sleep(delay * 2 ** attempt)      # exponential backoff
+            raise AssertionError("unreachable")
+        return wrapper
+    return decorate
+
+@retry(times=5)
+def fetch_rates(currency: str) -> dict[str, float]: ...</code></pre>
+<p>Decorators are how frameworks <b>register</b> things without configuration files. FastAPI's <code>@app.post("/orders")</code> stores the function and its signature in the application's route table and returns the function unchanged; pytest's <code>@pytest.fixture</code> marks a function for the fixture system; <code>@functools.cache</code> wraps a function with a dictionary lookup; <code>@dataclass</code> is a class decorator that reads the class's annotations and generates <code>__init__</code>, <code>__repr__</code> and <code>__eq__</code>. The typing in the example uses <code>ParamSpec</code> with the 3.12 type-parameter syntax so that type checkers know the wrapper accepts exactly the wrapped function's arguments.</p>
+</section>
+
+<section id="s-6-3">
+<h3><span class="num">6.3</span>Context managers: Python's answer to RAII</h3>
+<p>C++ releases resources in destructors, which run at a precisely known point. Python's reference counting often frees objects promptly too, but the language does not promise it (other implementations, cycles and stored tracebacks all delay it), so resource release needs an explicit construct: the <code>with</code> statement. <code>with mgr as x:</code> calls <code>mgr.__enter__()</code>, binds its result to <code>x</code>, runs the block, and then always calls <code>mgr.__exit__(exc_type, exc, tb)</code>, whether the block finished normally, returned, or raised. If <code>__exit__</code> returns true, the exception is suppressed. Files, locks, database transactions, temporary directories, HTTP sessions and <code>decimal</code> precision settings are all context managers.</p>
+<pre class="hl"><code class="language-python">from contextlib import contextmanager
+import time
+
+@contextmanager
+def timer(label: str):
+    t0 = time.perf_counter()
+    try:
+        yield                          # the with-block runs here
+    finally:
+        print(f"{label}: {(time.perf_counter() - t0) * 1e3:.1f} ms")
+
+with timer("aggregate"), db.transaction():   # several managers, exited in reverse order
+    aggregate()</code></pre>
+<p><code>contextlib.contextmanager</code> turns a generator into a context manager: code before the <code>yield</code> is the enter part, code after it is the exit part, and an exception in the block is re-raised at the <code>yield</code>. <code>contextlib.ExitStack</code> handles a dynamic number of resources, <code>suppress</code> ignores chosen exceptions, and <code>async with</code> calls <code>__aenter__</code> and <code>__aexit__</code>, which may await, for asynchronous resources such as connection pools.</p>
+<div class="box why"><span class="box-title">Why it matters</span><p>Relying on reference counting to close things is a latent bug: it works in CPython until an exception's traceback keeps the frame alive, or until someone runs the code under PyPy. Linters flag <code>open()</code> without <code>with</code> for this reason (ruff rule SIM115).</p></div>
+</section>
+
+<section id="s-6-4">
+<h3><span class="num">6.4</span>Descriptors and attribute lookup</h3>
+<p>Attribute access is a protocol too, and the descriptor protocol is the piece that makes methods, properties, <code>classmethod</code>, <code>staticmethod</code>, <code>__slots__</code> and ORM fields work. A <b>descriptor</b> is an object stored on a class that defines <code>__get__</code>, and optionally <code>__set__</code> or <code>__delete__</code>. When you read <code>obj.attr</code>, <code>object.__getattribute__</code> follows a fixed order that decides between the class's descriptor and the instance's own dictionary.</p>
+<figure id="f-6-1" class="paper"><!--FIG:lookup--><figcaption><b>Figure 6.1</b> The lookup order for <code>obj.attr</code>. The key distinction is data descriptors (with <code>__set__</code>), which win over the instance dict, versus non-data descriptors such as functions, which lose to it.</figcaption></figure>
+<p>Two everyday facts fall out of this order. First, <b>methods are descriptors</b>: a function stored on a class has a <code>__get__</code> that returns a bound method, an object that remembers <code>self</code>. That is the whole implementation of <code>self</code>; there is no special method dispatch in the language. (The interpreter avoids creating the bound-method object for the common <code>obj.method(...)</code> pattern by loading the function and <code>self</code> together.) Second, a <b>property</b> is a data descriptor, so it cannot be shadowed by an instance attribute, while <code>functools.cached_property</code> is deliberately a non-data descriptor: on first access it computes the value and stores it in the instance dict, and every later access finds the dict entry first and never calls the descriptor again.</p>
+<pre class="hl"><code class="language-python">class Positive:
+    """A reusable validated field: a data descriptor."""
+    def __set_name__(self, owner, name):          # called when the class is created
+        self.name = "_" + name
+    def __get__(self, obj, objtype=None):
+        return self if obj is None else getattr(obj, self.name)
+    def __set__(self, obj, value):
+        if value &lt;= 0:
+            raise ValueError(f"{self.name[1:]} must be positive, got {value}")
+        setattr(obj, self.name, value)
+
+class OrderLine:
+    quantity = Positive()
+    price = Positive()
+    def __init__(self, quantity, price):
+        self.quantity, self.price = quantity, price   # goes through Positive.__set__</code></pre>
+<p>This is, in miniature, how Django model fields, SQLAlchemy columns and attrs validators work. When you want a fallback for missing attributes (a proxy, a lazy loader), define <code>__getattr__</code>, which is called only after the normal lookup fails; overriding <code>__getattribute__</code> intercepts every access and is rarely the right tool.</p>
+</section>
+
+<section id="s-6-5">
+<h3><span class="num">6.5</span>Classes are created by metaclasses</h3>
+<p>Because a class is an object, something must create it, and that something is its <b>metaclass</b>, by default <code>type</code>. Executing a <code>class</code> statement runs five steps: determine the metaclass from the bases; call its <code>__prepare__</code> to get a namespace (normally a dict); execute the class body in that namespace, so every <code>def</code> and assignment becomes an entry; call <code>metaclass(name, bases, namespace)</code>, which creates the class object, calls <code>__set_name__</code> on descriptors such as <code>Positive</code> above and then <code>__init_subclass__</code> on the parent class; finally apply any class decorators. <code>type("Point", (), {"x": 0})</code> does the same thing as a one-line class statement.</p>
+<p>A custom metaclass can intervene in any of those steps, which is how <code>enum.Enum</code> turns class attributes into singleton members, <code>abc.ABCMeta</code> refuses to instantiate classes with abstract methods, Django's <code>ModelBase</code> turns field declarations into database columns, and Pydantic's model metaclass reads annotations and builds a validator in Rust for the whole class. For your own code, two lighter hooks cover nearly every need: <code>__init_subclass__</code> on a base class runs for every subclass (perfect for plugin registries), and class decorators post-process one class. The usual rule of thumb is that if you are not sure you need a metaclass, you do not.</p>
+<pre class="hl"><code class="language-python">class Exporter:
+    registry: dict[str, type["Exporter"]] = {}
+    def __init_subclass__(cls, *, fmt: str, **kw):
+        super().__init_subclass__(**kw)
+        Exporter.registry[fmt] = cls             # runs when each subclass is defined
+
+class CsvExporter(Exporter, fmt="csv"): ...
+class ParquetExporter(Exporter, fmt="parquet"): ...
+Exporter.registry["parquet"]                     # -> ParquetExporter</code></pre>
+<div class="box talk"><span class="box-title">Talk track</span><p>"A decorator is a function applied to a function at definition time; frameworks use it to register routes and fixtures. A context manager guarantees cleanup through __enter__ and __exit__, Python's RAII. Methods and properties are descriptors: class attributes with __get__, and data descriptors take priority over the instance dict. Classes are built by a metaclass when the class statement runs, which is how ORMs and Pydantic turn declarations into behaviour; __init_subclass__ covers most uses without a metaclass."</p></div>
+</section>
+</section>
+
+<section class="chapter" id="ch-7">
+<h2><span class="num">7</span>Parallelism: the GIL, threads, processes and free-threaded Python</h2>
+<p class="lead">"Python can't do threads" is a half-truth worth taking apart. Python threads are real operating-system threads; what the global interpreter lock prevents is two of them executing Python bytecode at the same time. This chapter explains what the lock protects, how it is handed over, when threads help anyway, and how the free-threaded build in 3.13 and 3.14 removes it.</p>
+
+<section id="s-7-1">
+<h3><span class="num">7.1</span>What the GIL is, and what it protects</h3>
+<p>The <b>global interpreter lock</b> is a mutex inside each interpreter that a thread must hold to touch Python objects. It exists because CPython's internals were written assuming a single thread at a time: reference counts are plain integers updated without atomic instructions, and dicts, lists and the allocator have no locks of their own. One lock around everything made the interpreter simple and fast for single-threaded code and, just as important, made C extensions easy to write, since extension code holding the GIL can assume no Python object changes under it.</p>
+<p>The GIL protects the interpreter's integrity, not your program's logic. Each bytecode instruction runs atomically, but a statement like <code>counter += 1</code> is four instructions (load, load, add, store), and the GIL can pass to another thread between any two of them. Two threads incrementing a shared counter can lose updates even with the GIL; the fix is the same as in any language, a <code>threading.Lock</code> or a design without shared mutable state. Operations implemented as a single C call, such as <code>list.append</code> or <code>dict[key] = value</code>, happen to be atomic under the GIL, and a lot of existing code quietly relies on that.</p>
+</section>
+
+<section id="s-7-2">
+<h3><span class="num">7.2</span>How the GIL is handed over</h3>
+<p>The current GIL design dates from Python 3.2. A thread that wants the GIL waits on a condition variable with a timeout equal to the <b>switch interval</b>, 5 ms by default (<code>sys.getswitchinterval()</code>). If the timeout expires and the holder has not released the lock in the meantime, the waiter sets a <b>drop request</b> flag in the eval breaker. The holder checks the eval breaker at backward jumps and function entries (Figure 4.1, step 6), sees the request, releases the GIL, signals the waiter, and then waits until the other thread has actually taken it, so that it cannot immediately grab it back.</p>
+<figure id="f-7-1" class="paper"><!--FIG:gilhandoff--><figcaption><b>Figure 7.1</b> Two CPU-bound threads under the GIL take turns in slices of roughly 5 ms. Notice that the switch is cooperative: it happens at the holder's next eval-breaker check, so a long-running C function that does not release the GIL blocks every other thread for its whole duration.</figcaption></figure>
+<p>Crucially, a thread also releases the GIL voluntarily whenever it is about to block: every blocking system call in the standard library (socket reads, file I/O, <code>time.sleep</code>, waiting on a lock or a subprocess) is wrapped in "release GIL, call, reacquire GIL". Well-written C extensions do the same around long computations: NumPy releases it inside most array operations, <code>hashlib</code> for large inputs, zlib and image libraries during compression, and our pybind11 binding in Chapter 11 with <code>gil_scoped_release</code>. So the GIL serialises <em>Python bytecode</em>, not waiting and not compiled computation. The simulator below makes the consequences visible.</p>
+<figure id="f-7-2" class="paper"><!--FIG:gil-sim-->
+<div class="g-controls" data-no-mark>
+  <label>Threads <input type="range" id="gil-n" min="1" max="8" step="1" value="4"> <output for="gil-n">4 threads</output></label>
+  <label>Workload <select id="gil-work"><option value="cpu">pure-Python computation</option><option value="io">I/O-bound requests</option><option value="cext">C code that releases the GIL</option></select></label>
+  <label>Interpreter <select id="gil-rt"><option value="gil">default build (GIL)</option><option value="ft">free-threaded 3.14t</option></select></label>
+</div>
+<p data-no-mark id="gil-read" style="font-size:.9rem;line-height:1.55"></p>
+<figcaption><b>Figure 7.2</b> A small simulation of threads on a 4-core machine (5 ms switch interval, FIFO handover). Try pure Python with 1, 2 and 4 threads under the GIL, then switch the interpreter to free-threaded; then try I/O-bound work with 8 threads. Notice that only pure-Python computation is serialised by the GIL; waiting and GIL-releasing C code overlap freely.</figcaption></figure>
+<p>The simulation reproduces what the real measurements in Section 7.3 show. With pure-Python work under the GIL, throughput stays at 1.0× one thread however many threads you add. With I/O-bound requests that spend 1 ms in Python and 6 ms waiting, eight threads achieve about 6.9× (the GIL becomes the limit only when the Python parts add up to a full core). With C code that releases the GIL, four threads reach 4× on four cores. In the free-threaded build, pure Python scales to the number of cores too.</p>
+</section>
+
+<section id="s-7-3">
+<h3><span class="num">7.3</span>Threads for waiting, processes for computing: measured</h3>
+<p>These are real timings on a 4-core VM with CPython 3.14.6, for four tasks that each run a pure-Python loop for about 0.1 s, plus an I/O-bound comparison:</p>
+<table class="rows"><thead><tr><th>Configuration (3.14.6)</th><th>Wall time</th><th>Speedup</th></tr></thead>
+<tbody>
+<tr><th scope="row">4 CPU tasks, one after another</th><td>0.42 s</td><td>1.0×</td></tr>
+<tr><th scope="row">4 CPU tasks, <code>ThreadPoolExecutor(4)</code>, GIL build</th><td>0.42 s</td><td>1.0×</td></tr>
+<tr><th scope="row">4 CPU tasks, <code>ProcessPoolExecutor(4)</code></th><td>0.13 s</td><td>3.2×</td></tr>
+<tr><th scope="row">4 CPU tasks, 4 threads, free-threaded 3.14t</th><td>0.13 s</td><td>3.85×</td></tr>
+<tr><th scope="row">20 blocking 0.2 s sleeps on 20 threads</th><td>0.20 s</td><td>20×</td></tr>
+</tbody></table>
+<p>The table is the whole classical story in five lines: threads give no speedup for pure-Python computation under the GIL, processes do (each process has its own interpreter and its own GIL), and threads are perfectly good at overlapping waits. <b>multiprocessing</b> and <code>concurrent.futures.ProcessPoolExecutor</code> pay for their parallelism in three ways. Arguments and results are <b>pickled</b> and sent through a pipe, so passing a 1 GB DataFrame to a worker costs a serialisation and a copy each way. Each worker is a full interpreter with its own imported modules and memory. And workers must be <b>started</b>: Linux used to <code>fork</code> the parent, which is fast but copies the state of every thread's locks at that instant and can deadlock a child if another thread held a lock; Python 3.14 switched the Linux default to <b>forkserver</b>, which forks children from a clean single-threaded server process (macOS and Windows use <code>spawn</code>, which starts a fresh interpreter and re-imports your main module, hence the mandatory <code>if __name__ == "__main__":</code> guard). <code>multiprocessing.shared_memory</code> and memory-mapped NumPy arrays avoid copying large inputs.</p>
+<div class="box practice"><span class="box-title">In practice</span><p>Data-processing libraries mostly make this decision for you: Polars, DuckDB and PyArrow run their kernels on all cores in native threads, NumPy's linear algebra calls a multithreaded BLAS, and PyTorch has its own thread pools. Reach for processes when the hot loop is genuinely Python, threads (or asyncio) when the program waits on networks and disks, and check whether your library is already parallel before adding either.</p></div>
+</section>
+
+<section id="s-7-4">
+<h3><span class="num">7.4</span>Free-threaded Python: how CPython removed the GIL</h3>
+<p>PEP 703 describes a CPython build without the GIL. It shipped as an experimental option in 3.13 and became officially supported, though still not the default, in 3.14 (PEP 779). The free-threaded interpreter is a separate binary, conventionally <code>python3.14t</code>, and extensions must be compiled for it (wheel tag <code>cp314t</code>). Removing the lock meant solving every problem the lock had solved, without making single-threaded code much slower:</p>
+<p><b>Biased reference counting.</b> Most objects are only ever touched by the thread that created them. Each object therefore has two counts: a local one that the owning thread updates with ordinary, non-atomic instructions, and a shared one that other threads update atomically. The true count is their sum. <b>Deferred and immortal reference counts</b> handle objects that all threads hammer, such as functions, modules, code objects and type objects, so that they do not become cache-line ping-pong between cores. <b>Per-object locks</b> ("critical sections") protect the internal state of lists, dicts and sets, so that <code>list.append</code> from two threads stays safe; a scheme called quiescent-state-based reclamation lets readers access a dict or list without taking its lock while making sure that storage being replaced is freed only when no thread can still be reading it. <b>mimalloc</b> replaces pymalloc as a thread-safe allocator. And the specialising interpreter was made thread-safe, which is why 3.13t ran single-threaded code much slower and 3.14t only modestly slower (a single-thread overhead in the range of 5–10 % is the commonly reported figure for 3.14t; in this chapter's small benchmark the difference was within noise).</p>
+<div class="box pitfall"><span class="box-title">Pitfall</span><p>Free-threading removes the accidental serialisation that hid race conditions. Code that was "safe because of the GIL" (check-then-act on a shared dict, lazily initialised globals, non-thread-safe C libraries) can now fail. When a free-threaded interpreter imports an extension that has not declared itself safe (via the <code>Py_mod_gil</code> slot), it re-enables the GIL for the whole process and prints a warning, so a single old dependency silently brings back serial execution. Check <code>sys._is_gil_enabled()</code> in your service's start-up log.</p></div>
+<p>There is a third model between threads and processes: <b>subinterpreters</b>. Since 3.12 each subinterpreter can have its own GIL (PEP 684), and 3.14 exposes them in the standard library as <code>concurrent.interpreters</code> and the <code>InterpreterPoolExecutor</code> in <code>concurrent.futures</code> (PEP 734). Interpreters in one process run Python in parallel but share no objects; they communicate by passing data through queues, much like processes but with lower start-up and memory cost.</p>
+<table class="rows"><thead><tr><th>Need</th><th>Use</th><th>Why</th></tr></thead>
+<tbody>
+<tr><th scope="row">Many network or disk waits, existing sync libraries</th><td>threads (<code>ThreadPoolExecutor</code>)</td><td>blocking calls release the GIL</td></tr>
+<tr><th scope="row">Thousands of concurrent connections</th><td>asyncio</td><td>one thread, cheap tasks (Chapter 8)</td></tr>
+<tr><th scope="row">CPU-heavy pure Python, any interpreter</th><td>processes</td><td>one GIL per process; pay pickling</td></tr>
+<tr><th scope="row">CPU-heavy pure Python, all dependencies support 3.14t</th><td>threads on free-threaded build</td><td>shared memory, no pickling</td></tr>
+<tr><th scope="row">Numeric kernels</th><td>NumPy, Polars, PyTorch, or own C++ releasing the GIL</td><td>parallel inside compiled code</td></tr>
+</tbody></table>
+<div class="box talk"><span class="box-title">Talk track</span><p>"The GIL lets only one thread run Python bytecode at a time, because CPython's reference counts and containers aren't thread-safe. Threads still help with I/O, since blocking calls release the GIL, and with C extensions that release it. For CPU-bound Python you use processes, or since 3.14 the officially supported free-threaded build, which replaces the GIL with biased reference counting and per-object locks; on our benchmark four threads went from 1.0× to 3.85×."</p></div>
+</section>
+</section>
+
+<section class="chapter" id="ch-8">
+<h2><span class="num">8</span>asyncio: one thread, thousands of connections</h2>
+<p class="lead">A web service that keeps ten thousand mostly idle connections open cannot afford ten thousand threads of a few megabytes of stack each, plus the scheduler cost of switching between them. asyncio runs all of them on one thread: each connection's logic is a coroutine that gives the thread back whenever it would wait. The <a href="concurrency.html#s-6-4">concurrency chapter</a> explains event loops and coroutines in general; this chapter is about how Python implements them and how Python services go wrong with them.</p>
+
+<section id="s-8-1">
+<h3><span class="num">8.1</span>The event loop</h3>
+<p>An asyncio <b>event loop</b> is a plain Python object running a plain loop on one thread. Each iteration runs every callback in its <b>ready queue</b>, computes how long it may sleep (zero if more callbacks are ready, otherwise until the earliest timer in a heap), calls the operating system's readiness API through the <code>selectors</code> module (<code>epoll</code> on Linux, <code>kqueue</code> on macOS; the <a href="linux.html#s-7-3">Linux chapter</a> shows why epoll scales), and then schedules the callbacks of sockets that became readable or writable and of timers that expired. The one-sentence contract is that while a callback runs, nothing else in that loop runs.</p>
+<figure id="f-8-1" class="paper"><!--FIG:eventloop--><figcaption><b>Figure 8.1</b> One iteration of the event loop. Note that the selector call is the only place where the thread sleeps; every other part is Python code running on the loop's thread.</figcaption></figure>
+</section>
+
+<section id="s-8-2">
+<h3><span class="num">8.2</span>Coroutines, tasks and what await really does</h3>
+<p>Calling an <code>async def</code> function does not run it; it returns a <b>coroutine object</b>, a suspended frame built on the same machinery as a generator (Section 5.3). A coroutine makes progress only when something drives it with <code>send()</code>. That driver is a <b>Task</b>: <code>asyncio.create_task(coro)</code> wraps the coroutine and schedules a step in the ready queue. A step calls <code>coro.send(None)</code>; the coroutine runs until it awaits something that is not ready yet. At the bottom of every chain of awaits there is a <b>Future</b>, an object that will hold a result later (for example "data arrived on this socket"). The task registers itself as a done-callback on that future and returns control to the loop. When the selector reports the socket readable, the loop resolves the future, which puts the task's next step into the ready queue, and the coroutine resumes after its <code>await</code> with the result.</p>
+<p>So <code>await</code> means "suspend this coroutine until that awaitable has a result, and let the loop run other things meanwhile". Awaiting a coroutine that never actually waits does not yield to the loop at all; it is just a function call costing about 58 ns on 3.14. One full trip through the loop (<code>await asyncio.sleep(0)</code>) measured 1.6 µs. That is what makes asyncio efficient for I/O: switching between ten thousand connections costs microseconds, not the tens of microseconds of a thread context switch plus the memory of ten thousand stacks. Measured: 1,000 concurrent requests that each await 0.2 s complete in 0.21 s on one thread.</p>
+<pre class="hl"><code class="language-python">import asyncio, httpx
+
+async def fetch_price(client: httpx.AsyncClient, sku: str) -> float:
+    r = await client.get(f"https://prices.example.com/{sku}", timeout=2.0)
+    r.raise_for_status()
+    return r.json()["price"]
+
+async def total(skus: list[str]) -> float:
+    async with httpx.AsyncClient() as client:
+        async with asyncio.TaskGroup() as tg:            # 3.11+: structured concurrency
+            tasks = [tg.create_task(fetch_price(client, s)) for s in skus]
+        return sum(t.result() for t in tasks)            # all done (or all cancelled) here
+
+asyncio.run(total(["ABC-1234", "XYZ-0001"]))</code></pre>
+</section>
+
+<section id="s-8-3">
+<h3><span class="num">8.3</span>Structured concurrency, cancellation and timeouts</h3>
+<p>Early asyncio code started tasks with <code>create_task</code> and hoped someone would await them; errors in forgotten tasks vanished into a log message, and an exception in one of several <code>gather</code>ed tasks left the others running. Python 3.11 added <b>TaskGroup</b>: tasks created in an <code>async with TaskGroup()</code> block cannot outlive the block, and if one fails, the others are cancelled and all errors are raised together as an <code>ExceptionGroup</code> (handled with <code>except*</code>). This is the same structured-concurrency idea as Trio's nurseries and Kotlin's coroutine scopes, and it should be the default for new code.</p>
+<p><b>Cancellation</b> is cooperative: <code>task.cancel()</code> makes the coroutine's current <code>await</code> raise <code>CancelledError</code>, which unwinds its <code>finally</code> blocks and <code>async with</code> exits. A coroutine that catches <code>CancelledError</code> and does not re-raise it breaks timeouts and shutdown for everything above it. Timeouts are built on cancellation: <code>async with asyncio.timeout(2.0):</code> (3.11) cancels the block after two seconds and converts the cancellation into <code>TimeoutError</code> at the boundary. Every network call in a service should sit inside some timeout; a missing one is how a slow dependency turns into exhausted connection pools.</p>
+<div class="box pitfall"><span class="box-title">Pitfall</span><p>The event loop keeps only weak references to tasks. A fire-and-forget <code>asyncio.create_task(send_email())</code> whose result you do not store can be garbage-collected in the middle of its execution. Keep a reference (a set of background tasks, discarding each one in a done-callback), use a TaskGroup, or hand the work to a real job queue.</p></div>
+</section>
+
+<section id="s-8-4">
+<h3><span class="num">8.4</span>The blocking-call problem</h3>
+<p>The contract that nothing else runs while a callback runs has a harsh consequence: one synchronous call that takes 200 ms freezes every connection on that loop for 200 ms. The usual culprits are innocent-looking: the <code>requests</code> library instead of <code>httpx</code> or <code>aiohttp</code>, a synchronous database driver, <code>time.sleep</code> instead of <code>asyncio.sleep</code>, reading a large file, or a CPU-heavy function such as parsing a big JSON document or resizing an image. Measured: five coroutines that each call <code>time.sleep(0.2)</code> take 1.00 s together, exactly as if there were no concurrency; the same five using <code>asyncio.to_thread(time.sleep, 0.2)</code> take 0.20 s.</p>
+<figure id="f-8-2" class="paper"><div class="g-tabs"><div class="g-tab" data-label="1 · Every wait is an await"><!--FIG:async-good--></div><div class="g-tab" data-label="2 · One blocking call"><!--FIG:async-bad--></div></div><figcaption><b>Figure 8.2</b> Three requests on one event loop. In the second tab, request B uses a synchronous HTTP client: notice that A's database answer is ready at 22 ms but A cannot be resumed until B's call returns, and C is not even parsed.</figcaption></figure>
+<p>The remedies, in order of preference: use async libraries for I/O (httpx, asyncpg, aiofiles, the async interfaces of SQLAlchemy and Redis clients); push unavoidable blocking calls to a thread with <code>asyncio.to_thread</code> or <code>loop.run_in_executor</code>; push CPU-heavy work to a process pool or a job queue. To find offenders, run with <code>PYTHONASYNCIODEBUG=1</code> (or <code>asyncio.run(main(), debug=True)</code>), which logs every callback that holds the loop longer than 100 ms. Since 3.14, <code>python -m asyncio ps PID</code> and <code>pstree PID</code> show the tasks of a running process and what each is awaiting.</p>
+<div class="box detail"><span class="box-title">Interesting detail</span><p>Async is "contagious" (the function-colouring problem): only an <code>async def</code> can <code>await</code>, so making one deep function asynchronous forces every caller up the chain to become asynchronous too. That is why mature libraries ship both a sync and an async API, and why FastAPI accepts both <code>def</code> and <code>async def</code> endpoints, running the former in a thread pool (Section 13.2). <b>uvloop</b>, a drop-in event loop built on libuv, makes the loop's own overhead two to four times smaller and is the default in many production servers.</p></div>
+<div class="box talk"><span class="box-title">Talk track</span><p>"asyncio runs many coroutines on one thread. A coroutine is a suspendable frame; a Task drives it, and when it awaits something not ready, the task parks on a future and the loop runs other tasks until epoll says the data is there. It's great for many concurrent I/O waits and useless for CPU work, and a single blocking call freezes every request on the loop, so we use async drivers, to_thread for the leftovers and TaskGroup plus timeouts for structure."</p></div>
+</section>
+</section>
+
+<section class="chapter" id="ch-9">
+<h2><span class="num">9</span>Type hints, data classes and protocols</h2>
+<p class="lead">Type hints arrived in Python 3.5 and are now standard in every serious codebase. They do not make Python statically typed: the interpreter ignores them when running code. Their value comes from tools that read them, type checkers before the code runs and libraries such as Pydantic and FastAPI while it runs.</p>
+
+<section id="s-9-1">
+<h3><span class="num">9.1</span>Gradual typing: what annotations are and are not</h3>
+<p>An annotation such as <code>def total(rows: list[Order]) -> float</code> is metadata stored on the function. CPython does not check it; <code>total("oops")</code> runs and fails (or worse, does not fail) somewhere inside. A <b>type checker</b> such as mypy or pyright reads the source, infers types and reports mismatches before the code runs, the way a C++ compiler would. Typing is <b>gradual</b>: unannotated code is treated as <code>Any</code>, compatible with everything, so a codebase can be annotated module by module. In 3.14 annotations are evaluated lazily (PEP 649/749): the expressions are stored as code and only evaluated when something asks for them through <code>annotationlib</code> or <code>__annotations__</code>, which removed the need for quoted forward references and for <code>from __future__ import annotations</code> in most code.</p>
+<p>The vocabulary worth knowing: built-in generics (<code>list[int]</code>, <code>dict[str, float]</code>), unions with <code>|</code> (<code>int | None</code>), <code>Literal["csv", "parquet"]</code>, <code>TypedDict</code> for dicts with fixed keys (JSON payloads), <code>Callable</code>, <code>Iterator</code>, <code>@overload</code> for functions whose return type depends on argument types, <code>Self</code>, <code>@override</code> (3.12), <code>TypeIs</code> (3.13) for user-defined narrowing, and the 3.12 syntax for generics: <code>def first[T](xs: Sequence[T]) -> T</code> and <code>type Matrix = list[list[float]]</code>. In configuration, the important switch is strictness: mypy's <code>--strict</code> or pyright's "strict" mode forbids implicit <code>Any</code> and catches far more, and new code should start strict because retrofitting it is expensive.</p>
+</section>
+
+<section id="s-9-2">
+<h3><span class="num">9.2</span>Protocols: structural interfaces for duck typing</h3>
+<p>Python has two ways to express an interface. An <b>abstract base class</b> (<code>abc.ABC</code> with <code>@abstractmethod</code>) is <b>nominal</b>: a class satisfies it only by inheriting from it, as in C++ or Java. A <b>Protocol</b> (PEP 544, 3.8) is <b>structural</b>: any class that has the right methods satisfies it, without knowing the protocol exists. Protocols are how you type duck typing, and they are usually the better choice for parameters, because callers can pass objects from libraries that you do not control. The C++ analogue is a concept rather than a base class.</p>
+<pre class="hl"><code class="language-python">from typing import Protocol
+
+class Storage(Protocol):
+    def put(self, key: str, data: bytes) -> None: ...
+    def get(self, key: str) -> bytes: ...
+
+class S3Storage:                       # no inheritance from Storage
+    def put(self, key: str, data: bytes) -> None: ...
+    def get(self, key: str) -> bytes: ...
+
+class InMemoryStorage:                 # a test double that also fits
+    def __init__(self) -> None: self.d: dict[str, bytes] = {}
+    def put(self, key: str, data: bytes) -> None: self.d[key] = data
+    def get(self, key: str) -> bytes: return self.d[key]
+
+def archive(store: Storage, report: bytes) -> None:   # accepts both, checked statically
+    store.put("reports/latest", report)</code></pre>
+</section>
+
+<section id="s-9-3">
+<h3><span class="num">9.3</span>Data classes, attrs and Pydantic: three kinds of record</h3>
+<p>Most programs need small record types. <code>@dataclass</code> (3.7) generates <code>__init__</code>, <code>__repr__</code> and <code>__eq__</code> from annotated fields and, with options, ordering, hashing, immutability (<code>frozen=True</code>), keyword-only fields and <code>__slots__</code> (<code>slots=True</code>). It does no validation: <code>Order(quantity="many")</code> is accepted. <b>attrs</b> is the older, richer library the standard dataclass was modelled on, with validators and converters. <b>Pydantic</b> is different in kind: it <em>parses and validates</em> data at run time from annotations, converting <code>"7"</code> to <code>7</code> where allowed, rejecting values that do not fit, and serialising to and from JSON. Its core, pydantic-core, is written in Rust, which is why Pydantic v2 is many times faster than v1.</p>
+<table class="rows"><thead><tr><th></th><th>dataclass</th><th>attrs</th><th>Pydantic BaseModel</th></tr></thead>
+<tbody>
+<tr><th scope="row">Validation at run time</th><td>none</td><td>opt-in validators</td><td>always, from annotations</td></tr>
+<tr><th scope="row">Type coercion ("7" → 7)</th><td>no</td><td>with converters</td><td>yes (lax mode), or strict</td></tr>
+<tr><th scope="row">JSON in/out, JSON Schema</th><td>no</td><td>via cattrs</td><td>built in</td></tr>
+<tr><th scope="row">Cost of creating an instance</th><td>lowest</td><td>low</td><td>higher (validation)</td></tr>
+<tr><th scope="row">Use for</th><td>internal value objects</td><td>internal objects with invariants</td><td>trust boundaries: HTTP, config, files</td></tr>
+</tbody></table>
+<p>The rule that follows is to validate at the edges and trust inside: Pydantic models where untrusted data enters (an HTTP request, a message from a queue, a configuration file via pydantic-settings), plain dataclasses for the domain objects passed around inside, which keeps the inner code fast and free of framework dependencies.</p>
+<div class="box practice"><span class="box-title">In practice</span><p>A typical modern toolchain runs <b>ruff</b> (lint and format), <b>mypy</b> or <b>pyright</b> (types) and pytest in CI and as pre-commit hooks. Newer Rust-based type checkers (Astral's ty, Meta's pyrefly) aim at pyright-level checks with much faster runs on large monorepos; they were still maturing in 2026, so check their status before adopting one. Type coverage is most valuable on public function signatures and data models; annotating every local variable adds noise because checkers infer those.</p></div>
+<div class="box talk"><span class="box-title">Talk track</span><p>"Type hints are ignored by the interpreter; mypy or pyright check them statically, and libraries like Pydantic and FastAPI read them at run time to validate input and generate schemas. We use Protocols for interfaces, because they match by structure like C++ concepts, dataclasses for internal records, and Pydantic at trust boundaries."</p></div>
+</section>
+</section>
+
+<section class="chapter" id="ch-10">
+<h2><span class="num">10</span>NumPy and the data stack: memory layout, views and vectorisation</h2>
+<p class="lead">Every serious numerical, data or ML library in Python is built on one idea: keep the numbers in a contiguous block of machine values and describe how to walk it, so that loops can run in compiled code. Knowing NumPy's model of buffer, dtype, shape and strides explains why vectorised code is fast, when a slice shares memory and when it copies, and what Polars and pandas do differently.</p>
+
+<section id="s-10-1">
+<h3><span class="num">10.1</span>Why a list of numbers is the wrong data structure</h3>
+<p>Chapter 2 showed that a Python list holds pointers to boxed objects. For a million floats that means 8.4 MB of pointers plus a million 24-byte float objects scattered over the heap: 32.4 MB measured, for 8 MB of actual data. A NumPy <code>float64</code> array of the same million values is one 8,000,000-byte buffer plus a small header. Beyond memory, the layout decides speed: a loop over the array reads consecutive addresses that the CPU prefetches and can process with SIMD instructions, while a loop over the list chases a pointer, checks a type and touches a reference count per element.</p>
+<figure id="f-10-1" class="paper"><!--FIG:listarray--><figcaption><b>Figure 10.1</b> The same million floats as a Python list and as a NumPy array. Notice that the list's actual numbers live in separate objects reached through pointers, while the array's numbers sit side by side in one buffer.</figcaption></figure>
+</section>
+
+<section id="s-10-2">
+<h3><span class="num">10.2</span>An ndarray is a buffer plus a description of how to walk it</h3>
+<p>An <code>ndarray</code> object has a pointer to a data buffer, a <b>dtype</b> (the element type: <code>int32</code>, <code>float64</code>, a structured record), a <b>shape</b> (the size of each axis) and <b>strides</b>: for each axis, how many bytes to move in the buffer to get to the next element along that axis. Element <code>[i, j]</code> of a 2-D array lives at byte <code>offset + i·strides[0] + j·strides[1]</code>. For <code>a = np.arange(12, dtype=np.int32).reshape(3, 4)</code> the strides are <code>(16, 4)</code>: four bytes to the next column, sixteen bytes (one row of four int32 values) to the next row. That is <b>C order</b> (row-major), NumPy's default. Fortran order (column-major, <code>order="F"</code>) has the strides the other way round and is what LAPACK, MATLAB and Eigen use by default.</p>
+<p>Because the description is separate from the data, many operations only write a new header. Transposing swaps the strides; slicing with a step multiplies one; selecting a row adds an offset; reversing uses a negative stride; broadcasting uses a stride of zero, so that one row is read again for every row of the result. Pick an expression below and watch which bytes of the original buffer it uses.</p>
+<figure id="f-10-2" class="paper"><!--FIG:np-strides-->
+<div class="g-controls" data-no-mark>
+  <label>Expression <select id="np-op"><option value="a">a</option><option value="T">a.T</option><option value="step">a[:, ::2]</option><option value="row">a[1]</option><option value="col">a[:, 1]</option><option value="rev">a[::-1]</option><option value="sub">a[1:, 1:3]</option><option value="resh">a.reshape(2, 6)</option><option value="bc">np.broadcast_to(a[0], (3, 4))</option><option value="fancy">a[[0, 2]]   (fancy index)</option><option value="mask">a[a &gt; 5]   (boolean mask)</option><option value="tflat">a.T.reshape(12)</option></select></label>
+</div>
+<p data-no-mark id="np-read" style="font-size:.9rem;line-height:1.55"></p>
+<figcaption><b>Figure 10.2</b> One 48-byte buffer, many arrays. The top row is <code>a</code>'s buffer; the grid is the result of the chosen expression, each cell showing the element's value and where it comes from. Notice that every view is described by strides and an offset alone, and that the last three expressions cannot be, so they copy. The strides shown match NumPy 2.5's real output.</figcaption></figure>
+</section>
+
+<section id="s-10-3">
+<h3><span class="num">10.3</span>Views versus copies</h3>
+<p>The rule follows from the model. <b>Basic indexing</b> (integers, slices, <code>...</code>, <code>np.newaxis</code>) always returns a <b>view</b>: a new array object sharing the original buffer, whose strides and offset express the selection. <b>Advanced indexing</b> (an integer array or list like <code>a[[0, 2]]</code>, or a boolean mask like <code>a[a &gt; 5]</code>) selects an arbitrary set of elements that no single set of strides can describe, so it always returns a <b>copy</b>. <code>reshape</code> returns a view when the new shape can be expressed with strides over the existing layout and copies otherwise (<code>a.T.reshape(12)</code> must copy, because the transposed order is not a constant step through memory). <code>np.shares_memory(x, y)</code> tells you which case you are in; <code>.copy()</code> makes the decision explicit.</p>
+<pre class="hl"><code class="language-python">a = np.arange(12, dtype=np.int32).reshape(3, 4)
+col = a[:, 1]            # a view: shape (3,), strides (16,), offset 4
+col[:] = -1              # writes into a's buffer
+a[0]                     # -> [ 0, -1,  2,  3]
+big = a[a > 5]           # a copy: modifying big never changes a
+a[a > 5] = 0             # but assignment through a mask writes into a (it is __setitem__, not a copy)</code></pre>
+<p>Views make NumPy fast and memory-efficient, and they are also its classic trap. A function that receives a slice and modifies it in place changes the caller's array; a small view keeps a huge buffer alive (a 10-element slice of a 1 GB array pins the whole gigabyte); and a non-contiguous view handed to C code may be copied silently (Section 11.2). pandas used to add its own layer of confusion with the "SettingWithCopy" warning; pandas 3.0 made <b>Copy-on-Write</b> the only behaviour, so any derived DataFrame or Series behaves as a copy, and data is actually copied only when one of them is modified.</p>
+</section>
+
+<section id="s-10-4">
+<h3><span class="num">10.4</span>Vectorisation and memory traffic</h3>
+<p><b>Vectorisation</b> means expressing a computation as whole-array operations so that the loop runs inside NumPy's compiled code. Computing <code>2x + 1</code> over a million floats measured 54 ms as a Python loop over a list and 2.06 ms as <code>x * 2.0 + 1.0</code> on an array, a factor of 26. A Python loop over the NumPy array itself was the slowest variant at 126 ms, because every element access creates a new NumPy scalar object: mixing the two worlds element by element gets the worst of both. <b>Broadcasting</b> extends vectorisation to arrays of different shapes by aligning shapes from the right and stretching axes of size 1 (with stride 0), so <code>image - mean_per_channel</code> works without a loop or a copy of the mean.</p>
+<p>Once code is vectorised, the bottleneck usually becomes memory traffic. <code>x * 2.0 + 1.0</code> creates a temporary array for <code>x * 2.0</code>, then another for the result: three passes over memory where one would do. In-place operations (<code>x *= 2; x += 1</code>), the <code>out=</code> argument, numexpr or a Numba-compiled loop avoid the temporaries. Layout matters too, as the <a href="cpp.html#s-12-cache-lines-and-locality">C++ chapter on cache lines</a> explains: on a 4000×4000 <code>float64</code> array (128 MB), copying it took 25 ms but copying its transpose into a new contiguous array took 48 ms, and summing each of the 4,000 rows separately took 17 ms against 30 ms for the 4,000 strided columns.</p>
+<div class="box numbers"><span class="box-title">Numbers</span><p>Measured on NumPy 2.5.4 / CPython 3.14: list of 10⁶ floats 32.4 MB vs array 8.0 MB; <code>2x+1</code> over 10⁶ elements: Python list loop 54 ms, NumPy 2.06 ms, Python loop over the NumPy array 126 ms; 4000×4000 copy 25 ms, transpose copy 48 ms; row sums 17 ms vs column sums 30 ms.</p></div>
+</section>
+
+<section id="s-10-5">
+<h3><span class="num">10.5</span>The data-processing pipeline: pandas and Polars</h3>
+<p>The sales pipeline filters two million synthetic orders to those with quantity ≥ 3 and sums revenue per city. Written three ways, with the same result:</p>
+<pre class="hl"><code class="language-python">def py_agg(rows):                                   # rows: list of (city, qty, price) tuples
+    tot = {}
+    for city, q, p in rows:
+        if q &gt;= 3:
+            tot[city] = tot.get(city, 0.0) + q * p
+    return tot
+
+def pd_agg(df):                                     # pandas 3.1
+    d = df[df.qty &gt;= 3]
+    return (d.qty * d.price).groupby(d.city).sum()
+
+def pl_agg(df):                                     # Polars 2.1, lazy API
+    return (df.lazy()
+              .filter(pl.col("qty") &gt;= 3)
+              .group_by("city")
+              .agg((pl.col("qty") * pl.col("price")).sum().alias("rev"))
+              .collect())</code></pre>
+<p>Measured: pure Python 122 ms, pandas 72 ms, Polars 7 ms. <b>pandas</b> is built on NumPy arrays, one per column, with a rich and sometimes inconsistent API that grew over fifteen years; its operations are vectorised but mostly single-threaded and eager, so each step materialises a full intermediate result. <b>Polars</b> is written in Rust on the Apache Arrow columnar format, runs its kernels on all cores, and in the lazy API builds a query plan that an optimiser rewrites before running it: the plan Polars printed for this pipeline reads only the needed columns (projection pushdown) and applies the filter before the aggregation (predicate pushdown), the same optimisations a database performs. The memory picture differs too: 61 MB in pandas against 45 MB in Polars for the same table.</p>
+<p>The industry trend is towards <b>Arrow</b> as the shared in-memory format: Polars, DuckDB, PyArrow, Spark and pandas (optionally, and by default for strings since pandas 3.0) can exchange columns without copying. For a new pipeline, Polars or DuckDB (SQL over the same Arrow data) is the performant default, and pandas remains the lingua franca for exploration, plotting and the huge existing codebase.</p>
+<div class="box talk"><span class="box-title">Talk track</span><p>"A NumPy array is a contiguous buffer plus dtype, shape and strides. Slicing changes only the strides and offset, so it returns a view that shares memory; fancy and boolean indexing copy. Vectorised code is fast because the loop runs in C over unboxed values, and after that, memory traffic and layout are what matter. For tabular pipelines, Polars' lazy, multithreaded, Arrow-based engine was ten times faster than pandas on our aggregation."</p></div>
+</section>
+</section>
+
+<section class="chapter" id="ch-11">
+<h2><span class="num">11</span>Bridging to C and C++: pybind11, nanobind, Cython and the C API</h2>
+<p class="lead">Python's success depends on calling compiled code cheaply. Sometimes you bind an existing C++ library so that Python users can script it; sometimes you move one hot loop out of Python. Either way the questions are the same: how arguments cross the boundary, who owns the memory, when the GIL is held, and how the result is built and shipped as a wheel.</p>
+
+<section id="s-11-1">
+<h3><span class="num">11.1</span>The options, from lowest level to highest</h3>
+<p>The <b>CPython C API</b> is the foundation: an extension module is a shared library that exports <code>PyInit_&lt;name&gt;</code> and manipulates <code>PyObject*</code> directly. You must get reference ownership right by hand (a "new reference" returned by a function must be released with <code>Py_DECREF</code>; a "borrowed reference" must not), translate errors into exceptions, and hold the GIL whenever you touch objects. Few people write it directly today, but every tool below generates it. <b>ctypes</b> (standard library) and <b>cffi</b> call functions in an existing C shared library without compiling anything, at a higher cost per call. <b>Cython</b> compiles a Python superset (or annotated pure Python) to C; it is ideal for speeding up a Python loop gradually and for wrapping C libraries, and it powers parts of pandas, scikit-learn and lxml. <b>pybind11</b> is a header-only C++ library that uses templates to generate bindings from C++ signatures: classes, overloads, STL containers, exceptions and NumPy arrays map naturally. <b>nanobind</b>, by pybind11's author, keeps the same style with much smaller binaries, faster compilation and lower call overhead, and supports the stable ABI. For Rust, <b>PyO3</b> fills the same role and underlies Polars, pydantic-core and many new libraries.</p>
+<figure id="f-11-1" class="paper"><!--FIG:binding--><figcaption><b>Figure 11.1</b> One call through the imglib binding. Note the two places where cost hides: argument conversion, which may copy, and the GIL, which the binding must release explicitly if other Python threads should run during the C++ work.</figcaption></figure>
+</section>
+
+<section id="s-11-2">
+<h3><span class="num">11.2</span>The running example: a C++ blur bound with pybind11</h3>
+<p>imglib is a tiny "C++ image library": a 3×3 box blur on 8-bit greyscale images, written as plain C++ that knows nothing about Python. The binding takes a NumPy array through the <b>buffer protocol</b>, which gives C++ a raw pointer, shape and strides without copying; requests C-contiguous <code>uint8</code> data; releases the GIL for the duration of the C++ call; and returns a new NumPy array that Python owns.</p>
+<pre class="hl"><code class="language-cpp">#include &lt;pybind11/pybind11.h&gt;
+#include &lt;pybind11/numpy.h&gt;
+namespace py = pybind11;
+
+void box_blur_fast(const uint8_t* src, uint8_t* dst, int h, int w, long stride);  // plain C++
+
+py::array_t&lt;uint8_t&gt; blur(py::array_t&lt;uint8_t, py::array::c_style | py::array::forcecast&gt; img) {
+    auto in = img.unchecked&lt;2&gt;();                     // checks ndim == 2
+    int h = int(in.shape(0)), w = int(in.shape(1));
+    py::array_t&lt;uint8_t&gt; out({h, w});                 // owned by Python when returned
+    const uint8_t* src = img.data();
+    uint8_t* dst = out.mutable_data();
+    {
+        py::gil_scoped_release nogil;                  // other Python threads may run now
+        box_blur_fast(src, dst, h, w, w);              // must not touch any Python object here
+    }
+    return out;
+}
+
+PYBIND11_MODULE(imglib, m) {
+    m.def("blur", &amp;blur, py::arg("img"), "3x3 box blur of a 2-D uint8 array");
+}</code></pre>
+<p>Measured on a 1080p image: the first, naive C++ version (a bounds check for every one of the nine neighbours of every pixel) took 18.5 ms, <em>slower</em> than a vectorised NumPy version built from nine shifted slices (4.8 ms). A tuned version that sums three rows into a column buffer and handles the borders separately, so that the compiler can vectorise the interior loop, took 2.3 ms. Pure Python would need about 2 s. The lesson is the one Figure 1.2 hinted at: crossing into C++ removes interpreter overhead, but it does not write a fast kernel for you, and NumPy's kernels are already good compiled code. Bind C++ when you have a real algorithm or an existing library, not to replace one NumPy expression.</p>
+<p>The fixed cost of a call measured about 0.6 µs. That is negligible against 2.3 ms of work but adds up quickly for a function called once per pixel or per row from Python, so good binding APIs are <b>coarse-grained</b>: pass whole images, batches or arrays, never single values in a loop. When the input is not C-contiguous <code>uint8</code> (a strided slice like <code>img[:, ::2]</code>, or a float image), <code>forcecast</code> makes the binding accept it by copying into a temporary, which is correct but hides an O(n) cost; dropping <code>forcecast</code> makes such calls fail loudly instead.</p>
+<div class="box pitfall"><span class="box-title">Pitfall</span><p>Lifetime bugs are the dangerous ones. A C++ object that keeps a raw pointer into a NumPy buffer after the call returns will crash when Python frees that array; returning a reference to a C++ member without the right <code>return_value_policy</code> or <code>py::keep_alive</code> lets Python outlive the owner. Touching any Python object (even logging through Python) inside a <code>gil_scoped_release</code> block is undefined behaviour. And C++ exceptions must not escape across the boundary unconverted; pybind11 translates the standard ones to Python exceptions automatically.</p></div>
+</section>
+
+<section id="s-11-3">
+<h3><span class="num">11.3</span>Building and shipping extensions</h3>
+<p>An extension is only useful if users can <code>pip install</code> it without a compiler. The modern build uses <b>scikit-build-core</b> (CMake under a PEP 517 backend; see <a href="build-containers.html#s-5-5">Build systems 5.5</a> for CMake itself) or meson-python, declared in <code>pyproject.toml</code>. CI then builds one binary <b>wheel</b> per platform and Python version, typically with <b>cibuildwheel</b>, and uploads them to PyPI. Linux wheels must follow the <b>manylinux</b> policy: built against an old glibc in a reference container (for example <code>manylinux_2_28</code>), so that they run on any distribution with that glibc or newer; <code>auditwheel</code> verifies the policy and vendors needed shared libraries into the wheel.</p>
+<p>The number of wheels grows with every Python version, which is why the <b>stable ABI</b> matters: an extension restricted to the "limited API" can be built once as an <code>abi3</code> wheel (e.g. <code>cp312-abi3</code>) that loads on every later CPython version. nanobind and PyO3 support it and Cython can target it; pybind11 has historically not supported it, so check the current release if this matters. Free-threaded Python adds another axis: <code>cp314t</code> wheels, which must be compiled separately and should declare that they are thread-safe. The <a href="cpp.html#s-11-the-abi-the-contract-between">C++ chapter's ABI section</a> explains why binary compatibility is such a delicate contract.</p>
+<div class="box talk"><span class="box-title">Talk track</span><p>"To use C++ from Python we bind it with pybind11 or nanobind: NumPy arrays come in through the buffer protocol without copying, we release the GIL around the C++ work, and we keep the API coarse-grained because each call costs around half a microsecond. We build with scikit-build-core and ship manylinux wheels from cibuildwheel. And we measure, because a naive C++ loop can lose to NumPy."</p></div>
+</section>
+</section>
+
+<section class="chapter" id="ch-12">
+<h2><span class="num">12</span>Packaging, environments and dependency management</h2>
+<p class="lead">"It works on my machine" is the oldest Python complaint, and it comes from a simple fact: an import finds whatever happens to be installed on the interpreter's path. Modern Python packaging is a set of standards and tools that make that set of installed packages declared, isolated and reproducible.</p>
+
+<section id="s-12-1">
+<h3><span class="num">12.1</span>Virtual environments: what they actually isolate</h3>
+<p>A <b>virtual environment</b> is a directory with its own <code>site-packages</code> folder and a <code>pyvenv.cfg</code> file. Its <code>bin/python</code> is just a symlink to the base interpreter; at start-up, CPython notices <code>pyvenv.cfg</code> next to its executable and puts the environment's <code>site-packages</code> on <code>sys.path</code> instead of the system one. "Activating" the environment only prepends its <code>bin</code> directory to <code>PATH</code>. So a venv isolates installed Python packages and nothing else: not the interpreter version, not system libraries, not environment variables. Creating one with uv and installing a package from a warm cache took 0.10 s for this chapter, and the result was a 7.9 MB directory.</p>
+<figure id="f-12-1" class="paper"><!--FIG:venv--><figcaption><b>Figure 12.1</b> A venv on disk and the <code>sys.path</code> it produces. Note that the interpreter binary and the standard library come from the base installation; only <code>site-packages</code> is per-environment.</figcaption></figure>
+<p>Never install packages into the operating system's Python: distribution tools depend on it, and since PEP 668 Debian, Ubuntu and Homebrew mark it as "externally managed", so pip refuses with an error unless forced. One environment per project, created from a lock file and recreated freely, is the norm. When packages need non-Python dependencies that wheels do not cover (specific CUDA, MKL or GDAL builds), <b>conda</b> or its faster successor <b>pixi</b> manage those binary dependencies alongside Python; for containers, the base image plays that role (<a href="build-containers.html#s-9-7">Build systems 9.7</a>).</p>
+</section>
+
+<section id="s-12-2">
+<h3><span class="num">12.2</span>pyproject.toml, build backends and wheels</h3>
+<p>A Python project is described by <code>pyproject.toml</code>. The <code>[project]</code> table (PEP 621) holds the name, version, supported Python versions, dependencies and entry points; the <code>[build-system]</code> table (PEP 517/518) names the <b>build backend</b>, the library that turns the source tree into installable artifacts: hatchling, setuptools, poetry-core, flit-core, uv_build, or scikit-build-core and meson-python for compiled extensions. Tools such as pip and uv are <b>frontends</b>: they create an isolated build environment, install the backend into it and ask it to build. This split is why the old <code>setup.py install</code> is gone and any frontend can build any project.</p>
+<p>Two artifacts come out. An <b>sdist</b> (<code>.tar.gz</code>) is the source plus metadata and needs a build step on the installing machine. A <b>wheel</b> (<code>.whl</code>) is a zip file laid out ready to be unpacked into <code>site-packages</code>: installing it runs no project code. Its file name carries <b>compatibility tags</b>: <code>csvstat-0.1.0-py3-none-any.whl</code> is pure Python for any Python 3 on any platform, while <code>numpy-2.5.4-cp314-cp314-manylinux_2_28_x86_64.whl</code> is compiled for CPython 3.14's ABI on x86-64 Linux with glibc 2.28 or newer. When no wheel matches, pip falls back to building the sdist, which is how a <code>pip install</code> on an unusual platform suddenly needs a C++ compiler.</p>
+<p>The running example, csvstat, is a command-line tool created with <code>uv init --package</code>. Its whole <code>pyproject.toml</code>:</p>
+<pre class="hl"><code class="language-toml">[project]
+name = "csvstat"
+version = "0.1.0"
+requires-python = "&gt;=3.14"
+dependencies = ["typer&gt;=0.12"]
+
+[project.scripts]
+csvstat = "csvstat:app"            # creates a csvstat executable in the environment's bin/
+
+[build-system]
+requires = ["uv_build&gt;=0.11.32,&lt;0.12.0"]
+build-backend = "uv_build"</code></pre>
+<pre class="hl"><code class="language-bash">uv add 'typer&gt;=0.12'       # edits pyproject.toml, resolves, writes uv.lock, syncs .venv
+uv run csvstat d.csv x     # -&gt; n=3 mean=4.33 median=2.00
+uv build                   # -&gt; dist/csvstat-0.1.0.tar.gz, dist/csvstat-0.1.0-py3-none-any.whl
+uv tool install .          # install it as an isolated command for the user (like pipx)</code></pre>
+</section>
+
+<section id="s-12-3">
+<h3><span class="num">12.3</span>Dependency resolution and lock files</h3>
+<p>Dependencies in <code>pyproject.toml</code> are <b>ranges</b> (<code>typer&gt;=0.12</code>) because a library must coexist with other libraries' requirements. An application, by contrast, needs <b>exact, reproducible</b> versions of everything, including dependencies of dependencies. A <b>resolver</b> searches for one version of each package that satisfies every constraint (an NP-hard problem in general, solved in practice by backtracking with good heuristics), and a <b>lock file</b> records the result with hashes of every artifact. csvstat's <code>uv.lock</code> pins nine packages for one direct dependency. The <a href="build-containers.html#s-6-5">build systems chapter</a> covers the same lock-file logic for C++ with Conan.</p>
+<p>The tools differ mainly in how much of this workflow they own. <b>pip</b> installs and resolves but has no project lock file of its own; teams combined it with <b>pip-tools</b> (<code>pip-compile</code> writes a pinned <code>requirements.txt</code>). <b>Poetry</b> was the first popular all-in-one project manager with its own lock file. <b>uv</b>, written in Rust by Astral, replaced most of these in 2024–2026 by doing all of it, much faster: it resolves and installs packages from a global cache using hard links or copy-on-write clones instead of re-extracting files, manages Python versions themselves (<code>uv python install 3.14t</code> fetched the free-threaded interpreter used in Chapter 7 in under three seconds), runs single-file scripts with inline dependencies, and installs tools. PEP 751 (2025) standardised a tool-neutral lock file, <code>pylock.toml</code>, which pip and uv can export and install.</p>
+<div class="box practice"><span class="box-title">In practice</span><p>A typical 2026 service repository: <code>pyproject.toml</code> with dependency ranges and dev dependency groups (pytest, ruff, mypy), a committed <code>uv.lock</code>, CI that runs <code>uv sync --locked</code> (fail if the lock is out of date) and then the checks, and a Dockerfile that copies <code>pyproject.toml</code> and <code>uv.lock</code> first, runs <code>uv sync --frozen --no-dev</code> in one cached layer and copies the source afterwards, so that code changes do not reinstall dependencies. Dependabot or Renovate opens pull requests to bump the lock, and the SBOM and vulnerability scanning described in <a href="build-containers.html#s-11-5">Build systems 11.5</a> read the same lock.</p></div>
+<div class="box pitfall"><span class="box-title">Pitfall</span><p>Upper bounds on library dependencies (<code>requests&lt;3</code>) look prudent but cause unsolvable conflicts for everyone downstream when two libraries cap the same package differently. The accepted practice is to put exact pins only in applications' lock files and to keep libraries' ranges as open as testing allows.</p></div>
+</section>
+</section>
+
+<section class="chapter" id="ch-13">
+<h2><span class="num">13</span>Python in backend services: WSGI, ASGI, FastAPI and Django</h2>
+<p class="lead">A large share of production Python is web backends: APIs for mobile and web apps, internal services, ML model serving. They are built on a standard interface between the server that speaks HTTP and the application that handles requests, and the choice between the synchronous and asynchronous versions of that interface shapes everything from performance to which database driver you can use.</p>
+
+<section id="s-13-1">
+<h3><span class="num">13.1</span>WSGI and ASGI: the contract between server and application</h3>
+<p><b>WSGI</b> (PEP 3333, 2003) defines an application as a callable <code>app(environ, start_response)</code> that receives a dict describing one HTTP request and returns an iterable of body bytes. A WSGI server such as Gunicorn or uWSGI handles sockets and HTTP parsing and calls the application once per request, in a worker process or thread that is blocked until the response is complete. Flask and classic Django are WSGI applications. The model is simple and robust, but one request occupies one worker for its whole duration, including every database round trip, and it cannot express WebSockets or long-lived streaming.</p>
+<p><b>ASGI</b> is the asynchronous successor: an application is <code>async def app(scope, receive, send)</code>, a coroutine that receives events (request body chunks, WebSocket messages) and sends events (response start, body chunks). Because the application is a coroutine, one worker process with one event loop can serve thousands of concurrent requests, as long as they spend their time awaiting I/O. Uvicorn, Hypercorn and Granian are ASGI servers; Starlette, FastAPI, Litestar and modern Django are ASGI applications.</p>
+<figure id="f-13-1" class="paper"><!--FIG:asgi--><figcaption><b>Figure 13.1</b> A production deployment of the order service. Notice the two levels of concurrency: worker processes give parallelism across cores (and survive one another's crashes), the event loop inside each gives concurrency across connections; synchronous endpoints go to a thread pool.</figcaption></figure>
+<p>In production a reverse proxy or load balancer terminates TLS and buffers slow clients, and the ASGI server runs several worker processes, commonly one per core, either with <code>uvicorn --workers N</code> or with Gunicorn managing Uvicorn workers. In Kubernetes the usual pattern is fewer workers per pod and more pods, letting the orchestrator handle restarts and scaling. Each worker is a separate interpreter with its own GIL, so a CPU-heavy endpoint only blocks the worker it runs in, but it does block every other request on that worker's loop (Section 8.4).</p>
+</section>
+
+<section id="s-13-2">
+<h3><span class="num">13.2</span>The running example: the order service in FastAPI</h3>
+<p><b>FastAPI</b> builds on Starlette (routing, the ASGI plumbing) and Pydantic (data validation). Its central idea is that the endpoint's <b>signature is the specification</b>: path and query parameters, the request body model and the return type are all read from type hints, used to parse and validate requests, to serialise responses, and to generate an OpenAPI schema and interactive documentation at <code>/docs</code>. The whole service:</p>
+<pre class="hl"><code class="language-python">from typing import Annotated
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel, Field
+
+app = FastAPI(title="orders")
+
+class OrderIn(BaseModel):
+    sku: Annotated[str, Field(pattern=r"^[A-Z]{3}-\d{4}$")]
+    quantity: Annotated[int, Field(gt=0, le=100)]
+    note: str | None = None
+
+class OrderOut(OrderIn):
+    id: int
+
+DB: dict[int, OrderOut] = {}                  # stands in for a database
+
+@app.post("/orders", status_code=201)
+async def create_order(order: OrderIn) -> OrderOut:   # body parsed and validated before we run
+    out = OrderOut(id=len(DB) + 1, **order.model_dump())
+    DB[out.id] = out
+    return out
+
+@app.get("/orders/{order_id}")
+async def get_order(order_id: int) -> OrderOut:      # path parameter converted to int
+    if order_id not in DB:
+        raise HTTPException(status_code=404, detail="order not found")
+    return DB[order_id]</code></pre>
+<p>What happens when a request arrives: Uvicorn parses the HTTP bytes and calls the app with an ASGI scope; Starlette's router matches <code>POST /orders</code>; FastAPI reads the JSON body and validates it against <code>OrderIn</code> (a malformed body never reaches your code, the client gets a 422 response listing every error); it calls <code>create_order</code>; it validates the return value against <code>OrderOut</code> and serialises it to JSON. <b>Dependency injection</b> with <code>Depends()</code> supplies database sessions, the authenticated user or settings to endpoints, and lets tests replace them (<code>app.dependency_overrides</code>).</p>
+<p>The <code>async def</code> versus <code>def</code> choice matters. An <code>async def</code> endpoint runs on the event loop and must only await non-blocking I/O. A plain <code>def</code> endpoint is run in a thread pool (40 threads by default, through AnyIO) so that blocking code does not freeze the loop. Writing <code>async def</code> and then calling a synchronous database driver inside is the most common FastAPI performance bug: it is exactly the blocking-call problem of Figure 8.2.</p>
+</section>
+
+<section id="s-13-3">
+<h3><span class="num">13.3</span>Pydantic: validation as parsing</h3>
+<p>Pydantic treats validation as parsing into a typed object. In the default lax mode it coerces where the intent is unambiguous: <code>OrderIn.model_validate({"sku": "ABC-1234", "quantity": "7"})</code> returns a model with <code>quantity=7</code>. Invalid data raises one <code>ValidationError</code> that lists every problem with its location and a machine-readable type, which FastAPI forwards to the client. The real output for <code>{"sku": "abc", "quantity": 0}</code>:</p>
+<pre class="hl"><code class="language-text">('sku',) string_pattern_mismatch - String should match pattern '^[A-Z]{3}-\d{4}$'
+('quantity',) greater_than - Input should be greater than 0</code></pre>
+<p>Pydantic v2 compiles each model into a validator tree in pydantic-core (Rust) when the class is created, by the metaclass mechanism of Section 6.5. That is why validation is fast and why defining thousands of models costs start-up time. Strict mode (<code>model_config = ConfigDict(strict=True)</code>, or per field) disables coercion where it would hide client bugs; <code>pydantic-settings</code> applies the same validation to environment variables and configuration files, which turns a misconfigured deployment into a clear error at start-up instead of a crash at the first request.</p>
+</section>
+
+<section id="s-13-4">
+<h3><span class="num">13.4</span>Django, Flask and choosing a framework</h3>
+<p><b>Django</b> is the "batteries included" framework: an ORM with migrations, an admin interface generated from the models, authentication, forms, templates, sessions and a strong security baseline (CSRF protection, escaping, safe password hashing) out of the box. It has supported ASGI since 3.0, async views since 3.1 and an async ORM interface since 4.1, though much of its ecosystem is still synchronous. <b>Flask</b> is a minimal WSGI framework to which you add pieces. <b>FastAPI</b> is API-first, typed and async-first, and has become the default for new JSON APIs and ML model serving.</p>
+<table class="rows"><thead><tr><th>Situation</th><th>Usual choice</th></tr></thead>
+<tbody>
+<tr><th scope="row">Product with users, admin screens, a relational data model, a small team</th><td>Django (+ Django REST Framework or Django Ninja for APIs)</td></tr>
+<tr><th scope="row">JSON API or microservice, typed contracts, many concurrent I/O calls</th><td>FastAPI (or Litestar)</td></tr>
+<tr><th scope="row">ML model serving</th><td>FastAPI, or a dedicated server (Triton, vLLM, BentoML) behind it</td></tr>
+<tr><th scope="row">Small internal tool, existing Flask knowledge</th><td>Flask</td></tr>
+</tbody></table>
+<p>Whatever the framework, the production checklist is the same: timeouts on every outgoing call, connection pools sized against the database's limits, background work moved to a queue (Celery, RQ, Dramatiq, or a managed queue) rather than done inside a request, structured logs, metrics and traces through OpenTelemetry, and health endpoints for the orchestrator. The design of the distributed system around the service belongs to the backend system design chapter; the <a href="software-architecture.html#s-2-2">software architecture chapter</a> explains how to turn qualities such as latency into testable requirements.</p>
+<div class="box talk"><span class="box-title">Talk track</span><p>"WSGI is a synchronous call per request; ASGI makes the app a coroutine, so one worker's event loop can hold thousands of connections. We run several Uvicorn workers per machine for parallelism. FastAPI reads type hints to validate requests with Pydantic, whose core is in Rust, and to generate the OpenAPI spec. The classic bug is a blocking call inside an async endpoint; blocking code belongs in a plain def endpoint, which runs in a thread pool."</p></div>
+</section>
+</section>
+
+<section class="chapter" id="ch-14">
+<h2><span class="num">14</span>Profiling, testing and automation</h2>
+<p class="lead">Python's dynamism cuts both ways: it makes code quick to write and quick to break. The engineering practices around it, measuring before optimising, testing with pytest, static checks in CI and disciplined scripting, are what make Python codebases maintainable at scale.</p>
+
+<section id="s-14-1">
+<h3><span class="num">14.1</span>Profiling: find the hot spot before you touch anything</h3>
+<p>There are two kinds of profiler. A <b>deterministic</b> profiler such as the standard library's <code>cProfile</code> hooks every function call and return, so it counts calls exactly but adds overhead to each one, which inflates the apparent cost of small, frequently called functions. A <b>sampling</b> profiler interrupts the program many times per second and records the stack, which gives a statistically accurate picture with little overhead and can attach to a running production process. <b>py-spy</b> (written in Rust, reads the interpreter's memory from outside the process) and <b>Scalene</b> (which also separates time spent in Python from time in native code and reports memory) are the common choices; Linux <code>perf</code> can see Python function names since 3.12 when the interpreter runs with <code>-X perf</code>, and Python 3.15 adds a sampling profiler to the standard library (PEP 799).</p>
+<pre class="hl"><code class="language-bash">python -m cProfile -s cumulative pipeline.py | head -15      # deterministic, whole run
+py-spy record -o profile.svg --pid 4711                       # flame graph of a running service
+py-spy dump --pid 4711                                        # where is every thread right now?
+python -X importtime -c "import pandas" 2&gt;&amp;1 | sort -t'|' -k2 -n | tail   # slow imports</code></pre>
+<p>The cProfile output for the pure-Python aggregation in Section 10.5 showed 233,351 calls to <code>dict.get</code> accounting for 28 ms of the function's 74 ms: a hint that a <code>defaultdict</code> or, better, a vectorised group-by is the fix. Memory has its own tools: <code>tracemalloc</code> in the standard library (Section 3.3), memray for native allocations and flame graphs of memory, and <code>sys.getsizeof</code> only for single objects, since it does not follow references.</p>
+<div class="box why"><span class="box-title">Why it matters</span><p>Intuition about Python performance is unreliable because the costs are invisible in the source: an innocent-looking attribute access may be a property that queries a database, and an innocent-looking <code>in</code> may scan a list of 100,000 items. Ten minutes with a sampling profiler on a realistic workload routinely beats a day of guessing.</p></div>
+</section>
+
+<section id="s-14-2">
+<h3><span class="num">14.2</span>Testing with pytest</h3>
+<p><b>pytest</b> is the de facto standard test runner. Tests are plain functions whose names start with <code>test_</code>, and checks are plain <code>assert</code> statements: pytest installs an import hook that <b>rewrites</b> the assert statements in test modules so that a failure reports the values of both sides and the intermediate expressions, without special assertion methods. <b>Fixtures</b> provide setup and teardown by dependency injection: a test names a fixture as a parameter and pytest builds it (and its own fixtures) before the test, with a chosen scope (function, module, session) and cleanup after a <code>yield</code>. <b>Parametrisation</b> runs one test body over many inputs. The order service's tests:</p>
+<pre class="hl"><code class="language-python">import pytest
+from fastapi.testclient import TestClient
+from app import app, DB
+
+@pytest.fixture
+def client():
+    DB.clear()                                   # each test starts from an empty store
+    return TestClient(app)                       # calls the ASGI app in-process, no network
+
+def test_create_and_get(client):
+    r = client.post("/orders", json={"sku": "ABC-1234", "quantity": 3})
+    assert r.status_code == 201
+    assert client.get(f"/orders/{r.json()['id']}").json()["quantity"] == 3
+
+@pytest.mark.parametrize("payload", [
+    {"sku": "abc-1234", "quantity": 3},          # pattern
+    {"sku": "ABC-1234", "quantity": 0},          # gt=0
+    {"sku": "ABC-1234", "quantity": "many"},     # not an int
+])
+def test_rejects_bad_input(client, payload):
+    assert client.post("/orders", json=payload).status_code == 422
+
+def test_missing(client):
+    assert client.get("/orders/99").status_code == 404</code></pre>
+<p>Running <code>pytest -q</code> reported <code>5 passed in 1.29s</code>: the parametrised test counts as three. Shared fixtures go into <code>conftest.py</code>, which pytest discovers automatically. <code>monkeypatch</code> replaces attributes, environment variables and dictionary entries for one test and restores them afterwards; <code>unittest.mock</code> creates stand-in objects that record how they were called; <code>tmp_path</code> gives each test a fresh directory. Plugins add what the core lacks: pytest-asyncio or AnyIO's plugin for <code>async def</code> tests, pytest-cov for coverage, pytest-xdist to spread tests over cores, and Hypothesis for property-based tests (described in the <a href="software-quality.html#s-4-4">software quality chapter</a>).</p>
+<div class="box pitfall"><span class="box-title">Pitfall</span><p>Mocking where a name is <em>defined</em> instead of where it is <em>looked up</em> is the classic <code>unittest.mock</code> error. If <code>orders.py</code> does <code>from payments import charge</code>, the test must patch <code>orders.charge</code>, because <code>orders</code> holds its own reference to the function (Section 2.2: names are bindings). Heavy mocking is also a design signal: if a test needs ten patches, the code under test probably needs a parameter or a Protocol-typed dependency instead.</p></div>
+</section>
+
+<section id="s-14-3">
+<h3><span class="num">14.3</span>Static checks and code quality</h3>
+<p>Because nothing is checked until a line runs, Python teams lean on static tools that run in seconds. <b>ruff</b> (Rust, by the uv authors) replaced flake8, isort, pyupgrade and black-style formatting with one fast tool and hundreds of lint rules, from unused imports to <code>open()</code> without <code>with</code>. A type checker (Section 9.3) catches the wrong-type and maybe-<code>None</code> errors that cause most production exceptions. <b>pre-commit</b> runs these on each commit; CI runs them again, plus the tests on every supported Python version (with nox or tox, or a CI matrix calling <code>uv run --python 3.12 pytest</code>). Security scanners such as bandit and pip-audit look for risky calls and known-vulnerable dependencies.</p>
+</section>
+
+<section id="s-14-4">
+<h3><span class="num">14.4</span>Scripting and automation done well</h3>
+<p>Python is the default language for automation: build and release scripts, data migrations, log analysis, test harnesses and glue between tools. A few habits separate scripts that survive from scripts that become a liability. Use <code>pathlib.Path</code> rather than string concatenation for paths. Call other programs with <code>subprocess.run([...], check=True, capture_output=True, text=True, timeout=60)</code>, passing arguments as a list and never building a shell string from input (<code>shell=True</code> plus user data is a command-injection hole). Parse arguments with <code>argparse</code> or Typer, log with <code>logging</code> rather than print, exit with a non-zero status on failure, and put the logic in functions behind <code>if __name__ == "__main__":</code> so that tests can import them.</p>
+<p>For single-file scripts, PEP 723 <b>inline script metadata</b> removes the need for a project or a manually created environment: dependencies are declared in a comment block, and <code>uv run script.py</code> creates a cached environment with them on first use.</p>
+<pre class="hl"><code class="language-python"># /// script
+# requires-python = "&gt;=3.12"
+# dependencies = ["httpx", "rich"]
+# ///
+import httpx, rich
+rich.print(httpx.get("https://api.github.com/rate_limit", timeout=5).json()["rate"])</code></pre>
+<div class="box detail"><span class="box-title">In automotive</span><p>In automotive and embedded teams Python is rarely in the product but everywhere around it: code generators that turn ARXML or DBC files into C sources, test benches that drive CAN and diagnostic traffic (python-can, cantools, udsoncan), HIL test automation, log converters and the data pipelines that select and label recorded drive data. The same practices apply, with one extra rule: tools whose output ends up in a safety-relevant build must be versioned and reproducible like any other build tool, which in practice means pinned environments and lock files from Chapter 12.</p></div>
+<div class="box talk"><span class="box-title">Talk track</span><p>"I profile before optimising: py-spy on the running process for where the time goes, cProfile for exact call counts, tracemalloc or memray for memory. Tests use pytest with fixtures and parametrisation, mocks patched where names are looked up, and ruff, a type checker and the tests run in pre-commit and CI. Scripts use pathlib, subprocess with argument lists and check=True, and inline dependencies run with uv."</p></div>
+</section>
+</section>
+
+<section class="chapter" id="ch-cheat">
+<h2><span class="num">15</span>Cheat sheet</h2>
+<p class="lead">The numbers and one-sentence explanations worth carrying into a design review. All measurements are from this chapter's experiments on CPython 3.14.6 (x86-64, 4-core VM) unless marked otherwise.</p>
+<section id="s-15-1">
+<h3><span class="num">15.1</span>Numbers and facts</h3>
+<table class="rows"><thead><tr><th scope="col">Quantity</th><th scope="col">Value</th></tr></thead>
+<tbody>
+<tr><th scope="row">Object sizes (<code>sys.getsizeof</code>)</th><td>int 28 B, float 24 B, <code>object()</code> 16 B, empty list 56 B, empty tuple 48 B, empty dict 64 B, empty set 216 B</td></tr>
+<tr><th scope="row">10⁶ floats</th><td>list 32.4 MB (8.4 MB pointers + 24 MB objects); NumPy <code>float64</code> 8.0 MB</td></tr>
+<tr><th scope="row">Small-int cache</th><td>−5 … 256 shared; immortal since 3.12 (refcount reads 3,221,225,472)</td></tr>
+<tr><th scope="row">List growth</th><td>capacities 4, 8, 16, 24, 32, 40 …: about +12.5 % plus a constant; append amortised O(1)</td></tr>
+<tr><th scope="row">Cycle GC thresholds</th><td><code>(2000, 10, 10)</code>; young collection after 2,000 net container allocations</td></tr>
+<tr><th scope="row">pymalloc</th><td>objects ≤ 512 B, 32 size classes, 16 KiB pools, 1 MiB arenas</td></tr>
+<tr><th scope="row">Sum of 10⁶ ints</th><td>Python loop 20.4 ms, <code>sum()</code> 3.6 ms, NumPy 0.26 ms</td></tr>
+<tr><th scope="row">Basic operations</th><td>attribute load ≈ 8 ns, int add ≈ 9 ns, trivial coroutine await ≈ 58 ns, loop round trip ≈ 1.6 µs, pybind11 call ≈ 0.6 µs, thread start+join ≈ 80–100 µs</td></tr>
+<tr><th scope="row">GIL switch interval</th><td>5 ms (<code>sys.getswitchinterval()</code>)</td></tr>
+<tr><th scope="row">4 CPU-bound tasks on 4 cores</th><td>threads (GIL) 1.0×, processes 3.2×, threads on 3.14t 3.85×</td></tr>
+<tr><th scope="row">asyncio</th><td>1,000 × 0.2 s awaits in 0.21 s; 5 × blocking <code>time.sleep(0.2)</code> 1.00 s; with <code>to_thread</code> 0.20 s</td></tr>
+<tr><th scope="row">NumPy</th><td><code>2x+1</code> on 10⁶: list loop 54 ms, NumPy 2.06 ms; 4000² transpose copy 48 ms vs copy 25 ms</td></tr>
+<tr><th scope="row">1080p 3×3 blur</th><td>pure Python ≈ 2 s, naive C++ 18.5 ms, NumPy 4.8 ms, tuned C++ 2.3 ms</td></tr>
+<tr><th scope="row">2 M-row group-by</th><td>pure Python 122 ms, pandas 72 ms, Polars lazy 7 ms</td></tr>
+<tr><th scope="row">Milestones</th><td>3.11 adaptive interpreter (~25 % faster), zero-cost try, TaskGroup; 3.12 immortal objects, per-interpreter GIL, <code>def f[T]</code>; 3.13 experimental free-threading and JIT; 3.14 free-threading supported, lazy annotations, <code>concurrent.interpreters</code>, forkserver default on Linux</td></tr>
+</tbody></table>
+</section>
+<section id="s-15-2">
+<h3><span class="num">15.2</span>One sentence each</h3>
+<table class="rows"><thead><tr><th scope="col">Concept</th><th scope="col">In one sentence</th></tr></thead>
+<tbody>
+<tr><th scope="row">PyObject</th><td>Every value is a heap struct starting with a reference count and a type pointer; the type supplies every operation.</td></tr>
+<tr><th scope="row">Names</th><td>Variables are names bound to objects; assignment and argument passing copy references, never objects.</td></tr>
+<tr><th scope="row">Mutability</th><td>Only immutable (hashable) objects can be dict keys; mutating a shared object is visible to all its names.</td></tr>
+<tr><th scope="row">Reference counting</th><td>Frees objects the moment their count reaches zero; deterministic, but every update had to be protected, hence the GIL.</td></tr>
+<tr><th scope="row">Cycle collector</th><td>Subtracts references internal to the tracked containers; whatever has zero left and is unreachable from survivors is a garbage cycle.</td></tr>
+<tr><th scope="row">Bytecode</th><td>Each function compiles to stack-machine instructions run by ceval on a frame with fixed local slots.</td></tr>
+<tr><th scope="row">Adaptive interpreter</th><td>Instructions rewrite themselves into type-specialised forms guarded by cheap checks (PEP 659).</td></tr>
+<tr><th scope="row">Generator</th><td>A function whose frame suspends at <code>yield</code> and resumes on <code>next()</code>; the basis of lazy pipelines and of coroutines.</td></tr>
+<tr><th scope="row">Decorator</th><td><code>@d</code> on a definition means <code>f = d(f)</code>, run once when the definition executes.</td></tr>
+<tr><th scope="row">Context manager</th><td><code>__enter__</code>/<code>__exit__</code> guarantee cleanup on every exit path: Python's RAII.</td></tr>
+<tr><th scope="row">Descriptor</th><td>A class attribute with <code>__get__</code>; data descriptors beat the instance dict, which beats methods.</td></tr>
+<tr><th scope="row">Metaclass</th><td>The class of a class; it builds the class object when the class statement runs.</td></tr>
+<tr><th scope="row">GIL</th><td>One lock per interpreter that serialises Python bytecode; released during blocking I/O and by well-behaved C code.</td></tr>
+<tr><th scope="row">Free-threaded build</th><td>CPython without the GIL, using biased reference counting, per-object locks and mimalloc; supported since 3.14.</td></tr>
+<tr><th scope="row">asyncio</th><td>One thread runs many coroutines; each <code>await</code> on an unfinished future hands the thread back to the loop.</td></tr>
+<tr><th scope="row">Protocol</th><td>A structural interface: any class with the right methods satisfies it, without inheriting.</td></tr>
+<tr><th scope="row">Strides</th><td>Bytes to step per axis; slicing changes strides and offset, so it returns a view.</td></tr>
+<tr><th scope="row">Wheel</th><td>A zip ready to unpack into site-packages, tagged with Python version, ABI and platform.</td></tr>
+<tr><th scope="row">ASGI</th><td>The async server-application interface: the app is a coroutine taking scope, receive and send.</td></tr>
+</tbody></table>
+</section>
+</section>
+
+<section class="chapter interview" id="ch-interview">
+<h2><span class="num">Q</span>Self-check questions</h2>
+<section id="s-q-1">
+<h3><span class="num">Q.1</span>Core questions</h3>
+<details><summary>What is the difference between a list and a tuple?<span class="level">Basic</span></summary><div class="answer"><p>A list is mutable and stores its item pointers in a separate, over-allocated array so that appends are amortised O(1); a tuple is immutable, stores its pointers inline, is slightly smaller and faster to create, and is hashable if its items are, so it can be a dict key. Use tuples for fixed records and lists for collections that grow.</p></div></details>
+<details><summary>What is the difference between is and ==?<span class="level">Basic</span></summary><div class="answer"><p><code>is</code> tests identity (same object), <code>==</code> calls <code>__eq__</code> to compare values. Use <code>is</code> only for singletons such as <code>None</code>. Small-int caching (−5 to 256) and string interning make <code>is</code> on numbers or strings appear to work sometimes, which is exactly why it must not be relied on.</p></div></details>
+<details><summary>How are arguments passed in Python?<span class="level">Basic</span></summary><div class="answer"><p>By sharing: the parameter name is bound to the same object the caller passed. Mutating that object is visible to the caller; rebinding the parameter is not. It is neither copy semantics nor C++ reference semantics; think of copying a <code>shared_ptr</code>.</p></div></details>
+<details><summary>Why is a mutable default argument a bug?<span class="level">Basic</span></summary><div class="answer"><p>Defaults are evaluated once, when the <code>def</code> statement executes, and stored on the function object. A list default is therefore shared by every call that omits the argument and accumulates state. Use <code>None</code> and create the object inside the function.</p></div></details>
+<details><summary>How does Python manage memory?<span class="level">Intermediate</span></summary><div class="answer"><p>CPython uses reference counting, which frees an object as soon as its count reaches zero, plus a generational cycle collector for reference cycles that counting cannot free. Small objects come from the pymalloc allocator (pools in 1 MiB arenas), larger ones from malloc. Memory is returned to the OS only when whole arenas become empty, so RSS can stay high after a spike.</p></div></details>
+<details><summary>What is the GIL and why does it exist?<span class="level">Intermediate</span></summary><div class="answer"><p>A per-interpreter mutex that a thread must hold to execute Python bytecode. It exists because reference counts and the built-in containers are not thread-safe, and one lock made the interpreter and C extensions simple and single-threaded code fast. It is released during blocking I/O and by C code that opts to, so threads help with I/O but not with pure-Python computation.</p></div></details>
+<details><summary>When would you use threads, processes or asyncio?<span class="level">Intermediate</span></summary><div class="answer"><p>Threads for I/O-bound work with blocking libraries; asyncio for very many concurrent I/O operations with async libraries; processes for CPU-bound pure-Python work (each has its own GIL, at the cost of pickling and memory); and on the free-threaded 3.14t build, threads for CPU-bound work too if all extensions support it. Numeric work belongs in libraries that parallelise internally.</p></div></details>
+<details><summary>What is a generator, and why use one?<span class="level">Basic</span></summary><div class="answer"><p>A function containing <code>yield</code>; calling it returns an iterator whose frame suspends at each <code>yield</code> and resumes on <code>next()</code>. Generators produce values lazily, so a pipeline of them processes arbitrarily large inputs in constant memory and can represent infinite sequences.</p></div></details>
+<details><summary>How does a decorator work? Write one that times a function.<span class="level">Basic</span></summary><div class="answer"><p><code>@timed</code> above <code>def f</code> is <code>f = timed(f)</code>. A timer: <code>def timed(fn): @functools.wraps(fn) def w(*a, **k): t = time.perf_counter(); try: return fn(*a, **k) finally: log(fn.__name__, time.perf_counter() - t); return w</code>. <code>wraps</code> preserves the name, docstring and signature for tracebacks and frameworks.</p></div></details>
+<details><summary>What does the with statement do?<span class="level">Basic</span></summary><div class="answer"><p>It calls <code>__enter__</code>, runs the block, and always calls <code>__exit__</code> with the exception information (or <code>None</code>s), which may suppress the exception by returning true. It is the guaranteed-cleanup mechanism for files, locks and transactions, equivalent to RAII in C++.</p></div></details>
+<details><summary>What is a descriptor? Give examples.<span class="level">Advanced</span></summary><div class="answer"><p>An object stored on a class that defines <code>__get__</code> (and maybe <code>__set__</code>/<code>__delete__</code>) and so controls attribute access on instances. Functions (which produce bound methods), <code>property</code>, <code>classmethod</code>, <code>staticmethod</code>, <code>__slots__</code> members and ORM fields are all descriptors. Data descriptors take priority over the instance dict; non-data descriptors lose to it.</p></div></details>
+<details><summary>What is a metaclass, and when would you write one?<span class="level">Advanced</span></summary><div class="answer"><p>The class of a class (default <code>type</code>), which constructs the class object when the class statement runs. Frameworks use them to turn declarations into behaviour (Enum, ABCMeta, Django models, Pydantic). In application code, <code>__init_subclass__</code> or a class decorator almost always suffices.</p></div></details>
+<details><summary>What is the MRO and how does super() use it?<span class="level">Intermediate</span></summary><div class="answer"><p>The method resolution order is the C3 linearisation of a class and its bases (<code>Cls.__mro__</code>). <code>super()</code> returns a proxy that looks up the next class after the current one in the MRO of the instance's actual type, which is what makes cooperative multiple inheritance and mixins work.</p></div></details>
+<details><summary>Explain async/await.<span class="level">Intermediate</span></summary><div class="answer"><p><code>async def</code> creates coroutine functions whose calls return suspended coroutine objects. A Task drives a coroutine on the event loop; when it awaits something not yet ready, the task parks on a future and the loop runs other tasks, resuming it when the selector or a timer resolves the future. It is concurrency on one thread, not parallelism.</p></div></details>
+<details><summary>What is the difference between a view and a copy in NumPy?<span class="level">Intermediate</span></summary><div class="answer"><p>A view is a new array header (shape, strides, offset) over the same buffer; basic slicing returns views, so writes are shared. Advanced indexing with integer arrays or boolean masks returns a copy because no strides can describe an arbitrary selection. <code>np.shares_memory</code> tells you which you have.</p></div></details>
+<details><summary>Why is vectorised NumPy code faster than a Python loop?<span class="level">Basic</span></summary><div class="answer"><p>The loop runs in compiled C over a contiguous buffer of unboxed values: no bytecode dispatch, no type checks or reference counts per element, cache-friendly access and often SIMD. Measured: 2.06 ms versus 54 ms for <code>2x+1</code> over a million elements.</p></div></details>
+<details><summary>How would you expose a C++ library to Python?<span class="level">Intermediate</span></summary><div class="answer"><p>With pybind11 or nanobind: bind functions and classes, accept NumPy arrays through the buffer protocol to avoid copies, release the GIL around long C++ work, keep the API coarse-grained, manage lifetimes with return-value policies, build with scikit-build-core and CMake, and ship manylinux and macOS/Windows wheels from cibuildwheel (abi3 wheels with nanobind where possible).</p></div></details>
+<details><summary>What is a virtual environment, and what does it not isolate?<span class="level">Basic</span></summary><div class="answer"><p>A directory with its own site-packages and a <code>pyvenv.cfg</code>; the interpreter uses it when started from the venv's <code>bin/python</code>. It isolates installed Python packages only: the interpreter, the standard library, system libraries and environment variables are shared with the base installation.</p></div></details>
+<details><summary>What is the difference between a wheel and an sdist?<span class="level">Basic</span></summary><div class="answer"><p>A wheel is a built, ready-to-unpack archive tagged for Python version, ABI and platform; installing it runs no code. An sdist is source plus metadata that must be built on the installing machine, possibly needing a compiler. Pip falls back to the sdist when no wheel matches.</p></div></details>
+<details><summary>Why do applications need lock files if pyproject.toml lists dependencies?<span class="level">Intermediate</span></summary><div class="answer"><p><code>pyproject.toml</code> lists ranges of direct dependencies; a lock file records the exact resolved version and hash of every direct and transitive package, so every developer, CI run and container installs the identical set. Without one, a new release of a transitive dependency can break a deployment that changed nothing.</p></div></details>
+<details><summary>What is the difference between WSGI and ASGI?<span class="level">Intermediate</span></summary><div class="answer"><p>WSGI is a synchronous callable per request, so a worker is occupied for the request's whole duration. ASGI makes the application a coroutine receiving and sending events, so one worker's event loop can serve many concurrent requests and handle WebSockets and streaming.</p></div></details>
+<details><summary>In FastAPI, when do you write def and when async def endpoints?<span class="level">Intermediate</span></summary><div class="answer"><p><code>async def</code> when everything inside awaits non-blocking I/O; plain <code>def</code> when the code uses blocking libraries, because FastAPI runs <code>def</code> endpoints in a thread pool. A blocking call inside an <code>async def</code> endpoint freezes the event loop for all requests on that worker.</p></div></details>
+<details><summary>What does Pydantic do that a dataclass does not?<span class="level">Basic</span></summary><div class="answer"><p>It validates and parses input at run time from the type hints: coerces compatible values, enforces constraints, collects all errors with locations, serialises to and from JSON and produces JSON Schema. A dataclass only generates boilerplate methods and checks nothing at run time.</p></div></details>
+<details><summary>How do you profile a slow Python service in production?<span class="level">Intermediate</span></summary><div class="answer"><p>Attach a sampling profiler such as py-spy to the running process (<code>py-spy record</code> for a flame graph, <code>py-spy dump</code> for current stacks), confirm whether time is in Python, in native code or waiting, and only then optimise. Use cProfile for exact call counts in reproductions and tracemalloc or memray for memory growth.</p></div></details>
+<details><summary>How do pytest fixtures work?<span class="level">Basic</span></summary><div class="answer"><p>A fixture is a function decorated with <code>@pytest.fixture</code>; tests request it by naming it as a parameter, and pytest builds it (and the fixtures it depends on) before the test, caching it according to its scope and running code after its <code>yield</code> as teardown. Shared fixtures live in <code>conftest.py</code>.</p></div></details>
+<details><summary>What changed in the free-threaded build to make it safe without the GIL?<span class="level">Advanced</span></summary><div class="answer"><p>Biased reference counting (non-atomic counts for the owning thread, atomic shared counts for others), deferred and immortal counts for heavily shared objects, per-object locks for lists, dicts and sets with lock-free reads protected by quiescent-state reclamation, mimalloc as the allocator, and a thread-safe specialising interpreter. Extensions must be rebuilt (<code>cp314t</code>) and declare support, or the GIL is re-enabled.</p></div></details>
+</section>
+<section id="s-q-2">
+<h3><span class="num">Q.2</span>Why and what if</h3>
+<details><summary>Why can counter += 1 lose updates between threads even with the GIL?<span class="level">Why</span></summary><div class="answer"><p>The statement compiles to separate load, add and store instructions, and the GIL can be handed to another thread between them. Both threads can load the same old value. The GIL makes single instructions atomic, not statements; use a lock or avoid sharing.</p></div></details>
+<details><summary>Why does sys.getrefcount(x) return one more than you expect?<span class="level">Why</span></summary><div class="answer"><p>Passing <code>x</code> as the argument creates a temporary reference for the duration of the call, which is counted too.</p></div></details>
+<details><summary>Why does a service's memory not drop after a large request finishes?<span class="level">Why</span></summary><div class="answer"><p>pymalloc returns an arena to the OS only when all its blocks are free; a few surviving objects pin arenas, so freed memory stays in the process for reuse. That is fragmentation, not a leak; compare tracemalloc snapshots to check, and recycle workers if needed.</p></div></details>
+<details><summary>Why are local variables faster than globals in CPython?<span class="level">Why</span></summary><div class="answer"><p>Locals live in a fixed-size array in the frame and are accessed by index (<code>LOAD_FAST</code>); globals require dict lookups in the module and then builtins. Specialisation with cached dict versions has narrowed the gap since 3.11, but locals remain the cheapest.</p></div></details>
+<details><summary>What if a dict key object were mutated after insertion?<span class="level">What if</span></summary><div class="answer"><p>Its hash would change but the entry would stay in the slot chosen by the old hash, so lookups with the mutated key would probe the wrong slots and fail, while the entry stayed unreachable. This is why the built-in mutable containers are unhashable.</p></div></details>
+<details><summary>What if two objects reference each other and one defines __del__?<span class="level">What if</span></summary><div class="answer"><p>Since Python 3.4 (PEP 442) the cycle collector can still collect them: it calls the finalizers once and then frees the cycle if nothing was resurrected. Before 3.4 such cycles went to <code>gc.garbage</code> uncollected. Finalizer order within a cycle is unspecified, so <code>__del__</code> should not rely on other objects in the cycle.</p></div></details>
+<details><summary>What if you call an async def function without await?<span class="level">What if</span></summary><div class="answer"><p>You get a coroutine object and the body never runs; when the object is garbage-collected Python warns "coroutine ... was never awaited". To run it concurrently you must wrap it in a task (<code>create_task</code> or a TaskGroup) and keep a reference.</p></div></details>
+<details><summary>What if one endpoint in an async service does 300 ms of CPU-bound JSON processing?<span class="level">What if</span></summary><div class="answer"><p>Every other request on that worker's event loop is frozen for 300 ms, so tail latency rises for unrelated endpoints. Move the work to a process pool or a job queue, or to a plain <code>def</code> endpoint if it releases the GIL (otherwise threads still contend for the GIL), and add more worker processes.</p></div></details>
+<details><summary>Why does a[[0, 2]] return a copy but a[0:3:2] a view?<span class="level">Why</span></summary><div class="answer"><p>A slice is a regular pattern expressible as an offset and a stride per axis, so NumPy writes a new header over the same buffer. An index list can select any elements in any order, which no single stride can describe, so the values must be gathered into a new buffer.</p></div></details>
+<details><summary>What if you pass a transposed array to a C++ binding that requires C-contiguous input?<span class="level">What if</span></summary><div class="answer"><p>With <code>forcecast</code> pybind11 silently copies it into a temporary C-contiguous array (correct, but an extra O(n) cost and memory per call); without it the call raises a TypeError. Either convert once with <code>np.ascontiguousarray</code> or make the C++ code accept strides.</p></div></details>
+<details><summary>Why can a naive C++ loop be slower than NumPy?<span class="level">Why</span></summary><div class="answer"><p>NumPy's kernels are compiled, vectorised code over contiguous data. A naive C++ loop with per-element bounds checks and branches prevents SIMD and does more work per pixel, so it can lose (18.5 ms versus 4.8 ms in the blur example). Removing the branches from the interior made it 2.3 ms.</p></div></details>
+<details><summary>What if a free-threaded 3.14t process imports an old C extension?<span class="level">What if</span></summary><div class="answer"><p>If the extension does not declare free-threading support, CPython re-enables the GIL for the whole process and warns, so the program runs correctly but serially. Check <code>sys._is_gil_enabled()</code> after imports.</p></div></details>
+<details><summary>Why does cached_property not slow down repeated access, while property runs every time?<span class="level">Why</span></summary><div class="answer"><p><code>cached_property</code> is a non-data descriptor that stores the computed value in the instance dict, and the instance dict wins over non-data descriptors on later lookups. <code>property</code> is a data descriptor, which always wins over the instance dict, so its getter runs on every access.</p></div></details>
+<details><summary>What if your package's tests import a local file called random.py?<span class="level">What if</span></summary><div class="answer"><p>The script directory (or test root) is first on <code>sys.path</code>, so <code>import random</code> anywhere, including in the standard library, gets your file instead, often failing with confusing attribute errors. Rename it and avoid stdlib module names.</p></div></details>
+<details><summary>Why do processes, not threads, speed up CPU-bound Python on the default build, and what do they cost?<span class="level">Why</span></summary><div class="answer"><p>Each process has its own interpreter and GIL, so they run bytecode in parallel. The costs are pickling arguments and results through pipes, duplicated memory and imports per worker, and start-up time; the measured speedup was 3.2× on 4 cores, below the ideal 4×.</p></div></details>
+<details><summary>What if you mock payments.charge but the code under test did from payments import charge?<span class="level">What if</span></summary><div class="answer"><p>The test has no effect: the module under test holds its own name bound to the original function. Patch <code>orders.charge</code>, the name where it is looked up.</p></div></details>
+</section>
+</section>
+
+<section class="chapter" id="ch-glossary">
+<h2><span class="num">G</span>Glossary</h2>
+<dl class="glossary">
+<dt id="gl-abi3">abi3 (stable ABI)</dt><dd>A subset of the CPython C API whose binary interface stays fixed, so one compiled wheel works on all later CPython versions.</dd>
+<dt id="gl-asgi">ASGI</dt><dd>Asynchronous Server Gateway Interface: the interface where a web application is a coroutine <code>app(scope, receive, send)</code>.</dd>
+<dt id="gl-biased-rc">Biased reference counting</dt><dd>Free-threaded CPython's scheme of a non-atomic count for the owning thread plus an atomic count for other threads.</dd>
+<dt id="gl-broadcasting">Broadcasting</dt><dd>NumPy's rule for combining arrays of different shapes by stretching axes of size 1 with stride 0, without copying.</dd>
+<dt id="gl-buffer-protocol">Buffer protocol</dt><dd>The C-level interface that lets an object expose raw memory with shape and strides to other code without copying.</dd>
+<dt id="gl-bytecode">Bytecode</dt><dd>The instructions of CPython's stack machine, stored in code objects and executed by the eval loop.</dd>
+<dt id="gl-cell">Cell</dt><dd>An object holding a variable shared between a function and the closures defined inside it.</dd>
+<dt id="gl-code-object">Code object</dt><dd>The compiled form of a function, class body or module: bytecode plus constants, names and metadata.</dd>
+<dt id="gl-context-manager">Context manager</dt><dd>An object with <code>__enter__</code> and <code>__exit__</code> used by the <code>with</code> statement to guarantee cleanup.</dd>
+<dt id="gl-coroutine">Coroutine</dt><dd>The suspendable object returned by calling an <code>async def</code> function; driven by a Task on an event loop.</dd>
+<dt id="gl-cycle-collector">Cycle collector</dt><dd>CPython's generational garbage collector that finds groups of container objects referencing only each other.</dd>
+<dt id="gl-decorator">Decorator</dt><dd>A callable applied to a function or class at definition time, written <code>@d</code>, meaning <code>f = d(f)</code>.</dd>
+<dt id="gl-descriptor">Descriptor</dt><dd>A class attribute defining <code>__get__</code> (and optionally <code>__set__</code>/<code>__delete__</code>) that controls attribute access on instances.</dd>
+<dt id="gl-dtype">dtype</dt><dd>The element type of a NumPy array, such as <code>int32</code> or <code>float64</code>.</dd>
+<dt id="gl-eval-breaker">Eval breaker</dt><dd>A flag word the eval loop checks at backward jumps and function entries for signals, GIL drop requests and pending calls.</dd>
+<dt id="gl-event-loop">Event loop</dt><dd>The asyncio scheduler that runs ready callbacks and waits on the OS selector for I/O and timers.</dd>
+<dt id="gl-free-threaded">Free-threaded build</dt><dd>A CPython build without the GIL (<code>python3.14t</code>), experimental in 3.13 and supported in 3.14.</dd>
+<dt id="gl-frame">Frame</dt><dd>The activation record of a function call: local slots, value stack, instruction pointer and caller link.</dd>
+<dt id="gl-future">Future</dt><dd>An awaitable placeholder for a result that will be set later; tasks park on futures.</dd>
+<dt id="gl-generator">Generator</dt><dd>An iterator produced by a function containing <code>yield</code>, whose frame suspends between values.</dd>
+<dt id="gl-gil">GIL</dt><dd>The global interpreter lock: one mutex per interpreter that a thread must hold to execute Python bytecode.</dd>
+<dt id="gl-immortal">Immortal object</dt><dd>An object (None, small ints, interned strings) whose reference count is fixed and never updated, since 3.12.</dd>
+<dt id="gl-interning">Interning</dt><dd>Keeping one shared copy of equal strings so that comparisons and dict lookups can compare pointers.</dd>
+<dt id="gl-lock-file">Lock file</dt><dd>A file recording the exact resolved version and hash of every dependency, such as <code>uv.lock</code> or <code>pylock.toml</code>.</dd>
+<dt id="gl-manylinux">manylinux</dt><dd>The policy and platform tag for Linux wheels built against an old glibc so they run on most distributions.</dd>
+<dt id="gl-metaclass">Metaclass</dt><dd>The class of a class, which creates the class object when a class statement runs; <code>type</code> by default.</dd>
+<dt id="gl-mro">MRO</dt><dd>Method resolution order: the C3 linearisation of a class and its bases used for attribute lookup and <code>super()</code>.</dd>
+<dt id="gl-protocol">Protocol</dt><dd>A structural type: any class with matching methods satisfies it, without inheritance (PEP 544).</dd>
+<dt id="gl-pymalloc">pymalloc</dt><dd>CPython's allocator for objects up to 512 bytes, using 16 KiB pools inside 1 MiB arenas.</dd>
+<dt id="gl-pyproject">pyproject.toml</dt><dd>The standard project file declaring metadata, dependencies, entry points and the build backend.</dd>
+<dt id="gl-refcount">Reference count</dt><dd>The number of references to an object; the object is freed when it reaches zero.</dd>
+<dt id="gl-specialisation">Specialisation</dt><dd>The adaptive interpreter's rewriting of an instruction into a type-specific form protected by a guard.</dd>
+<dt id="gl-strides">Strides</dt><dd>For each axis of an array, the number of bytes to step to reach the next element along it.</dd>
+<dt id="gl-task">Task</dt><dd>An asyncio object that drives a coroutine step by step on the event loop.</dd>
+<dt id="gl-venv">Virtual environment</dt><dd>A directory with its own site-packages, selected by a <code>pyvenv.cfg</code> next to the interpreter link.</dd>
+<dt id="gl-view">View</dt><dd>A NumPy array sharing another array's buffer with its own shape, strides and offset.</dd>
+<dt id="gl-wheel">Wheel</dt><dd>A built distribution: a zip archive ready to unpack into site-packages, tagged for Python, ABI and platform.</dd>
+<dt id="gl-wsgi">WSGI</dt><dd>Web Server Gateway Interface: the synchronous interface where an application is <code>app(environ, start_response)</code>.</dd>
+</dl>
+</section>
+
+<section class="chapter" id="ch-reading">
+<h2><span class="num">R</span>Further reading</h2>
+<ul>
+<li>The Python documentation: "Data model", "Execution model", "The import system", and the "What's New" pages for 3.11 to 3.14, which explain each interpreter change in detail.</li>
+<li>CPython's internals documentation, <code>InternalDocs/</code> in the CPython repository (interpreter, frames, garbage collector, exception handling).</li>
+<li>PEP 659 (specialising adaptive interpreter), PEP 683 (immortal objects), PEP 703 and PEP 779 (free-threading), PEP 734 (multiple interpreters), PEP 649 (deferred annotations), PEP 544 (protocols), PEP 517/621/751 (build interface, project metadata, lock files), PEP 723 (inline script metadata).</li>
+<li>The free-threading guide at py-free-threading.github.io: compatibility status of popular packages and porting advice for extensions.</li>
+<li>Luciano Ramalho, <i>Fluent Python</i>, 2nd edition (O'Reilly): the data model, descriptors, metaclasses, generators and asyncio in depth.</li>
+<li>Anthony Shaw, <i>CPython Internals</i> (Real Python): a guided tour of the interpreter's source.</li>
+<li>NumPy documentation, "The N-dimensional array" and "Copies and views"; the Polars user guide on the lazy API and query optimisation.</li>
+<li>pybind11 and nanobind documentation (buffer protocol, return value policies, GIL); scikit-build-core and cibuildwheel documentation.</li>
+<li>The Python Packaging User Guide (packaging.python.org) and the uv documentation.</li>
+<li>FastAPI documentation ("Concurrency and async / await", "Dependencies"), Pydantic documentation, the Django documentation on async support.</li>
+<li>pytest documentation (fixtures, parametrisation, monkeypatch) and the py-spy, Scalene and memray READMEs.</li>
+<li>Experiments for this chapter: tools/write/python/experiments (internals.py: sizes, refcounts, bytecode and timings; gil_async.py: GIL, processes, free-threaded 3.14t and asyncio; numpy_bind.py and imgbind/: strides, vectorisation and the pybind11 blur; pipeline.py: pure Python vs pandas vs Polars and cProfile; service/: the FastAPI app, its pytest suite and Pydantic errors; cli_tool/: the uv-packaged csvstat; check_interactive.js: the models behind Figures 7.2 and 10.2; *_output.txt: the outputs quoted in the text).</li>
+</ul>
+</section>
+</main>
+</div>
+<script>
+<!--FIG:interactive-js-->
+</script>
+</body>
+</html>

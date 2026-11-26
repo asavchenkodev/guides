@@ -1,0 +1,27 @@
+# value of information (decide now vs spike); spike removes 3/4 of remaining doubt
+p=0.7 s=2 R=4: now=1.20 spike=2.30 breakeven=8.89 -> now
+p=0.7 s=2 R=26: now=7.80 spike=3.95 breakeven=8.89 -> spike
+p=0.9 s=2 R=26: now=2.60 spike=2.65 breakeven=26.67 -> now
+p=0.9 s=2 R=4: now=0.40 spike=2.10 breakeven=26.67 -> now
+p=0.6 s=1 R=10: now=4.00 spike=2.00 breakeven=3.33 -> spike
+p=0.8 s=3 R=52: now=10.40 spike=5.60 breakeven=20.00 -> spike
+# review queue M/M/c, 8 h day
+n=6/day m=30 share=0.5 c=1: rho=0.75 wq=3.00 h (180.00 min) service=1.00 h pwait=0.75
+n=6/day m=30 share=0.5 c=2: rho=0.38 wq=0.16 h (9.82 min) service=1.00 h pwait=0.20
+n=7/day m=30 share=0.5 c=1: rho=0.88 wq=7.00 h (420.00 min) service=1.00 h pwait=0.88
+n=7.5/day m=30 share=0.5 c=1: rho=0.94 wq=15.00 h (900.00 min) service=1.00 h pwait=0.94
+n=4/day m=30 share=0.5 c=1: rho=0.50 wq=1.00 h (60.00 min) service=1.00 h pwait=0.50
+n=6/day m=30 share=0.5 c=3: rho=0.25 wq=0.02 h (1.18 min) service=1.00 h pwait=0.04
+n=6/day m=20 share=0.5 c=1: rho=0.50 wq=0.67 h (40.00 min) service=0.67 h pwait=0.50
+# M/M/1 wait / service time = rho/(1-rho)
+rho=0.5: Wq/S=1.00
+rho=0.7: Wq/S=2.33
+rho=0.8: Wq/S=4.00
+rho=0.9: Wq/S=9.00
+rho=0.95: Wq/S=19.00
+# Brooks: communication paths n(n-1)/2
+n=3: 3
+n=5: 10
+n=8: 28
+n=10: 45
+n=15: 105

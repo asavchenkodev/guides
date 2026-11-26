@@ -1,0 +1,52 @@
+ddim uncond 1 in=100% off=100% spread=2.91
+ddim uncond 2 in=100% off=74% spread=2.73
+ddim uncond 3 in=100% off=39% spread=2.08
+ddim uncond 5 in=100% off=16% spread=1.33
+ddim uncond 10 in=100% off=3% spread=0.88
+ddim uncond 20 in=100% off=3% spread=0.91
+ddim uncond 50 in=100% off=2% spread=0.97
+ddim uncond 100 in=100% off=2% spread=0.99
+ddpm uncond 1 in=100% off=100% spread=2.91
+ddpm uncond 2 in=100% off=74% spread=2.72
+ddpm uncond 3 in=100% off=42% spread=2.17
+ddpm uncond 5 in=100% off=17% spread=1.43
+ddpm uncond 10 in=100% off=5% spread=0.92
+ddpm uncond 20 in=100% off=1% spread=0.82
+ddpm uncond 50 in=100% off=1% spread=0.88
+ddpm uncond 100 in=100% off=1% spread=0.89
+flow uncond 1 in=100% off=100% spread=2.91
+flow uncond 2 in=100% off=28% spread=1.83
+flow uncond 3 in=100% off=12% spread=1.17
+flow uncond 5 in=100% off=2% spread=0.95
+flow uncond 10 in=100% off=1% spread=0.96
+flow uncond 20 in=100% off=3% spread=0.99
+flow uncond 50 in=100% off=2% spread=1.01
+flow uncond 100 in=100% off=2% spread=1.01
+ddim 50 steps class A w=0 in=50% off=2% spread=3.28
+ddim 50 steps class A w=1 in=99% off=1% spread=0.94
+ddim 50 steps class A w=2 in=100% off=1% spread=0.91
+ddim 50 steps class A w=3 in=100% off=0% spread=0.99
+ddim 50 steps class A w=5 in=100% off=2% spread=1.27
+ddim 50 steps class A w=7.5 in=100% off=4% spread=1.57
+ddim 50 steps class B w=1 in=100% off=2% spread=0.98
+ddim 50 steps class B w=3 in=100% off=1% spread=1.10
+ddim 50 steps class B w=7.5 in=100% off=8% spread=1.74
+a4 fix336 238x336 tokens 576 font 4.0 one 336 px image, 24 x 24 patches of 14 px
+a4 fix448 317x448 tokens 256 font 5.3 one 448 px image, 32 x 32 patches, 2 x 2 merged
+a4 anyres 475x672 tokens 2880 font 8.0 2 x 2 tiles of 336 px + thumbnail, 576 tokens each
+a4 tiles448 896x1344 tokens 1792 font 16.0 2 x 3 tiles of 448 px + thumbnail, 256 tokens each
+a4 native 840x1176 tokens 1260 font 14.0 30 x 42 tokens, one per 28 x 28 px
+phone fix336 155x336 tokens 576 font 6.7 one 336 px image, 24 x 24 patches of 14 px
+phone fix448 207x448 tokens 256 font 8.9 one 448 px image, 32 x 32 patches, 2 x 2 merged
+phone anyres 336x728 tokens 2304 font 14.5 1 x 3 tiles of 336 px + thumbnail, 576 tokens each
+phone tiles448 896x1792 tokens 2304 font 35.8 2 x 4 tiles of 448 px + thumbnail, 256 tokens each
+phone native 672x1484 tokens 1272 font 29.6 24 x 53 tokens, one per 28 x 28 px
+desk fix336 336x189 tokens 576 font 1.7 one 336 px image, 24 x 24 patches of 14 px
+desk fix448 448x252 tokens 256 font 2.3 one 448 px image, 32 x 32 patches, 2 x 2 merged
+desk anyres 672x378 tokens 2880 font 3.4 2 x 2 tiles of 336 px + thumbnail, 576 tokens each
+desk tiles448 1792x896 tokens 2304 font 8.1 4 x 2 tiles of 448 px + thumbnail, 256 tokens each
+desk native 1316x728 tokens 1222 font 6.6 47 x 26 tokens, one per 28 x 28 px
+a4 native budget 256 364x532 247 6.3
+a4 native budget 1280 840x1176 1260 14.0
+a4 native budget 4096 1484x2128 4028 25.3
+a4 native budget 16384 2492x3500 11125 41.6

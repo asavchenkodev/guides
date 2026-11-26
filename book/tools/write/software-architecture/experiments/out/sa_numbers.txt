@@ -1,0 +1,80 @@
+== frame sizes
+surround RAW12 4.42 MB, NV12 4.42 MB, tensor 0.98 MB
+front    RAW12 12.44 MB, NV12 12.44 MB, tensor 2.70 MB
+
+== memory budget (MB)
+  Raw capture rings, 3 per camera                          90.4
+  NV12 frame pools, 6 per camera                          180.8
+  Network input tensors, double-buffered                   13.3
+  NPU weights (surround 25 MB, front 40 MB)                65.0
+  NPU activation workspace (60 + 90 MB)                   150.0
+  Display framebuffers 1920x720 RGBA, triple               16.6
+  3D car model, textures, overlay assets                   64.0
+  Surround-view meshes and blend masks                     24.0
+  Recording ring: 10 s, H.265 (4 x 8 + 20 Mbit/s)          65.0
+  Object lists, tracks, maps, logs                         32.0
+  pipeline total                                          701.1
+  OS, middleware, services, page cache                   1500.0
+  allocated                                              2201.1  of 8192 MB -> 27 % ; headroom 5991 MB
+
+== DDR bandwidth (GB/s at 30 fps)
+  surround pixels (6 passes over 4 x 4.4 MB)                       3.42
+  front pixels (5 passes over 12.4 MB)                             2.03
+  NPU surround: weights 25 MB + activation spill 40 MB per batch   1.95
+  NPU front: weights 40 MB + activation spill 60 MB                3.00
+  GPU render: textures, overdraw, 3D car (estimate)                2.00
+  display: framebuffer write 30 Hz + scan-out 60 Hz                0.50
+  CPU, OS, middleware (estimate)                                   2.00
+  total                                                           14.90  = 29 % of 51.2 GB/s peak
+  NPU weights+spill share of total: 33 %; unbatched surround (4 x 65 MB): 7.8 GB/s
+
+== perception budget (ms), exposure to object list on Ethernet: typical / worst
+  Exposure + readout (mid-exposure to last line)               27.0   37.0
+  Capture, ISP                                                  7.5   10.0
+  Wait for the batch (4 cameras, sync window)                   4.0    8.0
+  Pre-processing (GPU)                                          3.0    5.0
+  Inference, batch of 4 (NPU)                                  18.0   24.0
+  Post-processing, NMS (CPU pool)                               3.0    6.0
+  Tracking and fusion of cameras                                2.0    3.0
+  Serialise, publish (SOME/IP), switch                          1.0    2.0
+  total                                                        65.5   95.0   requirement 100 ms p99 -> margin 5 ms
+
+== M/M/1 mean time in system / service time = 1/(1-rho)
+  utilisation 0.50:   2.0 x
+  utilisation 0.70:   3.3 x
+  utilisation 0.80:   5.0 x
+  utilisation 0.90:  10.0 x
+  utilisation 0.95:  20.0 x
+
+== Liu-Layland bound n(2^(1/n)-1)
+  n= 1: 1.000
+  n= 2: 0.828
+  n= 3: 0.780
+  n= 4: 0.757
+  n= 5: 0.743
+  n=10: 0.718
+
+== retry amplification: expected calls reaching the bottom per top request
+  p_fail=0.01 attempts/layer=3 layers=1: load x  1.01, end failure 0.0000
+  p_fail=0.01 attempts/layer=3 layers=3: load x  1.01, end failure 0.0000
+  p_fail=0.01 attempts/layer=4 layers=4: load x  1.01, end failure 0.0000
+  p_fail=0.50 attempts/layer=3 layers=1: load x  1.75, end failure 0.1250
+  p_fail=0.50 attempts/layer=3 layers=3: load x  2.00, end failure 0.0000
+  p_fail=0.50 attempts/layer=4 layers=4: load x  2.00, end failure 0.0000
+  p_fail=0.90 attempts/layer=3 layers=1: load x  2.71, end failure 0.7290
+  p_fail=0.90 attempts/layer=3 layers=3: load x  9.42, end failure 0.0581
+  p_fail=0.90 attempts/layer=4 layers=4: load x 10.00, end failure 0.0000
+  p_fail=1.00 attempts/layer=3 layers=1: load x  3.00, end failure 1.0000
+  p_fail=1.00 attempts/layer=3 layers=3: load x 27.00, end failure 1.0000
+  p_fail=1.00 attempts/layer=4 layers=4: load x256.00, end failure 1.0000
+
+== availability
+  99.000 %:    87.66 h/year =   5259.6 min/year
+  99.900 %:     8.77 h/year =    526.0 min/year
+  99.990 %:     0.88 h/year =     52.6 min/year
+  99.999 %:     0.09 h/year =      5.3 min/year
+  three in series at 99.9 %: 99.70 %; two in parallel: 99.9999 %
+  restart of a 300 ms process at 30 fps loses 9 frames
+
+== object list message
+  64 objects -> 2840 bytes per message, 0.68 Mbit/s at 30 Hz

@@ -1,0 +1,36 @@
+{
+ "YOLO11n": {
+  "ms_total": 44.6,
+  "pre": 1.7,
+  "infer": 37.6,
+  "post": 0.9,
+  "n": 8,
+  "classes": {
+   "car": 1,
+   "person": 7
+  }
+ },
+ "YOLO26n": {
+  "ms_total": 39.1,
+  "pre": 1.4,
+  "infer": 31.4,
+  "post": 0.9,
+  "n": 7,
+  "classes": {
+   "car": 1,
+   "person": 6
+  }
+ },
+ "RT-DETR-L": {
+  "ms_total": 509.4,
+  "pre": 1.6,
+  "infer": 549.2,
+  "post": 0.3,
+  "n": 23,
+  "classes": {
+   "car": 4,
+   "person": 18,
+   "truck": 1
+  }
+ }
+}

@@ -1,0 +1,16 @@
+algorithms in tuning file: 16 black_level, lux, dpc, noise, geq, denoise, awb, nn.awb, agc, alsc, contrast, ccm, cac, sharpen, hdr, sync
+black_level (16-bit): 4096
+noise: {'reference_constant': 0, 'reference_slope': 3.759}  geq: {'offset': 208, 'slope': 0.00264}
+lux: {'reference_shutter_speed': 10000, 'reference_gain': 1.0, 'reference_aperture': 1.0, 'reference_lux': 1000, 'reference_Y': 7743}
+awb ct_curve (CT, r, b): [(2856.0, 1.0544, 0.4892), (4000.0, 0.8692, 0.5816), (5003.0, 0.6648, 0.7852), (6504.0, 0.5801, 0.9205)]
+alsc: luminance_strength 0.8, luminance table 1024 cells, max gain 1.948; Cr tables [(2856, 1.098), (4000, 1.097), (5003, 1.097), (6504, 1.098)] Cb tables [(2856, 1.088), (4000, 1.091), (5003, 1.088), (6504, 1.086)]
+ccm 2856 [1.619, -0.501, -0.118, -0.27, 1.521, -0.252, 0.113, -0.716, 1.603]
+ccm 4000 [1.676, -0.612, -0.064, -0.249, 1.475, -0.226, 0.013, -0.436, 1.423]
+ccm 5003 [1.672, -0.582, -0.091, -0.202, 1.636, -0.434, 0.025, -0.483, 1.458]
+ccm 6504 [1.725, -0.623, -0.101, -0.188, 1.712, -0.524, 0.006, -0.423, 1.417]
+ccm 2856 K: mean dE 22.9 -> 2.05, max 37.1 -> 5.95
+ccm 4000 K: mean dE 25.1 -> 1.85, max 34.4 -> 4.64
+ccm 5003 K: mean dE 23.0 -> 1.40, max 32.8 -> 2.84
+ccm 6504 K: mean dE 23.8 -> 1.27, max 36.9 -> 3.20
+Gamma curve vs sRGB: RMS 9.00 / max 14.42 (8-bit code)
+End-to-end tone vs sRGB: RMS 11.42 / max 17.48 (8-bit code)

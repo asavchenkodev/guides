@@ -1,0 +1,51 @@
+== 2.2 Goldberg: floating point
+0.1+0.2 = 0.30000000000000004  == 0.3 ? False
+exact value stored for 0.1: 0.100000000000000005551115123126
+double spacing (ulp) at 1: 2.220e-16
+double spacing (ulp) at 1000: 1.137e-13
+double spacing (ulp) at 1e+08: 1.490e-08
+double spacing (ulp) at 1e+16: 2.000e+00
+float32: 16777216+1 = 16777216.0 (2^24, next float is 16777218)
+sum of 1e7 x 0.1 in float32: sequential 1087937.0, pairwise 1000000.1, exact 1000000
+(1-cos x)/x^2 at x=1e-8: 0.0  stable 2 sin^2(x/2)/x^2: 0.5
+
+== 5.2 RANSAC iterations N = log(1-p)/log(1-w^s), p=0.99
+s=2: w=0.9 3, w=0.7 7, w=0.5 17, w=0.3 49
+s=4: w=0.9 5, w=0.7 17, w=0.5 72, w=0.3 567
+s=7: w=0.9 8, w=0.7 54, w=0.5 588, w=0.3 21055
+s=8: w=0.9 9, w=0.7 78, w=0.5 1177, w=0.3 70188
+
+== 7.3 attention: toy example
+scores [[1.  0.  0.5]] weights [[0.506 0.186 0.307]] output [[0.66 0.34]]
+random q,k with unit-variance entries, 16 keys: mean max softmax weight (unscaled vs /sqrt(d))
+d=4: std(q.k)=2, unscaled max weight 0.435, scaled 0.241
+d=16: std(q.k)=4, unscaled max weight 0.684, scaled 0.243
+d=64: std(q.k)=8, unscaled max weight 0.840, scaled 0.245
+d=256: std(q.k)=16, unscaled max weight 0.923, scaled 0.250
+d=1024: std(q.k)=32, unscaled max weight 0.964, scaled 0.245
+
+== 7.6 scaling laws
+Gopher 280B x 300B tokens: C=5.04e+23; Chinchilla 70B x 1.4T: C=5.88e+23
+GPT-3 compute 3.14e+23: D=20N rule -> N=51B params, D=1023B tokens (GPT-3 used 175B, 300B)
+C=1e+21: Chinchilla N_opt=2.9B, D_opt=58B
+C=1e+23: Chinchilla N_opt=28.9B, D_opt=577B
+C=1e+25: Chinchilla N_opt=288.7B, D_opt=5774B
+
+== 8.2 LoRA
+d=4096 r=8: full 16,777,216 params, LoRA 65,536 = 0.39%
+
+== 8.3 FlashAttention memory of the score matrix (fp16, one head)
+N=2048: N^2 x 2 bytes = 8 MiB
+N=8192: N^2 x 2 bytes = 128 MiB
+N=32768: N^2 x 2 bytes = 2048 MiB
+
+== 3.1 Shannon
+binary symmetric channel p=0.01: capacity 0.919 bit/use
+binary symmetric channel p=0.11: capacity 0.500 bit/use
+binary symmetric channel p=0.5: capacity 0.000 bit/use
+entropy of fair coin 1 bit; of a die 2.585 bits
+
+== 4.7 Dynamo quorum
+N=3 R=2 W=2: R+W>N True
+N=3 R=1 W=3: R+W>N True
+N=3 R=1 W=1: R+W>N False

@@ -1,0 +1,36 @@
+<section class="chapter" id="ch-glossary">
+<h2><span class="num">G</span>Glossary</h2>
+<dl class="glossary">
+<dt id="gl-airy-disc">Airy disc</dt><dd>The diffraction pattern of a point through a circular aperture; its central spot is about 2.44 λ N wide, the floor on blur when stopping down.</dd>
+<dt id="gl-aperture-stop">Aperture stop</dt><dd>The opening inside the lens that limits the cone of light from each object point; its image seen from the front is the entrance pupil.</dd>
+<dt id="gl-back-focal-distance">Back focal distance</dt><dd>Distance from the last lens surface to the image plane; with the mount's flange distance it decides whether a lens can focus on a given camera.</dd>
+<dt id="gl-blur-circle">Blur circle (circle of confusion)</dt><dd>The disc a defocused point makes on the sensor, c = D |v′ − v| / v′; the acceptable limit c<sub>max</sub> defines depth of field.</dd>
+<dt id="gl-chief-ray-angle">Chief ray angle (CRA)</dt><dd>Angle at the sensor of the ray through the centre of the aperture stop; must match the microlens design of the sensor or corners lose light and colour.</dd>
+<dt id="gl-chromatic-aberration">Chromatic aberration</dt><dd>Wavelength-dependent focus (longitudinal) or magnification (lateral), caused by the dispersion of glass; shows as colour fringes.</dd>
+<dt id="gl-crop-factor">Crop factor</dt><dd>Ratio of the full-frame diagonal (43.3 mm) to a sensor's diagonal; multiplies f to give the 35 mm equivalent focal length.</dd>
+<dt id="gl-depth-of-field">Depth of field (DoF)</dt><dd>Range of object distances whose blur stays below c<sub>max</sub>; grows with N and focus distance, shrinks with f².</dd>
+<dt id="gl-depth-of-focus">Depth of focus</dt><dd>The image-side tolerance: how far the sensor may move from the image plane, about ±N c<sub>max</sub>.</dd>
+<dt id="gl-distortion">Distortion</dt><dd>Geometric displacement of image points from the ideal projection (radial barrel or pincushion, tangential from decentred elements); removable by calibration.</dd>
+<dt id="gl-entrance-pupil">Entrance pupil</dt><dd>The image of the aperture stop seen from object space; its centre is the camera's centre of projection, and in fisheyes it moves with field angle.</dd>
+<dt id="gl-equidistant">Equidistant projection</dt><dd>Fisheye mapping r = f θ with uniform pixels per degree; the base of most fisheye calibration models.</dd>
+<dt id="gl-f-number">f-number (N)</dt><dd>Focal length divided by entrance-pupil diameter; irradiance scales with 1/N², one stop is a factor √2 in N.</dd>
+<dt id="gl-field-curvature">Field curvature</dt><dd>The surface of best focus is curved rather than flat, so centre and corners are not sharp at the same sensor position.</dd>
+<dt id="gl-fov">Field of view (FOV)</dt><dd>Angular extent recorded by the sensor, 2 arctan(w/2f) for a rectilinear lens; quoted horizontally, vertically or diagonally.</dd>
+<dt id="gl-fisheye">Fisheye lens</dt><dd>A lens with a deliberately non-rectilinear mapping r = f g(θ) that stays finite at 90°, so 180° or more fits on the sensor.</dd>
+<dt id="gl-focal-length">Focal length</dt><dd>Distance behind a thin lens (or its rear principal plane) at which parallel rays meet; sets magnification and, with the sensor size, the FOV.</dd>
+<dt id="gl-focus-breathing">Focus breathing</dt><dd>Change of field of view when focusing, because the image distance v rather than f sets the angle the sensor subtends.</dd>
+<dt id="gl-gsd">Ground sample distance (GSD)</dt><dd>Size of the scene patch one pixel covers at distance Z, p Z / f; decides whether a feature has enough pixels.</dd>
+<dt id="gl-hyperfocal">Hyperfocal distance</dt><dd>Focus distance H = f²/(N c<sub>max</sub>) + f at which the sharp zone just reaches infinity; focused there, everything from H/2 on is sharp.</dd>
+<dt id="gl-image-circle">Image circle</dt><dd>The usable circular image a lens projects; the sensor must fit inside it, or a fisheye's circle is deliberately placed inside the sensor.</dd>
+<dt id="gl-mtf">Modulation transfer function (MTF)</dt><dd>Contrast transferred versus spatial frequency; MTF50 is the frequency where contrast falls to half, measured with slanted-edge targets.</dd>
+<dt id="gl-nyquist">Nyquist frequency</dt><dd>Highest spatial frequency a sensor can sample without aliasing, 1/(2p); about 167 lp/mm for 3 µm pixels.</dd>
+<dt id="gl-pixel-focal-length">Pixel focal length (f<sub>x</sub>, f<sub>y</sub>)</dt><dd>Focal length in pixel units, f/p; the number calibration reports and the one projection formulas use.</dd>
+<dt id="gl-pixel-pitch">Pixel pitch</dt><dd>Centre-to-centre distance of photosites; with the pixel count it gives the sensor's physical size.</dd>
+<dt id="gl-principal-point">Principal point</dt><dd>Pixel where the optical axis meets the sensor, (c<sub>x</sub>, c<sub>y</sub>); shifts when the image is cropped.</dd>
+<dt id="gl-rectilinear">Rectilinear lens</dt><dd>A lens that follows r = f tan θ and keeps straight lines straight; cannot reach 180°.</dd>
+<dt id="gl-stereographic">Stereographic projection</dt><dd>Fisheye mapping r = 2f tan(θ/2); conformal, so local shapes look natural, and often close to surround-view lenses.</dd>
+<dt id="gl-telecentric">Telecentric lens</dt><dd>Lens with the stop at a focal point so chief rays are parallel to the axis and magnification does not change with object distance.</dd>
+<dt id="gl-thin-lens">Thin-lens equation</dt><dd>1/f = 1/u + 1/v: links object distance, image distance and focal length; the basis of focus and depth-of-field formulas.</dd>
+<dt id="gl-vignetting">Vignetting</dt><dd>Brightness falloff towards the corners from mechanical clipping, pupil geometry and the cos⁴ law; corrected by flat-field gain.</dd>
+</dl>
+</section>

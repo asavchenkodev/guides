@@ -1,0 +1,12 @@
+display order, first 34 frames: IBBBPBBBPBBBPBBBPBBBPBBBPBBBPPIBBB
+  I: n=6 mean 31.7 kB
+  P: n=48 mean 11.2 kB
+  B: n=126 mean 5.0 kB
+decode order (display index of each packet): [0, 4, 2, 1, 3, 8, 6, 5, 7, 12]
+crf23    total   1788 kbit/s  max frame  33.6 kB  median  5.9 kB  PSNR mean 41.53 min 40.70 (frames 88-96: 41.4 41.2 42.8 41.6 41.6 41.4 41.9 41.5 41.8)
+cbr_idr  total   1500 kbit/s  max frame   9.4 kB  median  6.3 kB  PSNR mean 37.32 min 33.84 (frames 88-96: 37.8 37.9 34.8 35.3 35.7 36.2 36.5 36.8 36.9)
+cbr_ir   total   1500 kbit/s  max frame   8.9 kB  median  6.3 kB  PSNR mean 37.41 min 33.42 (frames 88-96: 36.9 37.1 33.4 34.5 35.3 35.6 36.1 36.2 36.7)
+idr60  1085 slices, dropped 10; clean PSNR 39.64, lossy mean 34.04 min 26.77; frames >1 dB worse: 166 of 180; avg slices/frame 6.0
+idr15  1117 slices, dropped 11; clean PSNR 39.05, lossy mean 35.90 min 21.93; frames >1 dB worse: 72 of 180; avg slices/frame 6.2
+ir60   1088 slices, dropped 10; clean PSNR 39.45, lossy mean 33.97 min 29.23; frames >1 dB worse: 176 of 180; avg slices/frame 6.0
+ir15   1144 slices, dropped 11; clean PSNR 38.71, lossy mean 37.31 min 31.49; frames >1 dB worse: 72 of 180; avg slices/frame 6.4

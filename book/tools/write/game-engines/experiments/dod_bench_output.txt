@@ -1,0 +1,8 @@
+sizeof(Particle)=112 sizeof(Fat)=104 sizeof(Hot)=24 N=2000000
+move 2000000 entities (best of 20):
+  OOP heap+virtual, shuffled :   48.79 ms  24.39 ns/entity
+  AoS fat struct (104 B)     :   21.12 ms  10.56 ns/entity
+  AoS hot struct ( 24 B)     :    3.36 ms   1.68 ns/entity
+  SoA float arrays           :    2.64 ms   1.32 ns/entity
+churn new/delete : 46.74 ms for 3000000 spawn+despawn (15.6 ns each)
+churn pool       : 11.27 ms for 3000000 spawn+despawn (3.8 ns each)

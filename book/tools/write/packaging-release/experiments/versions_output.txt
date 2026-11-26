@@ -1,0 +1,9 @@
+a vs b                     dpkg   rpm    PEP440   SemVer  
+1.0.0-rc.1 vs 1.0.0        >      >      <        <       
+1.0~rc1 vs 1.0             <      <      invalid  invalid 
+1.0rc1 vs 1.0              >      >      <        invalid 
+1.10.0 vs 1.9.0            >      >      >        >       
+1.0.0-alpha.10 vs 1.0.0-alpha.2 >      >      >        >       
+1.0.0+build.5 vs 1.0.0     >      >      >        =       
+2:1.0 vs 3.0               >      >      invalid  invalid 
+1.0-1 vs 1.0-1ubuntu1      <      <      invalid  invalid 

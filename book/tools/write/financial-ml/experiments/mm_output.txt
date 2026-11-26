@@ -1,0 +1,5 @@
+inventory-skewed (AS)    avg spread 1.49  profit mean  65.03 sd  6.45  final q mean -0.07 sd 2.99  intraday |q| sd 1.31
+symmetric, same spread   avg spread 1.49  profit mean  68.33 sd 13.01  final q mean -0.23 sd 8.66  intraday |q| sd 3.23
+markout uninformed n= 19594 +0:+2.00c +1:+2.00c +2:+2.00c +5:+2.00c +10:+2.00c +20:+1.97c +40:+1.95c +60:+1.94c
+markout informed   n=  4039 +0:+2.00c +1:+1.50c +2:+1.01c +5:-0.48c +10:-2.96c +20:-2.94c +40:-2.94c +60:-3.01c
+markout all fills          +0:+2.00c +1:+1.91c +2:+1.83c +5:+1.58c +10:+1.15c +20:+1.13c +40:+1.12c +60:+1.10c

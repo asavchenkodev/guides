@@ -1,0 +1,16 @@
+walk 500 normal: levels 1 vwap 100.0100 slip 1.00 bp (half-spread 1.00) newAsk 100.01 unfilled 0
+walk 2000 normal: levels 2 vwap 100.0160 slip 1.60 bp (half-spread 1.00) newAsk 100.03 unfilled 0
+walk 5000 normal: levels 4 vwap 100.0274 slip 2.74 bp (half-spread 1.00) newAsk 100.04 unfilled 0
+walk 10000 normal: levels 6 vwap 100.0402 slip 4.02 bp (half-spread 1.00) newAsk 100.06 unfilled 0
+walk 5000 thin: levels 8 vwap 100.0555 slip 5.55 bp (half-spread 1.00) newAsk null unfilled 375
+walk 3000 thin: levels 7 vwap 100.0443 slip 4.43 bp (half-spread 1.00) newAsk 100.07 unfilled 0
+AS {"q":0,"gamma":0.1,"sigma":2,"tau":1}: r 100.00 spread 1.69 bid 99.15 ask 100.85 lb 39.4 la 39.4
+AS {"q":5,"gamma":0.1,"sigma":2,"tau":1}: r 98.00 spread 1.69 bid 97.15 ask 98.85 lb 2.0 la 791.2
+AS {"q":5,"gamma":0.1,"sigma":2,"tau":0.1}: r 99.80 spread 1.33 bid 99.13 ask 100.47 lb 38.2 la 69.7
+AS {"q":0,"gamma":0.1,"sigma":2,"tau":0}: r 100.00 spread 1.29 bid 99.35 ask 100.65 lb 53.2 la 53.2
+bestOf n=1 years=5 sr=1: eBest 0.00 pNoise 1.3% single 1.27% need95 0.74
+bestOf n=100 years=5 sr=1: eBest 1.13 pNoise 72.1% single 1.27% need95 1.47
+bestOf n=100 years=5 sr=1.5: eBest 1.13 pNoise 3.9% single 0.04% need95 1.47
+bestOf n=1000 years=5 sr=1.5: eBest 1.46 pNoise 32.9% single 0.04% need95 1.74
+bestOf n=144 years=4 sr=1.06: eBest 1.33 pNoise 91.5% single 1.70% need95 1.69
+bestOf n=12 years=6 sr=2.92: eBest 0.68 pNoise 0.0% single 0.00% need95 1.07

@@ -1,0 +1,82 @@
+{
+ "healthy": {
+  "final_train_loss": 0.31320955061912537,
+  "final_val_loss": 0.2723669111728668,
+  "best_val_loss": 0.2697663903236389,
+  "best_epoch": 19,
+  "final_val_acc": 0.8690000176429749,
+  "final_train_acc": 0.8558,
+  "epochs_run": 20,
+  "seconds": 156.650137424469
+ },
+ "lr_high": {
+  "final_train_loss": 0.6960198316574097,
+  "final_val_loss": 0.7022777795791626,
+  "best_val_loss": 0.6930453181266785,
+  "best_epoch": 2,
+  "final_val_acc": 0.49433332681655884,
+  "final_train_acc": 0.4956,
+  "epochs_run": 20,
+  "seconds": 89.23329496383667
+ },
+ "lr_low": {
+  "final_train_loss": 0.6523215637207032,
+  "final_val_loss": 0.6633037328720093,
+  "best_val_loss": 0.6631048321723938,
+  "best_epoch": 18,
+  "final_val_acc": 0.6133333444595337,
+  "final_train_acc": 0.6489,
+  "epochs_run": 20,
+  "seconds": 140.9727165699005
+ },
+ "overfit": {
+  "final_train_loss": 0.04877749721209208,
+  "final_val_loss": 0.5574228167533875,
+  "best_val_loss": 0.41677767038345337,
+  "best_epoch": 42,
+  "final_val_acc": 0.8009999990463257,
+  "final_train_acc": 0.9866666666666667,
+  "epochs_run": 100,
+  "seconds": 394.31918597221375
+ },
+ "overfit_fixed": {
+  "final_train_loss": 0.3476634709040324,
+  "final_val_loss": 0.35305705666542053,
+  "best_val_loss": 0.32612207531929016,
+  "best_epoch": 95,
+  "final_val_acc": 0.8346666693687439,
+  "final_train_acc": 0.8366666666666667,
+  "epochs_run": 100,
+  "seconds": 329.7237331867218
+ },
+ "underfit": {
+  "final_train_loss": 0.45283135957717896,
+  "final_val_loss": 0.5159142017364502,
+  "best_val_loss": 0.5144239664077759,
+  "best_epoch": 19,
+  "final_val_acc": 0.7276666760444641,
+  "final_train_acc": 0.7792,
+  "epochs_run": 20,
+  "seconds": 20.06377339363098
+ },
+ "shuffled": {
+  "final_train_loss": 0.2924485104084015,
+  "final_val_loss": 1.0904747247695923,
+  "best_val_loss": 0.6899271011352539,
+  "best_epoch": 12,
+  "final_val_acc": 0.49133333563804626,
+  "final_train_acc": 0.882,
+  "epochs_run": 100,
+  "seconds": 467.7019989490509
+ },
+ "warmup": {
+  "final_train_loss": 0.3061305414676666,
+  "final_val_loss": 0.26744958758354187,
+  "best_val_loss": 0.26384636759757996,
+  "best_epoch": 19,
+  "final_val_acc": 0.8756666779518127,
+  "final_train_acc": 0.8617,
+  "epochs_run": 20,
+  "seconds": 108.66886568069458
+ }
+}

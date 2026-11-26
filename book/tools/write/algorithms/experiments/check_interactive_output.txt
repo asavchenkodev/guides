@@ -1,0 +1,20 @@
+n=1e3: O(1) 1.0 ns | O(log n) 10 ns | O(n) 1.0 µs | O(n log n) 10 µs | O(n²) 1.0 ms | O(n³) 1.0 s | O(2ⁿ) longer than the age of the universe
+n=1e6: O(1) 1.0 ns | O(log n) 19.9 ns | O(n) 1.0 ms | O(n log n) 19.9 ms | O(n²) 16.7 min | O(n³) 31.7 years | O(2ⁿ) longer than the age of the universe
+n=1e9: O(1) 1.0 ns | O(log n) 29.9 ns | O(n) 1.0 s | O(n log n) 29.9 s | O(n²) 31.7 years | O(n³) longer than the age of the universe | O(2ⁿ) longer than the age of the universe
+hash good linear n=10 load=0.50 avg=1.40 worst=3
+hash good linear n=15 load=0.75 avg=2.60 worst=14
+hash good linear n=18 load=0.90 avg=4.44 worst=16
+hash good chain n=10 load=0.50 avg=1.40 worst=3
+hash good chain n=15 load=0.75 avg=1.40 worst=3
+hash good chain n=18 load=0.90 avg=1.50 worst=3
+hash bad linear n=10 load=0.50 avg=3.00 worst=5
+hash bad linear n=15 load=0.75 avg=4.27 worst=8
+hash bad linear n=18 load=0.90 avg=5.06 worst=10
+hash bad chain n=10 load=0.50 avg=3.00 worst=5
+hash bad chain n=15 load=0.75 avg=4.27 worst=8
+hash bad chain n=18 load=0.90 avg=5.06 worst=10
+homes good 0,16,2,14,2,14,13,18,2,9,16,3,15,1,13,19,13,15,6,11
+bfs: expanded 355 of 407, moves 37, cost 57
+dfs: expanded 152 of 407, moves 151, cost 291
+dijkstra: expanded 381 of 407, moves 51, cost 51
+astar: expanded 231 of 407, moves 51, cost 51

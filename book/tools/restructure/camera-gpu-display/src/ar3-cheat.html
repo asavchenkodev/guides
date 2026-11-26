@@ -1,0 +1,17 @@
+<!-- append: ch-13 -->
+<section id="s-13-3">
+<h3><span class="num">15.3</span>AR overlays and HMI in numbers</h3>
+<table class="rows"><thead><tr><th>Quantity</th><th>Value and meaning</th></tr></thead><tbody>
+<tr><th scope="row">0.5&deg; pitch at 40&nbsp;m</th><td>point drawn at 31.5&nbsp;m or 54.7&nbsp;m (camera 1.3&nbsp;m high): longitudinal errors come from pitch and grow fast with distance</td></tr>
+<tr><th scope="row">1&deg; at 40&nbsp;m</th><td>0.70&nbsp;m sideways; half a lane is 1.75&nbsp;m</td></tr>
+<tr><th scope="row">100&nbsp;ms at 10&deg;/s</th><td>1&deg; of overlay rotation in a bend if the pose is not predicted (HUD) or not matched to the exposure time (camera image)</td></tr>
+<tr><th scope="row">&lt; 50&nbsp;ms, ~20&nbsp;ms</th><td>motion-to-photon latency advertised for AR-HUD products; target suggested by automotive AR research</td></tr>
+<tr><th scope="row">VID 2&ndash;2.5&nbsp;m / 7&ndash;15&nbsp;m</th><td>virtual image distance of conventional HUDs / AR-HUDs</td></tr>
+<tr><th scope="row">FOV ~6&times;2&deg; / ~10&ndash;12&times;4&deg;</th><td>field of view of conventional HUDs / AR-HUDs; 4&deg; vertical covers the road from about 15 to 100&nbsp;m</td></tr>
+<tr><th scope="row">Eyebox &ge; 130&times;60&nbsp;mm</th><td>region in which the driver's eyes see the whole HUD image</td></tr>
+<tr><th scope="row">0.28&deg; vs 1.4&deg;</th><td>binocular disparity between graphic and a road point at 40&nbsp;m for a 10&nbsp;m vs 2.5&nbsp;m virtual image</td></tr>
+<tr><th scope="row">0.5&nbsp;m</th><td>float32 resolution at Earth-centred coordinates: subtract a local origin in double precision before the GPU</td></tr>
+<tr><th scope="row">2&nbsp;s / 12&nbsp;s</th><td>NHTSA visual-manual guideline criteria: mean glance duration and total eyes-off-road time per task</td></tr>
+</tbody></table>
+<p>One-sentence explanations. Registration means the graphic covers the real point for the viewer. Video see-through needs consistency with the image, optical see-through needs prediction to photon time. Occlusion in a HUD can only be achieved by not drawing. The warp map corrects windscreen distortion per eye position. Safety content gets its own renderer, its own top plane and a CRC check after blending.</p>
+</section>

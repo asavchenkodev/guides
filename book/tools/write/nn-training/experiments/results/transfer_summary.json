@@ -1,0 +1,29 @@
+{
+ "n_small": 300,
+ "pretrained_zero_shot_night_acc": 0.5133333206176758,
+ "scratch": {
+  "night_acc": 0.6193333268165588,
+  "best_night_acc": 0.6389999985694885,
+  "day_acc_after": 0.49966666102409363
+ },
+ "linear_probe": {
+  "night_acc": 0.5759999752044678,
+  "best_night_acc": 0.5923333168029785,
+  "day_acc_after": 0.9036666750907898
+ },
+ "finetune": {
+  "night_acc": 0.6383333206176758,
+  "best_night_acc": 0.6433333158493042,
+  "day_acc_after": 0.7490000128746033
+ },
+ "finetune_high_lr": {
+  "night_acc": 0.67166668176651,
+  "best_night_acc": 0.6769999861717224,
+  "day_acc_after": 0.518666684627533
+ },
+ "finetune_replay": {
+  "night_acc": 0.6763333082199097,
+  "best_night_acc": 0.6769999861717224,
+  "day_acc_after": 0.9723333120346069
+ }
+}

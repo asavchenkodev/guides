@@ -1,0 +1,71 @@
+version 3.14.6 gil_enabled True
+getsizeof int 1      28
+getsizeof int 2**30  32
+getsizeof int 2**64  36
+getsizeof float      24
+getsizeof None       16
+getsizeof str ''     41
+getsizeof str 'abc'  44
+getsizeof str 'é'    61
+getsizeof tuple()    48
+getsizeof tuple 3    72
+getsizeof list []    56
+getsizeof list 3     88
+getsizeof dict {}    64
+getsizeof dict 3     184
+getsizeof set()      216
+getsizeof object()   16
+instance plain 48 +__dict__ 296 slots 48
+list 1e6 floats: list obj 8448728 per float obj 24 total MB 32.4
+array('d') 1e6 8.0 MB
+256 is 256: True  257 is 257: False
+immortal refcount of None: 3221225472  of 1: 3221225472
+refcount new list (incl. arg): 2
+after y=x and [x,x]: 5
+list capacity jumps (len->cap): [(1, 4), (5, 8), (9, 16), (17, 24), (25, 32), (33, 40)]
+gc thresholds (2000, 10, 10) counts (895, 4, 0)
+--- dis add_all
+ 45           RESUME                   0
+
+ 46           LOAD_SMALL_INT           0
+              STORE_FAST               1 (total)
+
+ 47           LOAD_FAST_BORROW         0 (xs)
+              GET_ITER
+      L1:     FOR_ITER                11 (to L2)
+              STORE_FAST               2 (x)
+
+ 48           LOAD_FAST_BORROW_LOAD_FAST_BORROW 18 (total, x)
+              BINARY_OP               13 (+=)
+              STORE_FAST               1 (total)
+              JUMP_BACKWARD           13 (to L1)
+
+ 47   L2:     END_FOR
+              POP_ITER
+
+ 49           LOAD_FAST_BORROW         1 (total)
+              RETURN_VALUE
+--- adaptive after warmup (int)
+ 45           RESUME_CHECK             0
+
+ 46           LOAD_SMALL_INT           0
+              STORE_FAST               1 (total)
+
+ 47           LOAD_FAST_BORROW         0 (xs)
+              GET_ITER
+      L1:     FOR_ITER_LIST           11 (to L2)
+              STORE_FAST               2 (x)
+
+ 48           LOAD_FAST_BORROW_LOAD_FAST_BORROW 18 (total, x)
+              BINARY_OP_ADD_INT       13 (+=)
+              STORE_FAST               1 (total)
+              JUMP_BACKWARD_NO_JIT    13 (to L1)
+
+ 47   L2:     END_FOR
+              POP_ITER
+
+ 49           LOAD_FAST_BORROW         1 (total)
+              RETURN_VALUE
+sum 1e6 ints: loop 20.4 ms, builtin sum 3.6 ms, numpy 0.26 ms
+attribute load 8.2 ns, int add 9.3 ns
+switchinterval 0.005

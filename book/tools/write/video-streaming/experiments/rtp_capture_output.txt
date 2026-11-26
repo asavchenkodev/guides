@@ -1,0 +1,31 @@
+1850 packets; version 2, payload type 96
+ seq    timestamp   M  bytes  payload
+11035          0   0     14  AUD
+11036          0   0     41  SPS
+11037          0   0     17  PPS
+11038          0   0    715  SEI
+11039          0   0     41  SPS
+11040          0   0     17  PPS
+11041          0   0   1200  FU-A of IDR slice start
+11042          0   0   1200  FU-A of IDR slice middle
+11043          0   0   1200  FU-A of IDR slice middle
+11044          0   0     84  FU-A of IDR slice end
+11045          0   0   1200  FU-A of IDR slice start
+11046          0   0   1200  FU-A of IDR slice middle
+11047          0   0   1200  FU-A of IDR slice middle
+11048          0   0   1200  FU-A of IDR slice middle
+11049          0   0   1200  FU-A of IDR slice middle
+11050          0   0    274  FU-A of IDR slice end
+11051          0   0   1200  FU-A of IDR slice start
+11052          0   0   1200  FU-A of IDR slice middle
+11053          0   0   1200  FU-A of IDR slice middle
+11054          0   0    516  FU-A of IDR slice end
+11055          0   0   1200  FU-A of IDR slice start
+11056          0   1    277  FU-A of IDR slice end
+frames: 180  timestamp step per frame: [2970, 3060]
+frame packets=22 bytes=16396 marker on last=1 kinds=[('FU-A of IDR slice middle', 8), ('FU-A of IDR slice start', 4), ('FU-A of IDR slice end', 4)]
+frame packets=5 bytes=3109 marker on last=1 kinds=[('non-IDR slice', 4), ('AUD', 1)]
+frame packets=7 bytes=5182 marker on last=1 kinds=[('non-IDR slice', 2), ('FU-A of non-IDR slice start', 2), ('FU-A of non-IDR slice end', 2)]
+frame packets=10 bytes=8368 marker on last=1 kinds=[('FU-A of non-IDR slice start', 4), ('FU-A of non-IDR slice end', 4), ('AUD', 1)]
+frame packets=33 bytes=31638 marker on last=1 kinds=[('FU-A of IDR slice middle', 20), ('FU-A of IDR slice start', 4), ('FU-A of IDR slice end', 4)]
+frame packets=8 bytes=6170 marker on last=1 kinds=[('FU-A of non-IDR slice start', 3), ('FU-A of non-IDR slice end', 3), ('AUD', 1)]

@@ -1,0 +1,53 @@
+squared loss, SPARSE_SCHUR: Ceres Solver Report: Iterations: 26, Initial cost: 9.280295e+06, Final cost: 6.487770e+06, Termination: CONVERGENCE
+  iterations 25, time 0.046 s (linear solver 0.024 s), inlier RMS 43.445 px, point RMS error 9364157.5 cm, points off by > 1 m: 287, max rot err 14.592 deg
+Huber(1 px), SPARSE_SCHUR: Ceres Solver Report: Iterations: 101, Initial cost: 5.040420e+04, Final cost: 3.888618e+04, Termination: NO_CONVERGENCE
+  iterations 100, time 0.281 s (linear solver 0.137 s), inlier RMS 3.399 px, point RMS error 31.9 cm, points off by > 1 m: 2, max rot err 0.066 deg
+Cauchy(1 px), DENSE_QR: Ceres Solver Report: Iterations: 11, Initial cost: 3.327934e+03, Final cost: 7.978898e+02, Termination: CONVERGENCE
+  iterations 10, time 7.265 s (linear solver 7.080 s), inlier RMS 0.608 px, point RMS error 1.8 cm, points off by > 1 m: 0, max rot err 0.049 deg
+Cauchy(1 px), DENSE_SCHUR: Ceres Solver Report: Iterations: 11, Initial cost: 3.327934e+03, Final cost: 7.978898e+02, Termination: CONVERGENCE
+  iterations 10, time 0.015 s (linear solver 0.006 s), inlier RMS 0.608 px, point RMS error 1.8 cm, points off by > 1 m: 0, max rot err 0.049 deg
+Cauchy(1 px), SPARSE_SCHUR: Ceres Solver Report: Iterations: 11, Initial cost: 3.327934e+03, Final cost: 7.978898e+02, Termination: CONVERGENCE
+  iterations 10, time 0.015 s (linear solver 0.007 s), inlier RMS 0.608 px, point RMS error 1.8 cm, points off by > 1 m: 0, max rot err 0.049 deg
+
+
+Solver Summary (v 2.2.0-eigen-(3.4.0)-lapack-suitesparse-(7.6.1)-eigensparse)
+
+                                     Original                  Reduced
+Parameter blocks                          312                      310
+Parameters                                942                      935
+Effective parameters                      935                      929
+Residual blocks                          1800                     1800
+Residuals                                3600                     3600
+
+Minimizer                        TRUST_REGION
+Trust region strategy     LEVENBERG_MARQUARDT
+Sparse linear algebra library    SUITE_SPARSE + AMD 
+
+                                        Given                     Used
+Linear solver                    SPARSE_SCHUR             SPARSE_SCHUR
+Threads                                     1                        1
+Linear solver ordering              AUTOMATIC                   300,10
+Schur structure                         2,3,d                    2,3,d
+
+Cost:
+Initial                          3.327934e+03
+Final                            7.978898e+02
+Change                           2.530044e+03
+
+Minimizer iterations                       11
+Successful steps                           11
+Unsuccessful steps                          0
+
+Time (in seconds):
+Preprocessor                         0.001228
+
+  Residual only evaluation           0.000824 (11)
+  Jacobian & residual evaluation     0.005054 (11)
+  Linear solver                      0.006580 (11)
+Minimizer                            0.014199
+
+Postprocessor                        0.000012
+Total                                0.015439
+
+Termination:                      CONVERGENCE (Function tolerance reached. |cost_change|/cost: 4.314887e-07 <= 1.000000e-06)
+

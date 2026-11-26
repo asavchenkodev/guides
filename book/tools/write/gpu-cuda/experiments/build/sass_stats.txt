@@ -1,0 +1,19 @@
+_Z7mm_wmmaPK6__halfS1_Pfi                                263  HMMA.16816.F32x10 LDG.Ex40 STG.E.64x4
+_Z11mm_regblockPKfS0_Pfi                                 591  BAR.SYNC.DEFER_BLOCKINGx2 BSSYx2 BSYNCx2 LDG.E.CONSTANTx14 LDS.128x32 STG.Ex16 STSx14
+_Z8mm_tiledPKfS0_Pfi                                     127  BAR.SYNC.DEFER_BLOCKINGx2 LDG.E.CONSTANTx2 LDSx32 LDS.128x8 STG.Ex1 STSx2
+_Z8mm_naivePKfS0_Pfi                                     215  LDG.Ex58 STG.Ex1
+_Z15transpose_tiledILi1EEvPKfPfii                         79  BAR.SYNC.DEFER_BLOCKINGx1 BSSYx2 BSYNCx2 LDG.Ex1 LDSx1 STG.Ex1 STSx1
+_Z15transpose_tiledILi0EEvPKfPfii                         79  BAR.SYNC.DEFER_BLOCKINGx1 BSSYx2 BSYNCx2 LDG.Ex1 LDSx1 STG.Ex1 STSx1
+_Z15transpose_naivePKfPfii                                55  BSSYx1 BSYNCx1 LDG.Ex1 STG.Ex1
+_Z11hist_sharedPKhiPj                                     63  ATOMS.POPC.INC.32x1 BAR.SYNC.DEFER_BLOCKINGx2 BSSYx2 BSYNCx2 LDG.E.U8.CONSTANTx1 LDSx1 RED.E.ADD.STRONG.GPUx1 STSx1 WARPSYNCx1
+_Z11hist_globalPKhiPj                                     39  LDG.E.U8x1 RED.E.ADD.STRONG.GPUx1
+_Z14reduce_shufflePKfPfi                                  71  BAR.SYNC.DEFER_BLOCKINGx1 BSSYx1 BSYNCx1 LDG.E.CONSTANTx1 LDSx1 RED.E.ADD.F32.FTZ.RN.STRONG.GPUx1 SHFL.DOWNx10 STSx1
+_Z17reduce_sequentialPKfPfi                               47  BAR.SYNC.DEFER_BLOCKINGx2 LDG.Ex1 LDSx3 STG.Ex1 STSx2
+_Z18reduce_interleavedPKfPfi                              71  BAR.SYNC.DEFER_BLOCKINGx2 BSSYx1 BSYNCx1 LDG.Ex1 LDSx3 STG.Ex1 STSx2
+_Z7divergePfi                                             71  BSSYx2 BSYNCx2 LDG.Ex1 STG.Ex1
+_Z17k3_fused_2to1_vecPKhS0_iP6__halfiiii4Norm            215  BSSYx1 BSYNCx1 LDG.E.64.CONSTANTx3 STG.E.64x3
+_Z15k2_fused_pixelsPKhS0_iiiP6__halfiiiif4Norm           199  BSSYx1 BSYNCx1 LDG.E.U8.CONSTANTx12 STG.E.U16x3
+_Z13k1_fused_rowsPKhS0_iiiP6__halfiiiif4Norm             199  BSSYx1 BSYNCx1 LDG.E.U8x12 STG.E.U16x3
+_Z12k0_normalizePKfP6__halfiiii4Norm                      87  LDG.Ex3 STG.E.U16x3
+_Z9k0_resizePKfiiPfiiff                                  111  LDG.Ex12 STG.Ex3
+_Z14k0_nv12_to_rgbPKhS0_iPfii                             71  LDG.E.U8x3 STG.Ex3

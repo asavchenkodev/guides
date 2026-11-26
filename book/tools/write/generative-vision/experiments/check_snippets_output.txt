@@ -1,0 +1,9 @@
+8 snippets executed
+VAE: x_hat (8, 784) mu (8, 16) loss 314.17 encoder grad ok True
+diffusion_loss 1.837 T 1000 abar[249] 0.5241 abar[-1] 4.04e-05
+sample (3, 4, 8, 8) finite True
+flow_matching_loss 2.285
+clip_loss random=4.297 (ln N=4.159)  identical pairs=0.0000  scale=14.29
+zero_shot probs (2, 3) rows sum to [1.0, 1.0]
+LoRA: output equals base at init True  trainable 12288  frozen weight 589824  share 2.1%
+VLM: ViT features (2, 576, 1024) -> merged (2, 144, 4096) -> visual tokens (2, 144, 4096)

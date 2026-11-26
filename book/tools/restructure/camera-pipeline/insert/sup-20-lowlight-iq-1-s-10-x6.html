@@ -1,0 +1,20 @@
+<!-- after: s-10-x5 -->
+<section id="s-10-x6">
+<h3>Measuring image quality: what each number tells you</h3>
+<p>"Good image quality" is not one property. A camera can have excellent colour and poor low-light noise, or high sharpness that comes from sharpening halos which confuse a network. Image-quality (IQ) engineering therefore breaks quality into a set of measurable properties, each with a chart, a procedure and a standard, and then decides which ones matter for the product. The lab and its procedures are covered in depth in <a href="isp-engineering.html#ch-12">ISP engineering 12</a> and <a href="isp-engineering.html#ch-13">13</a>; this section is the map.</p>
+<table>
+<tr><th>Property</th><th>What it answers</th><th>How it is measured</th><th>Reference</th></tr>
+<tr><td>Tone response (OECF)</td><td>How does output code follow scene light?</td><td>Grey-step chart or transmissive HDR chart</td><td>ISO 14524</td></tr>
+<tr><td>Noise, SNR, dynamic range</td><td>How clean is each brightness level, how wide is the usable range?</td><td>Uniform patches at many levels; SNR curve with SNR1/SNR10 points</td><td>ISO 15739; EMVA 1288 for the bare sensor</td></tr>
+<tr><td>Sharpness (SFR/MTF)</td><td>How much contrast of fine detail survives, centre and corners?</td><td>Slanted edge; SFR at a fixed spatial frequency rather than MTF50 when sharpening is on</td><td>ISO 12233</td></tr>
+<tr><td>Texture</td><td>Does noise reduction smear fine random detail?</td><td>Dead-leaves chart</td><td>ISO 19567-2</td></tr>
+<tr><td>Colour accuracy, white balance</td><td>How far are colours and greys from the reference?</td><td>ColorChecker under several lights; ΔE00</td><td>ISO 17321-1</td></tr>
+<tr><td>Uniformity</td><td>Are corners as bright and as neutral as the centre?</td><td>Flat field from a uniform source</td><td>ISO 17957</td></tr>
+<tr><td>Flare, ghosting</td><td>How much does a bright source fog the image?</td><td>Black hole target with bright surround, or a point source sweep</td><td>ISO 18844</td></tr>
+<tr><td>LED flicker</td><td>Do pulsed lights flicker or vanish?</td><td>PWM-driven LED sources at many frequencies and duty cycles</td><td>IEEE 2020</td></tr>
+<tr><td>Contrast detection</td><td>Can a downstream algorithm still tell two levels apart?</td><td>Contrast detection probability (CDP) across the HDR range</td><td>IEEE 2020</td></tr>
+</table>
+<p>Automotive testing differs from consumer camera testing in four ways. Quality is measured <b>across the whole HDR range</b>, because SNR dips at exposure transitions (<a href="#s-5-x3">Chapter 5</a>) are invisible in a single mid-grey measurement. It is measured <b>over temperature</b>, because dark current, black level and lens focus all move between −40 °C and +105 °C. It is measured <b>over time</b>, because flicker and exposure or white-balance pumping hurt tracking more than any still-frame artifact. And it is judged by the <b>task</b>: the IEEE 2020 standard (published as IEEE Std 2020-2024, <a href="standards-regulations.html#s-9-1">Standards 9.1</a>) defines metrics such as CDP precisely because a pretty picture does not predict detection performance.</p>
+<p>The SNR curve is the most useful single plot. It shows SNR against illuminance (or exposure) on log axes, as in Figure 3.4 but measured; the low-light end gives SNR1 and SNR10, the high end the saturation point, and in HDR cameras the dips between capture sources. Most other metrics are then read at a few points of that curve: sharpness at 10 lux and at 1 000 lux, colour under three lights, flicker at night with headlights in view.</p>
+<div class="box talk"><span class="box-title">TALK TRACK</span><p>"We do not say a camera has good image quality. We show the SNR curve over the full HDR range and temperature, sharpness at the centre and corners, colour error under three lights and the flicker results, and we state which of them the perception KPIs depend on. That turns a debate about pictures into a list of numbers with limits."</p></div>
+</section>

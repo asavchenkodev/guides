@@ -1,0 +1,348 @@
+{
+ "ecu": {
+  "pdf": "/mnt/project-files/guides/Camera_ECU_Field_Guide.pdf",
+  "slug": "camera-ecu",
+  "skip_pages": [
+   0,
+   2
+  ],
+  "header_y": 30,
+  "footer_h": 25,
+  "roles": [
+   {
+    "size": 8.5,
+    "color": "2f6fde",
+    "role": "chapnum"
+   },
+   {
+    "size": 23.0,
+    "role": "h2"
+   },
+   {
+    "size": 14.0,
+    "color": "1b2232",
+    "role": "h3"
+   },
+   {
+    "size": 11.0,
+    "color": "26304a",
+    "role": "h4"
+   },
+   {
+    "size": 11.4,
+    "color": "3a4459",
+    "role": "lead"
+   }
+  ],
+  "unnumbered": {
+   "How to use this guide": "0",
+   "Glossary": "G"
+  },
+  "title": "Inside the Camera ECU",
+  "kicker": "Automotive platforms and production",
+  "subtitle": "AUTOSAR Classic & Adaptive, services, customer Conan deliveries, Qualcomm + QNX, early boot, calibration files, UDS diagnostics and CANoe, explained for the people who build, integrate and sell automotive computer-vision software.",
+  "month": "October 2026"
+ },
+ "gpu": {
+  "pdf": "/mnt/project-files/guides/Camera_GPU_Display_Field_Guide.pdf",
+  "slug": "camera-gpu-display",
+  "skip_pages": [
+   0,
+   1
+  ],
+  "header_y": 30,
+  "footer_h": 25,
+  "roles": [
+   {
+    "size": 8.0,
+    "color": "6b778a",
+    "role": "chapnum"
+   },
+   {
+    "size": 46.0,
+    "role": "skip"
+   },
+   {
+    "size": 24.0,
+    "color": "16202e",
+    "role": "h2"
+   },
+   {
+    "size": 14.5,
+    "color": "0e6e8c",
+    "role": "h3"
+   },
+   {
+    "size": 11.0,
+    "color": "16202e",
+    "role": "h4"
+   },
+   {
+    "size": 11.2,
+    "color": "3c4a5c",
+    "role": "lead"
+   }
+  ],
+  "title": "Camera, ISP, GPU and Display",
+  "kicker": "Graphics, GPU and display",
+  "subtitle": "How a camera frame travels through an automotive SoC: capture, DMA, ISP, GPU rendering with OpenGL ES and EGL, display controllers, Wayland and NullWS, asynchronous pipelines and debugging.",
+  "month": "October 2026"
+ },
+ "std": {
+  "pdf": "/mnt/project-files/guides/Automotive_CV_Standards_Guide.pdf",
+  "slug": "standards-regulations",
+  "skip_pages": [
+   0,
+   1
+  ],
+  "header_y": 30,
+  "footer_h": 25,
+  "roles": [
+   {
+    "size": 9.0,
+    "color": "0f7c7a",
+    "role": "chapnum"
+   },
+   {
+    "size": 24.0,
+    "color": "1b3a5c",
+    "role": "h2"
+   },
+   {
+    "size": 14.0,
+    "color": "1b3a5c",
+    "role": "h3"
+   },
+   {
+    "size": 11.0,
+    "color": "16202e",
+    "role": "h4"
+   },
+   {
+    "size": 11.5,
+    "color": "3d4a5c",
+    "role": "lead"
+   }
+  ],
+  "title": "Automotive Standards and Regulations for Embedded Computer Vision",
+  "kicker": "Safety, security and regulation",
+  "subtitle": "What each standard is for, what \"compliant\" really means, which tests are run, and how to explain it all clearly to customers and auditors.",
+  "month": "October 2026",
+  "unnumbered": {
+   "Quick reference": "C"
+  }
+ },
+ "swe": {
+  "pdf": "/mnt/project-files/guides/ASPICE_SWE_Level2_Study_Guide.pdf",
+  "slug": "aspice",
+  "skip_pages": [
+   0
+  ],
+  "header_y": 30,
+  "footer_h": 25,
+  "roles": [
+   {
+    "size": 9.0,
+    "color": "0f8b8d",
+    "role": "chapnum"
+   },
+   {
+    "size": 21.0,
+    "color": "13294b",
+    "role": "h2"
+   },
+   {
+    "size": 13.5,
+    "color": "13294b",
+    "role": "h3"
+   },
+   {
+    "size": 10.8,
+    "color": "1f5fa8",
+    "role": "h4"
+   },
+   {
+    "size": 11.0,
+    "color": "33415a",
+    "role": "lead"
+   }
+  ],
+  "title": "Automotive SPICE: Defending SWE.1 to SWE.6",
+  "kicker": "Process, quality and leadership",
+  "subtitle": "What each software process is for, what \"compliant\" really looks like, and how to explain your work to an assessor, illustrated on a front camera for driver assistance.",
+  "month": "October 2026",
+  "unnumbered": {
+   "How to use this guide": "0"
+  }
+ },
+ "src": {
+  "pdf": "/mnt/project-files/guides/From_RFI_to_SOP_Automotive_Sourcing_Guide.pdf",
+  "slug": "rfi-to-sop",
+  "skip_pages": [
+   0,
+   1
+  ],
+  "header_y": 30,
+  "footer_h": 25,
+  "roles": [
+   {
+    "size": 40.0,
+    "color": "0f766e",
+    "role": "chapnum"
+   },
+   {
+    "size": 21.0,
+    "color": "1e3a5f",
+    "role": "h2"
+   },
+   {
+    "size": 13.0,
+    "color": "1e3a5f",
+    "role": "h3"
+   },
+   {
+    "size": 10.6,
+    "color": "24324a",
+    "role": "h4"
+   },
+   {
+    "size": 11.0,
+    "color": "2b3546",
+    "role": "lead"
+   }
+  ],
+  "title": "From RFI to SOP: How Automotive Customers Buy",
+  "kicker": "Process, quality and leadership",
+  "subtitle": "RFI, RFQ, proposals, nominations, purchase orders, contracts and change requests, explained for engineers and managers.",
+  "month": "October 2026",
+  "unnumbered": {
+   "One-page cheat sheet": "C"
+  }
+ },
+ "emb": {
+  "pdf": "/mnt/project-files/guides/Embedded_Compute_for_Automotive_Vision.pdf",
+  "slug": "embedded-compute",
+  "skip_pages": [
+   0,
+   1
+  ],
+  "header_y": 30,
+  "footer_h": 25,
+  "roles": [
+   {
+    "size": 44.0,
+    "color": "0f766e",
+    "role": "chapnum"
+   },
+   {
+    "size": 21.0,
+    "color": "18212d",
+    "role": "h2"
+   },
+   {
+    "size": 13.5,
+    "color": "0f766e",
+    "role": "h3"
+   },
+   {
+    "size": 13.5,
+    "color": "18212d",
+    "role": "h3"
+   },
+   {
+    "size": 10.8,
+    "color": "3a4656",
+    "role": "h4"
+   },
+   {
+    "size": 10.6,
+    "color": "3a4656",
+    "role": "lead"
+   }
+  ],
+  "title": "Embedded Compute for Automotive Vision",
+  "kicker": "Automotive hardware and platforms",
+  "subtitle": "Operating systems, CPU, GPU, memory, Arm vs x86, NEON and intrinsics, TI C7x, ISP, safety and real-time.",
+  "month": "October 2026"
+ },
+ "gles": {
+  "pdf": "/mnt/project-files/guides/Automotive_GPU_GLES_Surround_View_Guide.pdf",
+  "slug": "gles-surround-view",
+  "skip_pages": [
+   0,
+   1,
+   2,
+   3,
+   4
+  ],
+  "header_y": 32,
+  "footer_h": 34,
+  "roles": [
+   {
+    "size": 17.0,
+    "color": "183e5d",
+    "role": "h2"
+   },
+   {
+    "size": 12.5,
+    "color": "183e5d",
+    "role": "h3"
+   }
+  ],
+  "unnumbered": {
+   "How to use this guide": "0",
+   "References": "R"
+  },
+  "title": "GPU Programming and Rendering for Automotive Surround View",
+  "kicker": "Graphics, rendering and simulation",
+  "subtitle": "OpenGL ES, EGL, Linux DMA-BUF, camera ingestion, remap and stitching, PBR, display, performance, debugging and platform integration.",
+  "month": "October 2026",
+  "table_engine": "plumber",
+  "colon_lists": true
+ },
+ "raster": {
+  "pdf": "/mnt/project-files/guides/Rasterization_vs_PathTracing_Automotive.pdf",
+  "slug": "rasterization-vs-path-tracing",
+  "skip_pages": [
+   0,
+   1
+  ],
+  "header_y": 36,
+  "footer_h": 30,
+  "box_title_max": 10,
+  "roles": [
+   {
+    "size": 11.0,
+    "color": "d9622b",
+    "role": "chapnum"
+   },
+   {
+    "size": 21.0,
+    "color": "1f3a5f",
+    "role": "h2"
+   },
+   {
+    "size": 14.0,
+    "color": "1f3a5f",
+    "role": "h3"
+   },
+   {
+    "size": 11.4,
+    "color": "1f2937",
+    "role": "h4"
+   },
+   {
+    "size": 12.0,
+    "color": "1f3a5f",
+    "role": "lead"
+   }
+  ],
+  "unnumbered": {
+   "The two-minute version": "0"
+  },
+  "title": "Rasterization vs Path Tracing",
+  "kicker": "Graphics, rendering and simulation",
+  "subtitle": "How images, shadows and fisheye lenses are produced in Unreal Engine / CARLA and Blender Cycles.",
+  "month": "October 2026"
+ }
+}

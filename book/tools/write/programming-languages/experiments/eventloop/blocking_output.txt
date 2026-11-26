@@ -1,0 +1,3 @@
+idle loop             : 49 ticks in 500 ms, worst timer lateness 1 ms
+200 ms sync on loop   : 29 ticks in 500 ms, worst timer lateness 199 ms
+200 ms in a worker    : 48 ticks in 500 ms, worst timer lateness 2 ms

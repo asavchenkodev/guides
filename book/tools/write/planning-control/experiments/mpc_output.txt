@@ -1,0 +1,3 @@
+N=40 (2.0 s horizon): RMS err 0.097 m, max |err| 0.20 m, peak a_y 1.42 m/s2, overshoot 0.037 m, starts steering at t=0.25 s, solve median 0.28 ms p99 0.47 ms
+N=8 (0.4 s horizon): RMS err 0.964 m, max |err| 1.73 m, peak a_y 2.00 m/s2, overshoot 1.484 m, starts steering at t=1.20 s, solve median 0.07 ms p99 0.23 ms
+reference peak a_y 2.25 m/s2 (needs more than the 2.0 m/s2 limit); road-wheel limit 0.42 deg = hand wheel 6.2 deg at ratio 15

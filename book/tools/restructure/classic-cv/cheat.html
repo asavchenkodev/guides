@@ -1,0 +1,67 @@
+<section class="chapter" id="ch-cheat">
+<h2><span class="num">19</span>Cheat Sheet for Presentations and Discussions</h2>
+<p class="lead"><i>Short explanations, numbers and answers you can use directly in a meeting.</i></p>
+<section id="s-19-1">
+<h3><span class="num">19.1</span>Every algorithm in two sentences</h3>
+<table>
+<tr><th>Algorithm</th><th>What it does</th><th>How, in one breath</th></tr>
+<tr><td>Pinhole + distortion model</td><td>Maps 3D points to pixels and back</td><td>Divide by depth, apply lens warp, scale by focal length and shift by principal point.</td></tr>
+<tr><td>Zhang calibration</td><td>Finds intrinsics from a planar pattern</td><td>Homographies per image give linear constraints on K, then everything is refined by minimising reprojection error.</td></tr>
+<tr><td>PnP</td><td>Camera pose from known 3D points</td><td>Three points give up to four poses, RANSAC removes outliers, LM polishes the result.</td></tr>
+<tr><td>SVM joint calibration</td><td>Consistent poses of 4 cameras</td><td>Targets in overlap zones tie neighbouring cameras together in one optimisation anchored to the vehicle frame.</td></tr>
+<tr><td>Online calibration</td><td>Keeps extrinsics correct while driving</td><td>Road texture motion, lane geometry and vanishing points measure pitch/roll/yaw/height under gated conditions, fused over time.</td></tr>
+<tr><td>Harris / Shi-Tomasi</td><td>Finds corners</td><td>Gradients in a window form a 2x2 matrix; two large eigenvalues mean a corner.</td></tr>
+<tr><td>FAST</td><td>Very fast corners</td><td>A contiguous arc of brighter or darker pixels on a 16-pixel circle.</td></tr>
+<tr><td>SIFT</td><td>Scale/rotation-invariant features</td><td>Blob extrema in a DoG scale space, oriented to the dominant gradient, described by 4x4x8 gradient histograms.</td></tr>
+<tr><td>ORB</td><td>Fast invariant binary features</td><td>FAST on a pyramid, oriented by intensity centroid, described by 256 intensity comparisons, matched by Hamming distance.</td></tr>
+<tr><td>Homography</td><td>Plane-to-image or rotation-only mapping</td><td>3x3 matrix from 4+ points via normalised DLT.</td></tr>
+<tr><td>Essential matrix</td><td>Relative pose between two views</td><td>5-point solver in RANSAC, decompose into R and t direction, cheirality picks the solution.</td></tr>
+<tr><td>Triangulation</td><td>3D point from two rays</td><td>Intersect rays in the least-squares sense; accuracy depends on parallax.</td></tr>
+<tr><td>RANSAC</td><td>Fit models with outliers</td><td>Fit to random minimal samples, keep the one with most agreement.</td></tr>
+<tr><td>Levenberg-Marquardt</td><td>Non-linear least squares</td><td>Gauss-Newton steps with adaptive damping toward gradient descent.</td></tr>
+<tr><td>Lucas-Kanade / KLT</td><td>Sparse optical flow / tracking</td><td>Assume a window moves rigidly, solve a 2x2 system, iterate over a pyramid.</td></tr>
+<tr><td>Visual odometry</td><td>Ego-motion from images</td><td>Track features, estimate motion by PnP, refine with windowed bundle adjustment, fix scale with camera height or wheels.</td></tr>
+<tr><td>SLAM</td><td>Odometry plus map and loop closure</td><td>Recognise revisited places and spread the accumulated drift over a pose graph.</td></tr>
+<tr><td>Bundle adjustment</td><td>Joint optimal poses and 3D points</td><td>Minimise all reprojection errors, exploit sparsity with the Schur complement.</td></tr>
+<tr><td>Stereo SGM</td><td>Dense depth from two cameras</td><td>Census costs aggregated along many paths with small/large disparity-jump penalties; Z = fb/d.</td></tr>
+<tr><td>Kalman filter</td><td>Optimal fusion of model and measurements</td><td>Predict with the motion model, correct with the measurement weighted by relative uncertainty.</td></tr>
+<tr><td>Hungarian assignment</td><td>Detection-to-track association</td><td>Optimal one-to-one matching on a cost matrix of gated distances.</td></tr>
+<tr><td>Hough transform</td><td>Find lines/shapes by voting</td><td>Each edge pixel votes in parameter space; peaks are lines.</td></tr>
+<tr><td>HOG + SVM</td><td>Classic pedestrian detection</td><td>Gradient histograms in cells, linear classifier over sliding windows.</td></tr>
+<tr><td>Gaussian / separable filter</td><td>Smooths noise at a chosen scale</td><td>Weighted average with weights exp(−r²/2σ²); applied as a column pass and a row pass, 2k instead of k² operations.</td></tr>
+<tr><td>Median filter</td><td>Removes impulses, keeps steps</td><td>Takes the middle value of the window; outliers are never chosen, but lines narrower than half the window vanish.</td></tr>
+<tr><td>Bilateral filter</td><td>Smooths but keeps edges</td><td>Weights neighbours by distance and by brightness similarity; impulses look like edges and survive.</td></tr>
+<tr><td>Canny</td><td>Thin, connected edges</td><td>Smooth, Sobel gradient, keep local maxima across the edge, two thresholds, follow weak edges only from strong ones.</td></tr>
+<tr><td>Otsu threshold</td><td>Automatic global threshold</td><td>Picks T that maximises the between-class variance of the histogram; fails when the classes are not the two humps.</td></tr>
+<tr><td>Adaptive threshold</td><td>Threshold that follows illumination</td><td>Compares each pixel with its local mean plus a margin; window larger than the structure.</td></tr>
+<tr><td>Top-hat</td><td>Thin bright structures of known width</td><td>Image minus its opening with an element wider than the structure; best on a bird's-eye view.</td></tr>
+<tr><td>Connected components</td><td>Pixels to objects with statistics</td><td>Two passes: provisional labels and union-find equivalences, then resolve; area, box, centroid, moments.</td></tr>
+<tr><td>CLAHE</td><td>Local contrast with bounded noise gain</td><td>Per-tile histogram equalisation with a clipped histogram and bilinear blending between tiles.</td></tr>
+<tr><td>Gaussian / Laplacian pyramid</td><td>The image at every scale</td><td>Blur and subsample by 2 per level (4/3 total cost); Laplacian levels hold one octave of detail and reconstruct exactly.</td></tr>
+</table>
+</section>
+<section id="s-19-2">
+<h3><span class="num">19.2</span>Numbers worth remembering</h3>
+<table>
+<tr><th>Quantity</th><th>Typical value / relation</th></tr>
+<tr><td>Intrinsic calibration RMS</td><td>0.1-0.3 px (perspective), 0.2-0.5 px (fisheye)</td></tr>
+<tr><td>Angular size of a pixel</td><td>1/f rad: ~0.05° for a 120° 8 MP camera, ~0.1-0.2° for SVM fisheye</td></tr>
+<tr><td>Ground distance error from pitch error</td><td>δd ≈ (d<sup>2</sup>/h)·δα: 0.1° gives ~0.6 m at 20 m for h = 1.2 m</td></tr>
+<tr><td>Lateral error from yaw error</td><td>d·δψ: 0.1° gives ~9 cm at 50 m</td></tr>
+<tr><td>Stereo depth error</td><td>δZ = Z<sup>2</sup>·δd/(f b): quadratic in distance</td></tr>
+<tr><td>RANSAC iterations (50% inliers, 99%)</td><td>~17 (s=2), ~72 (s=4), ~145 (s=5), ~1200 (s=8)</td></tr>
+<tr><td>Monocular VO drift</td><td>Often 1-2% of distance travelled without loop closure or scale aiding</td></tr>
+<tr><td>Rolling-shutter readout</td><td>~10-30 ms per frame; at 30 m/s the car moves 0.3-0.9 m during readout</td></tr>
+<tr><td>Time-offset sensitivity</td><td>10 ms at 30°/s yaw rate = 0.3° apparent rotation</td></tr>
+<tr><td>Separable k×k filter</td><td>2k multiplies instead of k²: 10 vs 25 (5×5), 62 vs 961 (31×31)</td></tr>
+<tr><td>Gaussian window size</td><td>about 6σ + 1 pixels; binomial (1 4 6 4 1)/16 ≈ σ 1</td></tr>
+<tr><td>Streaming k×k filter</td><td>k − 1 line buffers on chip; 5×5 on a 1920-px 12-bit row ≈ 11 KB</td></tr>
+<tr><td>Sobel 3×3 on 8-bit input</td><td>range ±1020: needs signed 16-bit output</td></tr>
+<tr><td>Pyramid cost</td><td>1 + 1/4 + 1/16 + … ≈ 4/3 of the base image</td></tr>
+<tr><td>Histogram equalisation at night</td><td>flat-region noise ×12 (global) vs ×2.3 (CLAHE, clip 2) in the simulated night frame</td></tr>
+<tr><td>CPU cost, 1280×720, 1 x86 thread</td><td>Gaussian 5×5 0.7 ms, median 5×5 1.0 ms, Canny 5.0 ms, labelling 4.1 ms, bilateral 11.5 ms</td></tr>
+<tr><td>Stereo depth 1σ (f 1200 px, b 0.3 m, σ 0.25 px)</td><td>10 cm at 10 m, 39 cm at 20 m, 1.6 m at 40 m, 6.3 m at 80 m</td></tr>
+<tr><td>Stereo yaw calibration error 0.01°</td><td>disparity bias 0.21 px: depth bias 0.24 m at 20 m, 0.95 m at 40 m; does not average out</td></tr>
+</table>
+</section>
+</section>

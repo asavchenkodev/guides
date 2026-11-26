@@ -1,0 +1,25 @@
+MJPEG        q=  2    20954 kbit/s  PSNR-Y 44.34 dB  SSIM-Y 0.9773    97.0 fps
+MJPEG        q=  4    13006 kbit/s  PSNR-Y 42.57 dB  SSIM-Y 0.9717    97.8 fps
+MJPEG        q=  8     8703 kbit/s  PSNR-Y 39.80 dB  SSIM-Y 0.9626   100.4 fps
+MJPEG        q= 16     5853 kbit/s  PSNR-Y 37.14 dB  SSIM-Y 0.9485   105.9 fps
+MJPEG        q= 31     4362 kbit/s  PSNR-Y 34.85 dB  SSIM-Y 0.9310   101.6 fps
+H.264 x264   q= 18     3318 kbit/s  PSNR-Y 43.47 dB  SSIM-Y 0.9721    38.5 fps
+H.264 x264   q= 23     1722 kbit/s  PSNR-Y 42.20 dB  SSIM-Y 0.9688    48.7 fps
+H.264 x264   q= 28     1053 kbit/s  PSNR-Y 40.00 dB  SSIM-Y 0.9600    54.1 fps
+H.264 x264   q= 33      670 kbit/s  PSNR-Y 37.22 dB  SSIM-Y 0.9444    56.3 fps
+H.264 x264   q= 38      427 kbit/s  PSNR-Y 34.07 dB  SSIM-Y 0.9192    64.0 fps
+H.265 x265   q= 18     2095 kbit/s  PSNR-Y 43.74 dB  SSIM-Y 0.9737    29.1 fps
+H.265 x265   q= 23     1159 kbit/s  PSNR-Y 42.37 dB  SSIM-Y 0.9694    33.0 fps
+H.265 x265   q= 28      659 kbit/s  PSNR-Y 40.29 dB  SSIM-Y 0.9614    38.1 fps
+H.265 x265   q= 33      371 kbit/s  PSNR-Y 37.61 dB  SSIM-Y 0.9465    40.6 fps
+H.265 x265   q= 38      210 kbit/s  PSNR-Y 34.53 dB  SSIM-Y 0.9213    47.7 fps
+AV1 SVT-AV1  q= 25     1384 kbit/s  PSNR-Y 43.90 dB  SSIM-Y 0.9747    16.9 fps
+AV1 SVT-AV1  q= 32      923 kbit/s  PSNR-Y 43.22 dB  SSIM-Y 0.9727    18.4 fps
+AV1 SVT-AV1  q= 40      588 kbit/s  PSNR-Y 42.10 dB  SSIM-Y 0.9692    19.4 fps
+AV1 SVT-AV1  q= 48      389 kbit/s  PSNR-Y 40.82 dB  SSIM-Y 0.9645    21.1 fps
+AV1 SVT-AV1  q= 55      272 kbit/s  PSNR-Y 39.55 dB  SSIM-Y 0.9588    22.1 fps
+PSNR 36 dB: MJPEG 5056 kbit/s (+798%)  H.264 563 kbit/s (+0%)  H.265 276 kbit/s (-51%)  AV1 n/a
+PSNR 38 dB: MJPEG 6654 kbit/s (+775%)  H.264 761 kbit/s (+0%)  H.265 403 kbit/s (-47%)  AV1 n/a
+PSNR 40 dB: MJPEG 8959 kbit/s (+751%)  H.264 1053 kbit/s (+0%)  H.265 619 kbit/s (-41%)  AV1 309 kbit/s (-71%)
+PSNR 42 dB: MJPEG 11974 kbit/s (+627%)  H.264 1647 kbit/s (+0%)  H.265 1048 kbit/s (-36%)  AV1 569 kbit/s (-65%)
+raw yuv420p 720p30 = 332 Mbit/s

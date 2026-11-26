@@ -1,0 +1,8 @@
+ver=none ff=2/100h: events 150/d true 135 false 300 prec 31.0% up 435 useful 135 days 14.8
+ver=none ff=20/100h: events 150/d true 135 false 3000 prec 4.3% up 1000 useful 43 days 46.4
+ver=none ff=200/100h: events 150/d true 135 false 30000 prec 0.4% up 1000 useful 4 days 446.4
+ver=ver ff=2/100h: events 150/d true 108 false 15 prec 87.8% up 123 useful 108 days 18.5
+ver=ver ff=20/100h: events 150/d true 108 false 150 prec 41.9% up 258 useful 108 days 18.5
+ver=ver ff=200/100h: events 150/d true 108 false 1500 prec 6.7% up 1000 useful 67 days 29.8
+rate 0.1: prec 0.4% useful 4 days 446.4
+rate 10: prec 31.0% useful 310 days 6.4

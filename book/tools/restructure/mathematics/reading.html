@@ -1,0 +1,31 @@
+<section class="chapter" id="ch-reading">
+<h2><span class="num">R</span>Further reading</h2>
+<ul>
+<li>G. Strang, <i>Introduction to Linear Algebra</i>, Wellesley-Cambridge Press. The geometric view of matrices, least squares and the SVD used in Chapters 2 to 4.</li>
+<li>G. H. Golub and C. F. Van Loan, <i>Matrix Computations</i>, Johns Hopkins University Press. Factorisations, conditioning and how libraries actually compute them.</li>
+<li>R. Hartley and A. Zisserman, <i>Multiple View Geometry in Computer Vision</i>, Cambridge University Press. Homogeneous coordinates, DLT, normalisation and two-view geometry.</li>
+<li>R. Hartley, "In defense of the eight-point algorithm," IEEE TPAMI, 1997. Why normalising points before the SVD matters.</li>
+<li>R. Szeliski, <i>Computer Vision: Algorithms and Applications</i>, 2nd ed., Springer, 2022 (free online). Image processing, features, calibration and optimisation in one place.</li>
+<li>J. Solà, "Quaternion kinematics for the error-state Kalman filter," arXiv:1711.02508, 2017, and J. Solà, J. Deray and D. Atchuthan, "A micro Lie theory for state estimation in robotics," arXiv:1812.01537, 2018. Rotation conventions, quaternions and on-manifold optimisation.</li>
+<li>S. Thrun, W. Burgard and D. Fox, <i>Probabilistic Robotics</i>, MIT Press. Bayes filters, Kalman filters and their extended and unscented variants.</li>
+<li>M. A. Fischler and R. C. Bolles, "Random sample consensus," Communications of the ACM, 1981. The original RANSAC paper.</li>
+<li>J. Nocedal and S. J. Wright, <i>Numerical Optimization</i>, Springer. Gauss–Newton, Levenberg–Marquardt and trust regions.</li>
+<li>B. Triggs, P. McLauchlan, R. Hartley and A. Fitzgibbon, "Bundle adjustment: a modern synthesis," 1999. Sparsity and the Schur complement.</li>
+<li>D. Goldberg, "What every computer scientist should know about floating-point arithmetic," ACM Computing Surveys, 1991.</li>
+<li>B. Jacob et al., "Quantization and training of neural networks for efficient integer-arithmetic-only inference," CVPR 2018. The scale and zero-point scheme of Section 11.</li>
+<li>In this book: <a href="camera-geometry.html">Camera geometry for surround vision</a>, <a href="classic-cv.html">Classic computer vision</a>, <a href="calibration-fusion.html">Multi-sensor calibration, synchronisation and fusion</a> and <a href="nn-training.html">Training, evaluating and debugging neural networks</a> apply these tools in depth.</li>
+<!-- sup:begin -->
+<li>C. E. Shannon, "A mathematical theory of communication," Bell System Technical Journal, 1948. Entropy and mutual information (Chapter 15).</li>
+<li>D. J. C. MacKay, <i>Information Theory, Inference, and Learning Algorithms</i>, Cambridge University Press, 2003 (free online). Entropy, KL divergence and their use in learning.</li>
+<li>N. Kalra and S. M. Paddock, <i>Driving to Safety: How Many Miles of Driving Would It Take to Demonstrate Autonomous Vehicle Reliability?</i>, RAND, 2016. The zero-failure arithmetic of Chapter 16.</li>
+<li>A. Agresti and B. Coull, "Approximate is better than 'exact' for interval estimation of binomial proportions," The American Statistician, 1998. Wald, Wilson and Clopper–Pearson intervals.</li>
+<li>B. Efron and R. Tibshirani, <i>An Introduction to the Bootstrap</i>, Chapman &amp; Hall, 1993. Resampling methods for intervals.</li>
+<li>J. Solà, J. Deray and D. Atchuthan, "A micro Lie theory for state estimation in robotics," arXiv:1812.01537, 2018. The compact reference for SO(3), SE(3), exp/log, Jacobians and conventions (Chapter 17).</li>
+<li>T. D. Barfoot, <i>State Estimation for Robotics</i>, 2nd ed., Cambridge University Press, 2024. Lie groups and uncertainty on manifolds.</li>
+<li>A. G. Baydin, B. A. Pearlmutter, A. A. Radul and J. M. Siskind, "Automatic differentiation in machine learning: a survey," JMLR, 2018. Forward and reverse mode (Chapter 18).</li>
+<li>S. Agarwal, K. Mierle and the Ceres Solver team, Ceres Solver documentation, ceres-solver.org. Problem modelling, manifolds, solver options and the bundle adjustment tutorial (Chapter 19).</li>
+<li>B. Triggs, P. McLauchlan, R. Hartley and A. Fitzgibbon, "Bundle adjustment: a modern synthesis," Vision Algorithms workshop, 1999. Gauge, Schur complement and robust costs.</li>
+<li>Experiments for Chapters 14 to 19: tools/restructure/mathematics/supplement/experiments (stats_numbers.py, lie_autodiff.py, ba_scipy.py, ba_ceres.cpp with Ceres 2.2, dual.cpp, check_interactive.js) and their *_output.txt files.</li>
+<!-- sup:end -->
+</ul>
+</section>

@@ -1,0 +1,42 @@
+<!-- after: s-3-x4 -->
+<section id="s-3-x5">
+<h3>From lux to electrons: what a pixel collects at night</h3>
+<p>Datasheets quote low-light performance as <b>SNR1</b> or <b>SNR10</b>: the illuminance at which the signal-to-noise ratio reaches 1 (the object is barely there) or 10 (usable for most vision tasks). To understand those numbers, and to compare sensors and lenses honestly, it helps to follow the light from the street to the pixel once with real numbers.</p>
+<p>Start with the scene. Illuminance E (lux) falls on an object; a matte object with reflectance ρ sends back luminance ρE/π. The lens collects a cone of that light and spreads it over the sensor. For a distant object on the optical axis, the illuminance on the sensor plane is approximately</p>
+<p style="text-align:center"><code>E_sensor ≈ E_scene · ρ · T / (4 N²)</code></p>
+<p>where T is the lens transmission and N the f-number. At f/1.6, an 18 % grey object and T = 0.9 the sensor receives only 1.6 % of the scene illuminance; every step from f/1.6 to f/2.0 costs another 36 %. Off axis, relative illumination falls further (the "cos⁴" fall-off and vignetting of <a href="#s-2-x2">Chapter 2</a>), which is why corners are the first place to fail at night.</p>
+<p>Next, convert lux to photons. Lux is weighted by the eye's sensitivity, so the conversion depends on the spectrum. For daylight-like light (D65) between 400 and 700 nm, one lux delivers about <b>10 850 photons per second per µm²</b>. A green pixel with a peak quantum efficiency of 60 % and a real green filter turns about <b>2 330</b> of them into electrons. Multiply by the pixel area and the exposure time and you have the signal. With the noise formula of the previous section (shot noise √S plus read noise), the SNR follows.</p>
+<p>For a 3.0 µm pixel behind an f/1.6 lens at 33 ms, a grey object under a 1 lux street gives only <b>11 electrons</b> per green pixel, an SNR of 2.8. At 10 lux it is 109 electrons and SNR 10.3. SNR 1 is reached at 0.23 lux and SNR 10 at 9.5 lux of scene illuminance. A 2.1 µm pixel collects half the light and needs 19 lux for SNR 10; shortening the exposure to 11 ms to limit motion blur pushes SNR 10 to 28 lux. The figure lets you try other combinations. Red and blue pixels collect fewer electrons than green, and colour noise after the CCM is higher still (<a href="#s-4-x4">Chapter 4</a>).</p>
+<figure id="f-3-4" class="paper"><!--FIG:snr-plot-->
+<div class="g-controls" data-no-mark>
+  <label>Pixel pitch <input type="range" id="snr-pitch" min="1.4" max="4.2" step="0.1" value="3.0"> <output for="snr-pitch">3.0 µm</output></label>
+  <label>Aperture <input type="range" id="snr-f" min="1.4" max="2.8" step="0.1" value="1.6"> <output for="snr-f">f/1.6</output></label>
+  <label>Exposure <input type="range" id="snr-t" min="1" max="40" step="1" value="33"> <output for="snr-t">33 ms</output></label>
+  <label>Read noise <input type="range" id="snr-r" min="0.8" max="6" step="0.1" value="2.0"> <output for="snr-r">2.0 e⁻</output></label>
+</div>
+<p data-no-mark id="snr-read" style="font-size:.9rem;line-height:1.55"></p>
+<figcaption><b>Figure 3.4</b> <b>SNR of a green pixel versus scene illuminance.</b> 18 % grey object, D65-like light, lens transmission 0.9, peak QE 0.6, no dark current, no binning or noise reduction. The dashed curve is a fixed reference. Try halving the exposure: the whole curve moves right by a factor of two. Then lower the read noise: only the dark end moves, because above a few hundred electrons shot noise dominates and only more light helps. The model is in <code>interactive.js</code>; <code>check_interactive.js</code> reproduces the numbers in the text.</figcaption></figure>
+<div class="box pitfall"><span class="box-title">PITFALL</span><p>SNR1 values on datasheets are not comparable unless the conditions are. Some vendors quote illuminance at the sensor plane rather than at the scene (a factor of about 60 at f/1.6 with a grey object), some assume a white object, a longer exposure, a different light source or noise reduction. Ask for the definition, or measure both candidates the same way (EMVA 1288 for the sensor, IEEE 2020 for the camera).</p></div>
+<div class="box numbers"><span class="box-title">NUMBERS</span><p>3.0 µm, f/1.6, 33 ms, read noise 2 e⁻, 18 % grey: 1.1 e⁻ at 0.1 lx, 11 e⁻ at 1 lx (SNR 2.8), 109 e⁻ at 10 lx (SNR 10), 1 090 e⁻ at 100 lx (SNR 33). Each factor of 10 in light gives a factor of √10 ≈ 3.2 in SNR once shot noise dominates.</p></div>
+</section>
+
+<!-- after: s-10-x5 -->
+<section id="s-10-x6">
+<h3>Measuring image quality: what each number tells you</h3>
+<p>"Good image quality" is not one property. A camera can have excellent colour and poor low-light noise, or high sharpness that comes from sharpening halos which confuse a network. Image-quality (IQ) engineering therefore breaks quality into a set of measurable properties, each with a chart, a procedure and a standard, and then decides which ones matter for the product. The lab and its procedures are covered in depth in <a href="isp-engineering.html#ch-12">ISP engineering 12</a> and <a href="isp-engineering.html#ch-13">13</a>; this section is the map.</p>
+<table>
+<tr><th>Property</th><th>What it answers</th><th>How it is measured</th><th>Reference</th></tr>
+<tr><td>Tone response (OECF)</td><td>How does output code follow scene light?</td><td>Grey-step chart or transmissive HDR chart</td><td>ISO 14524</td></tr>
+<tr><td>Noise, SNR, dynamic range</td><td>How clean is each brightness level, how wide is the usable range?</td><td>Uniform patches at many levels; SNR curve with SNR1/SNR10 points</td><td>ISO 15739; EMVA 1288 for the bare sensor</td></tr>
+<tr><td>Sharpness (SFR/MTF)</td><td>How much contrast of fine detail survives, centre and corners?</td><td>Slanted edge; SFR at a fixed spatial frequency rather than MTF50 when sharpening is on</td><td>ISO 12233</td></tr>
+<tr><td>Texture</td><td>Does noise reduction smear fine random detail?</td><td>Dead-leaves chart</td><td>ISO 19567-2</td></tr>
+<tr><td>Colour accuracy, white balance</td><td>How far are colours and greys from the reference?</td><td>ColorChecker under several lights; ΔE00</td><td>ISO 17321-1</td></tr>
+<tr><td>Uniformity</td><td>Are corners as bright and as neutral as the centre?</td><td>Flat field from a uniform source</td><td>ISO 17957</td></tr>
+<tr><td>Flare, ghosting</td><td>How much does a bright source fog the image?</td><td>Black hole target with bright surround, or a point source sweep</td><td>ISO 18844</td></tr>
+<tr><td>LED flicker</td><td>Do pulsed lights flicker or vanish?</td><td>PWM-driven LED sources at many frequencies and duty cycles</td><td>IEEE 2020</td></tr>
+<tr><td>Contrast detection</td><td>Can a downstream algorithm still tell two levels apart?</td><td>Contrast detection probability (CDP) across the HDR range</td><td>IEEE 2020</td></tr>
+</table>
+<p>Automotive testing differs from consumer camera testing in four ways. Quality is measured <b>across the whole HDR range</b>, because SNR dips at exposure transitions (<a href="#s-5-x3">Chapter 5</a>) are invisible in a single mid-grey measurement. It is measured <b>over temperature</b>, because dark current, black level and lens focus all move between −40 °C and +105 °C. It is measured <b>over time</b>, because flicker and exposure or white-balance pumping hurt tracking more than any still-frame artifact. And it is judged by the <b>task</b>: the IEEE 2020 standard (published as IEEE Std 2020-2024, <a href="standards-regulations.html#s-9-1">Standards 9.1</a>) defines metrics such as CDP precisely because a pretty picture does not predict detection performance.</p>
+<p>The SNR curve is the most useful single plot. It shows SNR against illuminance (or exposure) on log axes, as in Figure 3.4 but measured; the low-light end gives SNR1 and SNR10, the high end the saturation point, and in HDR cameras the dips between capture sources. Most other metrics are then read at a few points of that curve: sharpness at 10 lux and at 1 000 lux, colour under three lights, flicker at night with headlights in view.</p>
+<div class="box talk"><span class="box-title">TALK TRACK</span><p>"We do not say a camera has good image quality. We show the SNR curve over the full HDR range and temperature, sharpness at the centre and corners, colour error under three lights and the flicker results, and we state which of them the perception KPIs depend on. That turns a debate about pictures into a list of numbers with limits."</p></div>
+</section>

@@ -1,0 +1,10 @@
+root fs: 832 files,   69.27 MB uncompressed
+changed files: 19  (added/removed: 3)
+full image, squashfs zstd                              19.40 MB
+file-level: changed files only, zstd -19                2.48 MB
+bsdiff of uncompressed tar images                       0.05 MB
+bsdiff of compressed squashfs images                    2.99 MB
+zstd --patch-from, uncompressed tar images              0.20 MB
+patch applied: v1.tar + patch == v2.tar (cmp OK)
+-- only the application binary changed (1.4.0 -> 1.4.1 version string) --
+bsdiff of framegrab                                  201 bytes of 14472

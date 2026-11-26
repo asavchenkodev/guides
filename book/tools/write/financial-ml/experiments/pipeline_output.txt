@@ -1,0 +1,15 @@
+TSC: 0.4762 ns/tick
+rdtsc+lfence pair (timer overhead)           n=200000   p50=    33 p90=    37 p99=    42 p99.9=     67 max=   76740 ns
+clock_gettime(CLOCK_REALTIME) (vDSO)         n=200000   p50=    70 p90=    76 p99=    84 p99.9=    152 max=  131929 ns
+stream: 2000000 messages (945658 add, 161329 exec, 893013 delete), 56.0 MB
+parse only                                   8.6 ns/message (checksum 224)
+flat-array book, full pipeline               24.3 ns/message average over 2000000 messages (6469 orders, 19651 signals, avg spread 1.0 ticks)
+std::map + std::list book, full pipeline     177.7 ns/message average over 2000000 messages (6469 orders, 19651 signals, avg spread 1.0 ticks)
+flat-array book every message                n=2000000  p50=    68 p90=    82 p99=   139 p99.9=    360 max=  180682 ns
+flat-array book messages that sent an order  n=6469     p50=    77 p90=   110 p99=   215 p99.9=    402 max=   61365 ns
+map book every message                       n=2000000  p50=   202 p90=   343 p99=   625 p99.9=   3580 max= 1268312 ns
+map book messages that sent an order         n=6469     p50=   229 p90=   382 p99=   669 p99.9=   3264 max=  243467 ns
+flat book + snprintf/string log on hot path every message n=2000000  p50=    66 p90=   111 p99=   250 p99.9=    671 max=  355095 ns
+flat book + snprintf/string log on hot path messages that sent an order n=6469     p50=   478 p90=   762 p99=  6813 p99.9=  60263 max=  119013 ns
+SPSC ring, busy-poll, one-way hop (RTT/2)    n=200000   p50=   290 p90=   355 p99=   466 p99.9=  11440 max=  763914 ns
+mutex+condvar queue, sleeping, one-way hop   n=50000    p50= 13091 p90= 17542 p99= 59789 p99.9= 196244 max= 1651064 ns

@@ -1,0 +1,13 @@
+exact apex 1.2742 m
+   30 Hz explicit      apex 1.3587 m  (+6.6 %)
+   30 Hz semi-implicit apex 1.1920 m  (-6.5 %)
+   60 Hz explicit      apex 1.3162 m  (+3.3 %)
+   60 Hz semi-implicit apex 1.2329 m  (-3.2 %)
+  144 Hz explicit      apex 1.2916 m  (+1.4 %)
+  144 Hz semi-implicit apex 1.2569 m  (-1.4 %)
+  240 Hz explicit      apex 1.2846 m  (+0.8 %)
+  240 Hz semi-implicit apex 1.2638 m  (-0.8 %)
+spring  30 Hz: explicit E/E0=5.34e+13, semi-implicit E/E0=1.02, verlet E/E0=1
+spring  60 Hz: explicit E/E0=1.38e+07, semi-implicit E/E0=1.06, verlet E/E0=0.999
+spring 120 Hz: explicit E/E0=4.04e+03, semi-implicit E/E0=1.04, verlet E/E0=1
+semi-implicit stable while dt < 2/omega = 200 ms

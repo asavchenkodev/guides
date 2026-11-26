@@ -1,0 +1,6 @@
+uv 0.11.32, CPython 3.14.6
+uv run csvstat d.csv x -> n=3 mean=4.33 median=2.00
+uv build -> csvstat-0.1.0-py3-none-any.whl, csvstat-0.1.0.tar.gz
+uv.lock: 9 packages (typer and its dependencies)
+uv venv + uv pip install typer (warm cache): 0.10 s, venv 7.9 MB
+versions: pandas 3.1.1 polars 2.1.0 numpy 2.5.4 fastapi 0.162.0 pydantic 2.14.3 pybind11 3.1.0

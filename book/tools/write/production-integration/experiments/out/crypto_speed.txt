@@ -1,0 +1,7 @@
+# openssl speed on the cloud container (Intel Xeon 2.1 GHz with SHA extensions), 2026-11-06
+type          16384 bytes
+sha256         1594687.49k
+                              sign    verify    sign/s verify/s
+ 256 bits ecdsa (nistp256)   0.0000s   0.0001s  45563.6  14381.0
+                  sign    verify    sign/s verify/s
+rsa 2048 bits 0.000317s 0.000018s   3158.2  55344.4

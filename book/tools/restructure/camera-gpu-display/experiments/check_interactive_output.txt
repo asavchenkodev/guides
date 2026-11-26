@@ -1,0 +1,5 @@
+pitch +0.5 @40 Dp=31.5 lat=0.00 wrong=false | pitch -0.5 @40 Dp=54.7 lat=0.00 wrong=false
+pitch -0.5 @80 Dp=172.8 lat=0.00 wrong=false | pitch +0.5 @80 Dp=52.0 lat=0.00 wrong=false
+100ms 10deg/s Dp=40.0 lat=0.70 wrong=false | predicted Dp=40.0 lat=0.14 wrong=false
+100ms 20deg/s @60 + heading 0.5 Dp=60.0 lat=2.62 wrong=true
+hud eye 50mm vid 10 Dp=35.6 lat=0.15 wrong=false | vid 2.5 Dp=24.6 lat=0.75 wrong=false

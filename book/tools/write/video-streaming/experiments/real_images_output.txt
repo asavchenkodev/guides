@@ -1,0 +1,43 @@
+{
+ "frame": {
+  "size": [
+   1164,
+   620
+  ],
+  "raw_rgb_bytes": 2165040,
+  "png_bytes": 334952
+ },
+ "jpeg": {
+  "80": {
+   "bytes": 39422,
+   "ratio": 55,
+   "psnr_y": 47.5,
+   "psnr_y_crop": 45.1
+  },
+  "20": {
+   "bytes": 17059,
+   "ratio": 127,
+   "psnr_y": 40.2,
+   "psnr_y_crop": 37.5
+  },
+  "5": {
+   "bytes": 13006,
+   "ratio": 166,
+   "psnr_y": 31.8,
+   "psnr_y_crop": 29.7
+  }
+ },
+ "deblock": {
+  "deblock-off": {
+   "kbit_s": 137,
+   "psnr_y_frame750": 33.7,
+   "psnr_y_crop": 32.1
+  },
+  "deblock-on": {
+   "kbit_s": 131,
+   "psnr_y_frame750": 34.0,
+   "psnr_y_crop": 32.6
+  }
+ }
+}
+{'encoder': 'libx264 CRF 23, preset medium, one reference frame, no B frames, frames 440-450 (frame 450 is a P frame)', 'pict_type': 'P', 'blocks': 3152, 'grid': 48, 'zero_fraction': 0.082, 'max_px': 71.0}

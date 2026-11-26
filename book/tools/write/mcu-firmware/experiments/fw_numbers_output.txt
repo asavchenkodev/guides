@@ -1,0 +1,55 @@
+== UART baud rate error (oversampling 16 and 8, integer divider)
+  fclk 80 MHz baud   115200 ov16: div   43 actual   116279.1 error  +0.94 %
+  fclk 80 MHz baud   115200 ov8 : div   87 actual   114942.5 error  -0.22 %
+  fclk 80 MHz baud   921600 ov16: div    5 actual  1000000.0 error  +8.51 %
+  fclk 80 MHz baud   921600 ov8 : div   11 actual   909090.9 error  -1.36 %
+  fclk 80 MHz baud  1000000 ov16: div    5 actual  1000000.0 error  +0.00 %
+  fclk 80 MHz baud  1000000 ov8 : div   10 actual  1000000.0 error  +0.00 %
+  fclk 16 MHz baud   115200 ov16: div    9 actual   111111.1 error  -3.55 %
+  fclk 16 MHz baud   115200 ov8 : div   17 actual   117647.1 error  +2.12 %
+  fclk 16 MHz baud   921600 ov16: div    1 actual  1000000.0 error  +8.51 %
+  fclk 16 MHz baud   921600 ov8 : div    2 actual  1000000.0 error  +8.51 %
+  fclk 16 MHz baud  1000000 ov16: div    1 actual  1000000.0 error  +0.00 %
+  fclk 16 MHz baud  1000000 ov8 : div    2 actual  1000000.0 error  +0.00 %
+  tolerance: a 10-bit frame must not drift more than about half a bit at the last sample -> ~ +/-4-5 % total, ~2 % per side
+== PWM: timer clock 200 MHz
+        1 kHz: ARR+1 =   200000 counts ->  17.6 bit duty resolution
+       20 kHz: ARR+1 =    10000 counts ->  13.3 bit duty resolution
+      100 kHz: ARR+1 =     2000 counts ->  11.0 bit duty resolution
+     1000 kHz: ARR+1 =      200 counts ->   7.6 bit duty resolution
+== ADC sampling time for 1/4 LSB settling at 12 bit: t >= (Rs+Radc)*C*ln(2^(N+2))
+  Rs    1 kOhm, Radc 1 kOhm, C 5 pF:     97 ns
+  Rs   10 kOhm, Radc 1 kOhm, C 5 pF:    534 ns
+  Rs   50 kOhm, Radc 1 kOhm, C 5 pF:   2475 ns
+== I2C pull-up: rise time 30->70 % = 0.8473 RC
+  100 kHz tr<= 1000 ns, Cbus  50 pF: Rmax  23.60 kOhm
+  100 kHz tr<= 1000 ns, Cbus 100 pF: Rmax  11.80 kOhm
+  100 kHz tr<= 1000 ns, Cbus 200 pF: Rmax   5.90 kOhm
+  400 kHz tr<=  300 ns, Cbus  50 pF: Rmax   7.08 kOhm
+  400 kHz tr<=  300 ns, Cbus 100 pF: Rmax   3.54 kOhm
+  400 kHz tr<=  300 ns, Cbus 200 pF: Rmax   1.77 kOhm
+  1 MHz   tr<=  120 ns, Cbus  50 pF: Rmax   2.83 kOhm
+  1 MHz   tr<=  120 ns, Cbus 100 pF: Rmax   1.42 kOhm
+  1 MHz   tr<=  120 ns, Cbus 200 pF: Rmax   0.71 kOhm
+  Rmin at 3.3 V, VOL 0.4 V, 3 mA sink: 967 Ohm
+== SPI burst of the running example: 1 command byte + 16 data bytes
+  SCK    1 MHz:  136.0 us on the wire
+  SCK   10 MHz:   13.6 us on the wire
+  SCK   20 MHz:    6.8 us on the wire
+  CPU-driven at ~0.3 us of code per byte (300 MHz, ~100 cycles with ISR entry/exit): 5.1 us of CPU per burst, x1000/s = 0.51 % CPU (DMA: ~2 short ISRs instead)
+== CAN: 8-byte standard frame
+  125 kbit/s: 111 bits nominal (888 us), worst stuffed 135 bits (1080 us); 100 Hz -> bus load 10.80 %
+  500 kbit/s: 111 bits nominal (222 us), worst stuffed 135 bits (270 us); 100 Hz -> bus load 2.70 %
+  bit timing 80 MHz CAN clock, 500 kbit/s: prescaler 10 -> tq 125 ns, 16 tq = 1 sync + 13 tseg1 + 2 tseg2, sample point 87.5 %
+== Interrupt latency and clocks
+    48 MHz: 12 cycles = 250.0 ns; 1 ms tick = 48000 cycles
+   300 MHz: 12 cycles =  40.0 ns; 1 ms tick = 300000 cycles
+   600 MHz: 12 cycles =  20.0 ns; 1 ms tick = 600000 cycles
+  flash access 25 ns at 24 MHz: 0 wait states
+  flash access 25 ns at 72 MHz: 1 wait states
+  flash access 25 ns at 168 MHz: 4 wait states
+  flash access 25 ns at 300 MHz: 7 wait states
+== Watchdog: 32 kHz LSI, prescaler 32 -> 1 kHz; reload 100 -> 100 ms; window 75..100 ms
+  timeout = 100 ms
+== Stack frames (bytes): basic 8 words = 32 ; extended with FP: 8 + 17 FP words (S0-S15, FPSCR, reserved) + ... = 104
+== Cache line padding: 16-byte DMA buffer occupies one 32-byte line; align and size to 32

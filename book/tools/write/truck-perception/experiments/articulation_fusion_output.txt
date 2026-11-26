@@ -1,0 +1,7 @@
+max |articulation| in the drive: 46.8 deg
+camera only (hold in dropout)    RMSE  2.06 deg  max 12.12 deg  max in dropout  5.48 deg
+model only (L2 7.7, gyro bias)   RMSE  1.41 deg  max  4.23 deg  max in dropout  1.74 deg
+fused KF without gate            RMSE  0.78 deg  max  5.06 deg  max in dropout  1.69 deg
+fused KF with 3-sigma gate       RMSE  0.45 deg  max  1.69 deg  max in dropout  1.69 deg
+gate rejected 50 of 53 injected outliers (plus noise)
+trailer wheelbase estimated from the drive: 8.22 m (true effective 8.3, geometric 7.7)

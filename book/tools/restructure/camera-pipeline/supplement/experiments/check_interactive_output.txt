@@ -1,0 +1,5 @@
+{"pitch_um":3,"fnum":1.6,"t_ms":33,"read":2} 1 lx: 10.9 e- SNR 2.83 | SNR1 0.234 lx SNR10 9.50 lx
+{"pitch_um":2.1,"fnum":1.6,"t_ms":33,"read":2} 1 lx: 5.4 e- SNR 1.75 | SNR1 0.478 lx SNR10 19.38 lx
+{"pitch_um":3,"fnum":1.6,"t_ms":11,"read":2} 1 lx: 3.6 e- SNR 1.32 | SNR1 0.703 lx SNR10 28.49 lx
+{"pitch_um":3,"fnum":2,"t_ms":33,"read":2} 1 lx: 7.0 e- SNR 2.11 | SNR1 0.366 lx SNR10 14.84 lx
+{"pitch_um":3,"fnum":1.6,"t_ms":33,"read":5} 1 lx: 10.9 e- SNR 1.82 | SNR1 0.505 lx SNR10 11.04 lx

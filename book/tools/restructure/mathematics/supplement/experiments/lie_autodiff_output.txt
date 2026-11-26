@@ -1,0 +1,30 @@
+== Ch17
+exp([0,0,pi/2])
+ [[ 0. -1.  0.]
+ [ 1.  0.  0.]
+ [ 0.  0.  1.]] 
+log back [0.       0.       1.570796]
+I + hat(w) for 90 deg: det 3.4674 ||R^T R - I|| 3.4894
+I + hat(w) for 0.01 rad: det-1 1.00e-04
+1000 additive steps: ||R^T R - I|| 0.3879 exp steps: 6.7e-15
+mean of I and Rz(90): det 0.5 column norm 0.7071
+geodesic midpoint angle (deg) 45.0
+Euler cost history ['2.6763e-03', '1.3577e-04', '1.2784e-04', '1.2779e-04', '1.2779e-04', '1.2779e-04', '1.2779e-04', '1.2779e-04', '1.2779e-04', '1.2779e-04']
+Euler GN: iters 50, max cond(JtJ) 7.42e+04, final cost 1.278e-04, pitch 89.558
+Manifold GN: iters 5, max cond(JtJ) 1.42, final cost 1.278e-04
+Euler at pitch 89.5 cond: 1.39e+02
+Euler Jacobian singular values at pitch 89.5: [5.1019 3.7643 0.0218] cond(JtJ) 5.49e+04
+angle error deg (manifold): 0.1026
+== Ch18 autodiff
+f 6.9093 df/dx 2.5839 df/dy 2.0 analytic 2.5839
+forward mode: df/dx 2.5839 df/dy 2.0
+h=1e-02: forward err 1.4e-02  central err 4.5e-05
+h=1e-04: forward err 1.4e-04  central err 4.5e-09
+h=1e-05: forward err 1.4e-05  central err 5.9e-11
+h=1e-06: forward err 1.4e-06  central err 1.6e-10
+h=1e-08: forward err 6.6e-09  central err 6.6e-09
+h=1e-10: forward err 1.5e-06  central err 6.7e-07
+2-layer net: loss 0.9129 grad check max rel err 3.4e-10 dead ReLUs 2
+50 layers, gain 0.9 -> gradient scale 5.15e-03
+50 layers, gain 1.0 -> gradient scale 1.00e+00
+50 layers, gain 1.1 -> gradient scale 1.17e+02

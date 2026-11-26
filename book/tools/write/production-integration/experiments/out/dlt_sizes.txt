@@ -1,0 +1,2 @@
+verbose message (without storage header): 77 bytes
+non-verbose message with id 1201 and the two numbers: 25 bytes

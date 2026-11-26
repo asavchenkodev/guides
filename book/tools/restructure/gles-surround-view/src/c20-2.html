@@ -1,0 +1,22 @@
+<!-- append: ch-20 -->
+<section id="s-20-2">
+<h3><span class="num">20.2</span>The same work in Vulkan</h3>
+<p>The shader is almost unchanged in Vulkan. It is written in GLSL 4.50 (or HLSL), compiled offline to SPIR-V with <code>glslangValidator -V</code> (2.8&nbsp;KB for this shader), resources are addressed as <code>set</code> and <code>binding</code>, and the image size comes in as a push constant. The experiment's Vulkan version reads the frame as a buffer of packed bytes, four pixels per <code>uint</code>, to avoid image setup. Everything around the shader becomes explicit, and the explicit parts are the ones the GLES driver did silently: allocating and binding memory, creating the compute pipeline (which compiles the shader at that moment, not at the first dispatch), writing a descriptor set that says which buffer each binding refers to, and recording the work into a command buffer with explicit barriers:</p>
+<pre class="hl"><code class="language-c">vkBeginCommandBuffer(cb, &amp;begin);
+vkCmdFillBuffer(cb, hist_buf, 0, VK_WHOLE_SIZE, 0);                 /* clear the bins */
+VkMemoryBarrier2 clear_to_cs = { VK_STRUCTURE_TYPE_MEMORY_BARRIER_2,
+    .srcStageMask = VK_PIPELINE_STAGE_2_CLEAR_BIT,          .srcAccessMask = VK_ACCESS_2_TRANSFER_WRITE_BIT,
+    .dstStageMask = VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT, .dstAccessMask = VK_ACCESS_2_SHADER_STORAGE_READ_BIT
+                                                                         | VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT };
+vkCmdPipelineBarrier2(cb, &amp;(VkDependencyInfo){ VK_STRUCTURE_TYPE_DEPENDENCY_INFO,
+                                                .memoryBarrierCount = 1, .pMemoryBarriers = &amp;clear_to_cs });
+vkCmdBindPipeline(cb, VK_PIPELINE_BIND_POINT_COMPUTE, hist_pipeline);
+vkCmdBindDescriptorSets(cb, VK_PIPELINE_BIND_POINT_COMPUTE, layout, 0, 1, &amp;set, 0, NULL);
+vkCmdPushConstants(cb, layout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof size, size);
+vkCmdDispatch(cb, (W / 4 + 15) / 16, (H + 15) / 16, 1);             /* 20 x 45 groups */
+/* ...a second barrier: COMPUTE_SHADER/SHADER_STORAGE_WRITE -&gt; HOST/HOST_READ (or -&gt; FRAGMENT_SHADER) */
+vkEndCommandBuffer(cb);
+vkQueueSubmit(queue, 1, &amp;submit, fence);                            /* then vkWaitForFences */</code></pre>
+<p>A barrier in Vulkan names both sides: which earlier stage and kind of access must finish (the source) and which later stage and access must wait for it (the destination). That is the same information <code>glMemoryBarrier</code> carries in its bit, made complete. Both versions produce the identical, correct histogram on Mesa (llvmpipe for GLES 3.2, lavapipe for Vulkan 1.4). The Vulkan program is 107 non-comment lines against 74 for GLES including EGL setup, and both use 32 distinct API functions; the gap grows with real applications, mostly in setup code that is written once.</p>
+<div class="box detail"><span class="box-title">Interesting detail</span><p>Vulkan exposes queue families, and many GPUs offer a compute-only queue next to the graphics queue. Work submitted there can overlap with rendering ("async compute"), for example computing exposure statistics of frame N while frame N is being stitched. The price is explicit cross-queue synchronisation with semaphores and, unless the resource is shared concurrently, a queue-family ownership transfer for every buffer that moves between the queues.</p></div>
+</section>

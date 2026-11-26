@@ -1,0 +1,4 @@
+# Action pins used in Section 5.2, checked with git ls-remote on 2026-11-13
+11bd71901bbe5b1630ceea73d27597364c9af683	refs/tags/v4.2.2 actions/checkout
+5a3ec84eff668545956fd18022155c47e93e2684	refs/tags/v4.2.3 actions/cache
+ea165f8d65b6e75b540449e92b4886f43607fa02	refs/tags/v4.6.2 actions/upload-artifact

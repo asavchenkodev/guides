@@ -1,0 +1,35 @@
+[2.2] black level 256.00 DN, temporal dark noise 1.11 DN = 2.59 e-
+[2.3] gain 1: K = 0.420 DN/e- (true 0.427), read noise 1.12 DN = 2.67 e-, saturation 3263 DN = 7761 e-, DR 69.3 dB, SNRmax 38.9 dB
+[2.3] gain 8: K = 3.421 DN/e- (true 3.412), read noise 8.55 DN = 2.50 e-, saturation 3263 DN = 954 e-, DR 51.6 dB, SNRmax 29.8 dB
+[2.3] SNR at 10 e-: 7.9 dB
+[2.3] SNR at 100 e-: 19.7 dB
+[2.3] SNR at 1000 e-: 30.0 dB
+[2.3] SNR at 9000 e-: 39.5 dB
+[3.4] corner/centre before: R 0.49, G 0.53, B 0.58; grid 16x12; max luminance gain 1.88; corner R/G 0.532 vs centre 0.581
+[3.4] strength 0.0: corner brightness 55 % of centre, corner noise x0.99 of centre, SNR centre 26.4 dB corner 21.2 dB
+[3.4] strength 0.5: corner brightness 78 % of centre, corner noise x1.39 of centre, SNR centre 26.4 dB corner 21.4 dB
+[3.4] strength 0.8: corner brightness 92 % of centre, corner noise x1.66 of centre, SNR centre 26.4 dB corner 21.3 dB
+[3.4] strength 1.0: corner brightness 101 % of centre, corner noise x1.84 of centre, SNR centre 26.4 dB corner 21.2 dB
+[4.2] A: R/G 1.056, B/G 0.450 -> WB gains R 0.95, B 2.22
+[4.2] FL11: R/G 0.870, B/G 0.532 -> WB gains R 1.15, B 1.88
+[4.2] D50: R/G 0.666, B/G 0.723 -> WB gains R 1.50, B 1.38
+[4.2] D65: R/G 0.579, B/G 0.846 -> WB gains R 1.73, B 1.18
+[4.3] chart    under D65: grey world 4.7 deg, max RGB 0.6 deg, grey search 0.1 deg
+[4.3] chart    under A  : grey world 5.3 deg, max RGB 0.6 deg, grey search 0.3 deg
+[4.3] foliage  under D65: grey world 14.7 deg, max RGB 16.2 deg, grey search 0.2 deg
+[4.3] foliage  under A  : grey world 7.5 deg, max RGB 9.4 deg, grey search 0.4 deg
+[4.3] red bus  under D65: grey world 30.5 deg, max RGB 10.4 deg, grey search 0.1 deg
+[4.3] red bus  under A  : grey world 25.3 deg, max RGB 14.0 deg, grey search 0.4 deg
+[4.3] no grey  under D65: grey world 11.1 deg, max RGB 5.2 deg, grey search 4.9 deg
+[4.3] no grey  under A  : grey world 7.7 deg, max RGB 6.6 deg, grey search 11.3 deg
+[4.4] D65 after WB only: mean dE00 6.7, max 11.4; after CCM: mean 1.01, max 1.87
+[4.4] CCM D65 = [[1.718, -0.662, -0.055], [-0.173, 1.674, -0.5], [0.032, -0.482, 1.451]] row noise gain [1.84, 1.76, 1.53]
+[4.6] under A: WB only mean 6.6; D65 CCM used under A: mean 4.38 max 10.10; own A CCM: mean 2.05 max 6.03
+[4.6] CCM A = [[1.506, -0.38, -0.126], [-0.271, 1.51, -0.239], [0.118, -0.739, 1.621]] row noise gain [1.56, 1.55, 1.79]
+[4.5] CCM blend alpha 0.0: mean dE00 6.66, mean noise gain 1.00
+[4.5] CCM blend alpha 0.2: mean dE00 5.25, mean noise gain 1.13
+[4.5] CCM blend alpha 0.4: mean dE00 3.94, mean noise gain 1.27
+[4.5] CCM blend alpha 0.6: mean dE00 2.74, mean noise gain 1.41
+[4.5] CCM blend alpha 0.8: mean dE00 1.65, mean noise gain 1.56
+[4.5] CCM blend alpha 1.0: mean dE00 1.01, mean noise gain 1.71
+[4.5] CCM blend alpha 1.2: mean dE00 1.60, mean noise gain 1.86

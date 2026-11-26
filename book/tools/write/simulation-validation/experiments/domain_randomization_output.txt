@@ -1,0 +1,9 @@
+train on sim clean (6000)                   test on sim clean  91.6 %   test on real  64.8 %
+train on sim randomized (6000)              test on sim clean  88.1 %   test on real  75.1 %
+train on real only (300)                    test on sim clean  75.2 %   test on real  71.2 %
+train on sim randomized + real (6000+300)   test on sim clean  87.9 %   test on real  75.0 %
+train on real, ceiling (6000)               test on sim clean  87.5 %   test on real  75.1 %
+camera noise model:    10 e- signal, 4 e- read noise -> SNR    2.0 ( 5.9 dB)
+camera noise model:   100 e- signal, 4 e- read noise -> SNR    9.3 (19.4 dB)
+camera noise model:  1000 e- signal, 4 e- read noise -> SNR   31.4 (29.9 dB)
+camera noise model: 10000 e- signal, 4 e- read noise -> SNR   99.9 (40.0 dB)

@@ -1,0 +1,7 @@
+# Go go1.24.7, 4 vCPU; live heap ~64 MB, 4M x 1 KB short-lived allocations; peakRSS from /usr/bin/time
+GOGC=25   gcs=258  time=2.71s gc_cpu=29.3% heap_peak_sys=87MB max_pause=292us total_pause=11.9ms rss=90876KB 
+GOGC=50   gcs=120  time=1.61s gc_cpu=21.2% heap_peak_sys=127MB max_pause=604us total_pause=8.0ms rss=132564KB 
+GOGC=100  gcs=52   time=1.15s gc_cpu=11.7% heap_peak_sys=171MB max_pause=2142us total_pause=6.7ms rss=178580KB 
+GOGC=200  gcs=27   time=1.03s gc_cpu=6.3% heap_peak_sys=299MB max_pause=644us total_pause=3.1ms rss=315008KB 
+GOGC=400  gcs=15   time=1.06s gc_cpu=3.5% heap_peak_sys=427MB max_pause=184us total_pause=1.3ms rss=451244KB 
+GOGC=800  gcs=7    time=1.17s gc_cpu=2.0% heap_peak_sys=803MB max_pause=320us total_pause=1.0ms rss=845108KB 

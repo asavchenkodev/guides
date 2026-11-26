@@ -1,0 +1,10 @@
+squared loss, SPARSE_SCHUR: Ceres Solver Report: Iterations: 21, Initial cost: 7.081818e+06, Final cost: 6.487768e+06, Termination: CONVERGENCE
+  iterations 20, time 0.034 s (linear solver 0.017 s), inlier RMS 43.446 px, point RMS error 8149711.1 cm, points off by > 1 m: 287, max rot err 14.608 deg
+Huber(1 px), SPARSE_SCHUR: Ceres Solver Report: Iterations: 38, Initial cost: 6.966377e+04, Final cost: 3.932995e+04, Termination: CONVERGENCE
+  iterations 37, time 0.062 s (linear solver 0.029 s), inlier RMS 14.216 px, point RMS error 4946019564.2 cm, points off by > 1 m: 3, max rot err 0.211 deg
+Cauchy(1 px), DENSE_QR: Ceres Solver Report: Iterations: 28, Initial cost: 4.632988e+03, Final cost: 8.174137e+02, Termination: CONVERGENCE
+  iterations 27, time 18.260 s (linear solver 17.843 s), inlier RMS 13.411 px, point RMS error 573191070.0 cm, points off by > 1 m: 1, max rot err 0.055 deg
+Cauchy(1 px), DENSE_SCHUR: Ceres Solver Report: Iterations: 28, Initial cost: 4.632988e+03, Final cost: 8.174137e+02, Termination: CONVERGENCE
+  iterations 27, time 0.045 s (linear solver 0.020 s), inlier RMS 13.411 px, point RMS error 573192323.0 cm, points off by > 1 m: 1, max rot err 0.055 deg
+Cauchy(1 px), SPARSE_SCHUR: Ceres Solver Report: Iterations: 28, Initial cost: 4.632988e+03, Final cost: 8.174137e+02, Termination: CONVERGENCE
+  iterations 27, time 0.047 s (linear solver 0.021 s), inlier RMS 13.411 px, point RMS error 573188328.6 cm, points off by > 1 m: 1, max rot err 0.055 deg
