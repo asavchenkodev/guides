@@ -1,6 +1,22 @@
 {
  "title": "Engineering Learning Book",
  "short": "Book",
+ "site": {
+  "url": "https://asavchenkodev.github.io/guides/",
+  "home": "https://asavchenkodev.github.io/",
+  "name": "Aleksandr Savchenko",
+  "goatcounter": "https://asv.goatcounter.com/count"
+ },
+ "seo": {
+  "index": {
+   "benefit": "math, C++, vision and AI",
+   "description": "Plain-language engineering book with diagrams and self-check questions, for engineers: math, C++, computer vision, automotive cameras and machine learning."
+  },
+  "credits": {
+   "benefit": "sources and licences",
+   "description": "Sources, authors, licences and changes for the photographs and derived images in the Engineering Learning Book, for readers who want to check or reuse them."
+  }
+ },
  "parts": [
   {
    "id": "foundations",
@@ -150,7 +166,11 @@
    "topics": [
     1
    ],
-   "has_interview": true
+   "has_interview": true,
+   "seo": {
+    "benefit": "formulas in practice",
+    "description": "Math behind camera systems, for engineers: linear algebra, rotations, calculus, probability, optimization, signals, Lie groups and solvers in practice."
+   }
   },
   "cpp": {
    "title": "C and modern C++ from the inside",
@@ -161,7 +181,11 @@
    "has_interview": true,
    "topics": [
     2
-   ]
+   ],
+   "seo": {
+    "benefit": "how the language works",
+    "description": "How C and C++ work inside, for developers: object lifetime, memory layout, RAII, moves, templates, vtables, C++11 to C++26, coroutines and embedded rules."
+   }
   },
   "optics": {
    "title": "Light, lenses and the sensor plane",
@@ -173,7 +197,11 @@
    "topics": [
     8
    ],
-   "has_interview": true
+   "has_interview": true,
+   "seo": {
+    "benefit": "how to select a lens",
+    "description": "Camera optics for vision engineers: field of view, focus, depth of field, aberrations, distortion, resolution and how to select a lens for a sensor."
+   }
   },
   "camera-pipeline": {
    "title": "From photon to perception: the camera pipeline",
@@ -183,7 +211,11 @@
    ],
    "topics": [
     8
-   ]
+   ],
+   "seo": {
+    "benefit": "every step explained",
+    "description": "The automotive camera pipeline for engineers: sensor, colour filters, HDR and flicker, CSI-2, SerDes, DMA, ISP and 3A, image quality and memory budgets."
+   }
   },
   "camera-geometry": {
    "title": "Camera geometry for surround vision",
@@ -193,7 +225,11 @@
    ],
    "topics": [
     9
-   ]
+   ],
+   "seo": {
+    "benefit": "from pixel to top view",
+    "description": "Camera geometry for surround-view engineers: projective geometry, fisheye models, the calibration lifecycle, and how top views and bowl views are made."
+   }
   },
   "classic-cv": {
    "title": "Classic computer vision",
@@ -204,7 +240,11 @@
    "topics": [
     9
    ],
-   "has_interview": true
+   "has_interview": true,
+   "seo": {
+    "benefit": "geometry and algorithms",
+    "description": "Classic computer vision for engineers: calibration, features, two-view geometry, RANSAC, PnP, optical flow, visual odometry, SLAM, stereo and tracking."
+   }
   },
   "deep-learning-vision": {
    "title": "Deep learning and vision architectures",
@@ -214,7 +254,11 @@
    ],
    "topics": [
     10
-   ]
+   ],
+   "seo": {
+    "benefit": "from neuron to BEV",
+    "description": "Deep learning for vision engineers, from a single neuron to production perception: CNNs, transformers, detectors, segmentation, depth, tracking and BEV."
+   }
   },
   "genai": {
    "title": "Generative AI, LLMs and agents",
@@ -225,7 +269,11 @@
    "has_interview": true,
    "topics": [
     14
-   ]
+   ],
+   "seo": {
+    "benefit": "how they work",
+    "description": "Generative AI for engineers: tokens and embeddings, one LLM request end to end, training stages, prompting, RAG, tool calling, agents, evals and security."
+   }
   },
   "camera-gpu-display": {
    "title": "Camera, ISP, GPU and display",
@@ -239,7 +287,11 @@
     5,
     8
    ],
-   "has_interview": true
+   "has_interview": true,
+   "seo": {
+    "benefit": "follow one frame",
+    "description": "Follow a camera frame through an automotive SoC, for engineers: capture, DMA, ISP, OpenGL ES and EGL rendering, display controllers, Wayland and debugging."
+   }
   },
   "gles-surround-view": {
    "title": "GPU programming for automotive surround view",
@@ -251,7 +303,11 @@
     18,
     25
    ],
-   "has_interview": true
+   "has_interview": true,
+   "seo": {
+    "benefit": "from buffer to screen",
+    "description": "Surround-view GPU programming for engineers: camera import without copies, buffer ownership, remap mesh, seams, timing, debugging, compute shaders and Vulkan."
+   }
   },
   "rasterization-vs-path-tracing": {
    "title": "Rasterization versus path tracing",
@@ -264,7 +320,11 @@
     19,
     29
    ],
-   "has_interview": true
+   "has_interview": true,
+   "seo": {
+    "benefit": "compared",
+    "description": "Rasterization and path tracing compared for engineers: how Unreal Engine, CARLA and Blender Cycles produce images, shadows and fisheye lens views."
+   }
   },
   "embedded-compute": {
    "title": "Embedded compute for automotive vision",
@@ -278,7 +338,11 @@
     5,
     3
    ],
-   "has_interview": true
+   "has_interview": true,
+   "seo": {
+    "benefit": "CPU, GPU and DSP",
+    "description": "Embedded compute for vision engineers: operating systems, CPU, GPU and memory, Arm versus x86, NEON intrinsics, the TI C7x DSP, ISP, safety and real time."
+   }
   },
   "camera-ecu": {
    "title": "Inside the camera ECU",
@@ -293,7 +357,11 @@
     20,
     6
    ],
-   "has_interview": false
+   "has_interview": false,
+   "seo": {
+    "benefit": "how it is built",
+    "description": "Inside a camera ECU, for people who build, integrate or sell automotive vision software: AUTOSAR, Qualcomm and QNX, early boot, calibration files and UDS."
+   }
   },
   "standards-regulations": {
    "title": "Standards and regulations for automotive computer vision",
@@ -306,7 +374,11 @@
     19,
     26
    ],
-   "has_interview": true
+   "has_interview": true,
+   "seo": {
+    "benefit": "what each one is for",
+    "description": "Automotive vision standards for engineers: what each one is for, what \"compliant\" really means, which tests are run and how to explain it to auditors."
+   }
   },
   "aspice": {
    "title": "Automotive SPICE: SWE.1 to SWE.6",
@@ -318,7 +390,11 @@
     26,
     27
    ],
-   "has_interview": true
+   "has_interview": true,
+   "seo": {
+    "benefit": "what assessors look for",
+    "description": "Automotive SPICE for software engineers: what each process from SWE.1 to SWE.6 is for, what \"compliant\" looks like and how to explain work to an assessor."
+   }
   },
   "rfi-to-sop": {
    "title": "From RFI to SOP: how automotive customers buy",
@@ -330,7 +406,11 @@
     26,
     22
    ],
-   "has_interview": true
+   "has_interview": true,
+   "seo": {
+    "benefit": "step by step",
+    "description": "How automotive customers buy, for engineers and managers: RFI, RFQ, proposals, nominations, purchase orders, contracts and change requests explained."
+   }
   },
   "concurrency": {
    "title": "Concurrency, parallelism and async",
@@ -339,7 +419,11 @@
    "topics": [
     3
    ],
-   "has_interview": true
+   "has_interview": true,
+   "seo": {
+    "benefit": "from threads to pipelines",
+    "description": "Concurrency for C++ and systems developers: threads, memory ordering, locks, lock-free queues, event loops, and pipelines with backpressure and deadlines."
+   }
   },
   "build-containers": {
    "title": "Build systems, toolchains and containers",
@@ -348,7 +432,11 @@
    "topics": [
     6
    ],
-   "has_interview": true
+   "has_interview": true,
+   "seo": {
+    "benefit": "from source to process",
+    "description": "How C++ source becomes a running process, for developers: linking, ELF, CMake, reproducible builds, cross toolchains, sanitizers, containers and CI."
+   }
   },
   "linux": {
    "title": "Linux and operating system fundamentals",
@@ -357,7 +445,11 @@
    "topics": [
     5
    ],
-   "has_interview": true
+   "has_interview": true,
+   "seo": {
+    "benefit": "inside the kernel",
+    "description": "Linux for embedded and systems developers: system calls, processes, the scheduler, virtual memory, DMA, drivers, networking, boot, PREEMPT_RT and tracing."
+   }
   },
   "edge-ai": {
    "title": "Edge AI: inference engines and performance optimisation",
@@ -366,7 +458,11 @@
    "topics": [
     13
    ],
-   "has_interview": true
+   "has_interview": true,
+   "seo": {
+    "benefit": "fast models on a car SoC",
+    "description": "Edge AI for engineers who deploy networks on automotive SoCs: TensorRT, TIDL, QNN, quantization, zero-copy preprocessing, latency, power and parity tests."
+   }
   },
   "calibration-fusion": {
    "title": "Multi-sensor calibration, synchronisation and fusion",
@@ -375,7 +471,11 @@
    "topics": [
     16
    ],
-   "has_interview": true
+   "has_interview": true,
+   "seo": {
+    "benefit": "one track from many",
+    "description": "Sensor fusion for perception engineers: extrinsic calibration, timestamps and gPTP, late data, EKF, UKF and particle filters, data association and failures."
+   }
   },
   "functional-safety": {
    "title": "Functional safety, SOTIF and cybersecurity in practice",
@@ -384,7 +484,11 @@
    "topics": [
     23
    ],
-   "has_interview": true
+   "has_interview": true,
+   "seo": {
+    "benefit": "one worked example",
+    "description": "Functional safety for automotive engineers, on one emergency-braking function: HARA, ASIL decomposition, FMEA, FTA, SOTIF, threat analysis and safety case."
+   }
   },
   "nn-training": {
    "title": "Training, evaluating and debugging neural networks",
@@ -393,7 +497,11 @@
    "topics": [
     11
    ],
-   "has_interview": true
+   "has_interview": true,
+   "seo": {
+    "benefit": "find what goes wrong",
+    "description": "Neural network training for ML engineers: datasets, losses, optimizers, training curves, detection metrics, leakage, domain shift and distributed training."
+   }
   },
   "bev-perception": {
    "title": "Bird's-eye view and 3D perception",
@@ -402,7 +510,11 @@
    "topics": [
     12
    ],
-   "has_interview": true
+   "has_interview": true,
+   "seo": {
+    "benefit": "from cameras to a 3D map",
+    "description": "Bird's-eye-view perception for engineers: inverse perspective mapping, Lift-Splat, BEVFormer, temporal and lidar fusion, 3D boxes, occupancy and vector maps."
+   }
   },
   "gpu-cuda": {
    "title": "GPU computing and CUDA programming",
@@ -411,7 +523,11 @@
    "topics": [
     31
    ],
-   "has_interview": true
+   "has_interview": true,
+   "seo": {
+    "benefit": "write faster kernels",
+    "description": "CUDA for developers who want fast GPU code: warps, memory hierarchy, occupancy, streams, kernels improved step by step, Nsight profiling and CUDA on Orin."
+   }
   },
   "automotive-sensors": {
    "title": "Automotive sensor technologies",
@@ -420,7 +536,11 @@
    "topics": [
     15
    ],
-   "has_interview": true
+   "has_interview": true,
+   "seo": {
+    "benefit": "what each one measures",
+    "description": "Car sensors explained for engineers: cameras, FMCW and 4D radar, lidar, ultrasonic, GNSS and IMU, their limits in bad weather, and how a sensor set is chosen."
+   }
   },
   "automotive-networks": {
    "title": "Automotive hardware, interfaces and communication",
@@ -429,7 +549,11 @@
    "topics": [
     20
    ],
-   "has_interview": true
+   "has_interview": true,
+   "seo": {
+    "benefit": "CAN to Ethernet",
+    "description": "In-vehicle networks for engineers: CAN, CAN FD, LIN, FlexRay, automotive Ethernet and TSN, signal integrity, EMC, power, and a worked bandwidth budget."
+   }
   },
   "autosar": {
    "title": "AUTOSAR Classic and Adaptive",
@@ -438,7 +562,11 @@
    "topics": [
     21
    ],
-   "has_interview": true
+   "has_interview": true,
+   "seo": {
+    "benefit": "how an ECU is built",
+    "description": "AUTOSAR for automotive software engineers: Classic components, RTE, OS, BSW and MCAL, ARXML configuration, Adaptive applications, ara::com and manifests."
+   }
   },
   "production-integration": {
    "title": "Production integration, diagnostics and the ECU lifecycle",
@@ -447,7 +575,11 @@
    "topics": [
     22
    ],
-   "has_interview": true
+   "has_interview": true,
+   "seo": {
+    "benefit": "lab to workshop",
+    "description": "The life of an ECU software release, for engineers: integration, UDS flashing, secure boot, OTA updates, DoIP diagnostics, logging, HIL and end of line."
+   }
   },
   "software-architecture": {
    "title": "Software architecture and system design",
@@ -456,7 +588,11 @@
    "topics": [
     25
    ],
-   "has_interview": true
+   "has_interview": true,
+   "seo": {
+    "benefit": "one ECU, step by step",
+    "description": "Software architecture for engineers, shown on one multi-camera ECU: quality attributes, views, contracts, SOLID, C++ patterns, latency budgets and trade-offs."
+   }
   },
   "project-management": {
    "title": "Automotive project management and ASPICE",
@@ -465,7 +601,11 @@
    "topics": [
     26
    ],
-   "has_interview": true
+   "has_interview": true,
+   "seo": {
+    "benefit": "nomination to SOP",
+    "description": "How automotive software projects are run, for engineers and managers: V-model, requirements, ASPICE 4.1, test strategy, agile, estimation, risk and change."
+   }
   },
   "software-quality": {
    "title": "Software quality, engineering workflow and technical documentation",
@@ -474,7 +614,11 @@
    "topics": [
     27
    ],
-   "has_interview": true
+   "has_interview": true,
+   "seo": {
+    "benefit": "change code safely",
+    "description": "How software teams change systems without breaking them: git, code review, testing, fuzzing, refactoring, design docs, feature flags, SRE and quality gates."
+   }
   },
   "algorithms": {
    "title": "Data structures, algorithms and complexity",
@@ -483,7 +627,11 @@
    "topics": [
     33
    ],
-   "has_interview": true
+   "has_interview": true,
+   "seo": {
+    "benefit": "how to choose the right one",
+    "description": "Data structures and algorithms for developers: arrays, hash tables, heaps, trees, graphs, sorting, common patterns and a method for unfamiliar problems."
+   }
   },
   "classical-ml": {
    "title": "Classical machine learning and ML fundamentals",
@@ -492,7 +640,11 @@
    "topics": [
     32
    ],
-   "has_interview": true
+   "has_interview": true,
+   "seo": {
+    "benefit": "models that generalise",
+    "description": "Machine learning basics for engineers: regression, trees, gradient boosting, SVMs, clustering and PCA, plus cross-validation, metrics, imbalance and leakage."
+   }
   },
   "python": {
    "title": "Python internals and engineering practice",
@@ -501,7 +653,11 @@
    "topics": [
     4
    ],
-   "has_interview": true
+   "has_interview": true,
+   "seo": {
+    "benefit": "what CPython really does",
+    "description": "Python for engineers who want to know what CPython does: objects, bytecode, the GIL, asyncio, NumPy memory layout, C++ bindings, packaging and pytest."
+   }
   },
   "programming-languages": {
    "title": "Programming languages and paradigms",
@@ -510,7 +666,11 @@
    "topics": [
     7
    ],
-   "has_interview": true
+   "has_interview": true,
+   "seo": {
+    "benefit": "trade-offs compared",
+    "description": "Programming languages as trade-offs, for developers: memory management, type systems, Rust ownership, concurrency, and one task measured in eight languages."
+   }
   },
   "planning-control": {
    "title": "Localization, planning and vehicle control",
@@ -519,7 +679,11 @@
    "topics": [
     17
    ],
-   "has_interview": true
+   "has_interview": true,
+   "seo": {
+    "benefit": "from map to steering",
+    "description": "How a self-driving car plans and moves, for engineers: localization, prediction, route and motion planning, A*, RRT, MPC, vehicle control and safe fallback."
+   }
   },
   "truck-perception": {
    "title": "Truck and commercial-vehicle perception",
@@ -528,7 +692,11 @@
    "topics": [
     24
    ],
-   "has_interview": true
+   "has_interview": true,
+   "seo": {
+    "benefit": "what changes on a truck",
+    "description": "Truck perception for engineers: blind zones, camera monitor systems, blind-spot and reversing detection, trailer angle, surround view, AEBS and regulations."
+   }
   },
   "backend-system-design": {
    "title": "Backend and distributed system design",
@@ -537,7 +705,11 @@
    "topics": [
     36
    ],
-   "has_interview": true
+   "has_interview": true,
+   "seo": {
+    "benefit": "design it step by step",
+    "description": "Backend system design for developers: load balancers, caches, databases, sharding, Raft, Kafka and rate limits, plus classic designs such as chat and feeds."
+   }
   },
   "simulation-validation": {
    "title": "Simulation, ROS and virtual validation",
@@ -546,7 +718,11 @@
    "topics": [
     19
    ],
-   "has_interview": true
+   "has_interview": true,
+   "seo": {
+    "benefit": "test before the road",
+    "description": "How driving software is tested in simulation, for engineers: ROS 2, ASAM scenarios, sensor models, sim-to-real gap, SIL, HIL and VIL, replay and CI verdicts."
+   }
   },
   "generative-vision": {
    "title": "Generative and vision-language models",
@@ -555,7 +731,11 @@
    "topics": [
     34
    ],
-   "has_interview": true
+   "has_interview": true,
+   "seo": {
+    "benefit": "from GANs to VLMs",
+    "description": "Generative and vision-language models for engineers: VAEs, GANs, diffusion, flow matching, LoRA, CLIP, SAM, auto-labelling and how to evaluate results."
+   }
   },
   "isp-engineering": {
    "title": "ISP engineering: algorithms, tuning, lab and testing",
@@ -565,7 +745,11 @@
     37,
     8
    ],
-   "has_interview": true
+   "has_interview": true,
+   "seo": {
+    "benefit": "a tutorial",
+    "description": "A tutorial for new ISP engineers: sensor characterisation, every ISP block, 3A loops, the tuning workflow, Qualcomm and TI flows, the IQ lab and test charts."
+   }
   },
   "networking-security": {
    "title": "Computer networking and applied security",
@@ -574,7 +758,11 @@
    "topics": [
     39
    ],
-   "has_interview": true
+   "has_interview": true,
+   "seo": {
+    "benefit": "one request, end to end",
+    "description": "Networking and security for developers, from one API call: TCP, QUIC, HTTP/3 and gRPC on the wire, debugging, cryptography, TLS 1.3 and common attacks."
+   }
   },
   "video-streaming": {
    "title": "Video compression and streaming for camera systems",
@@ -584,7 +772,11 @@
     38,
     8
    ],
-   "has_interview": true
+   "has_interview": true,
+   "seo": {
+    "benefit": "codecs to WebRTC",
+    "description": "Video compression for camera engineers: how H.264, H.265, AV1 and VVC work, rate control, latency, hardware encoders, RTP, WebRTC, SRT and quality metrics."
+   }
   },
   "perception-tasks": {
    "title": "Perception tasks and the research frontier",
@@ -593,7 +785,11 @@
    "topics": [
     40
    ],
-   "has_interview": true
+   "has_interview": true,
+   "seo": {
+    "benefit": "what research changed",
+    "description": "Driving perception for engineers, task by task: detection, tracking, lanes, traffic lights, depth, flow and occupancy, and what 2023-2026 research changed."
+   }
   },
   "senior-engineering": {
    "title": "Senior engineering, technical leadership and career",
@@ -602,7 +798,11 @@
    "topics": [
     28
    ],
-   "has_interview": true
+   "has_interview": true,
+   "seo": {
+    "benefit": "decide and lead",
+    "description": "For engineers growing to senior, staff or principal: levels and promotion, influence, trade-offs, design reviews, mentoring, incidents and technical strategy."
+   }
   },
   "in-cabin-sensing": {
    "title": "In-cabin sensing: driver and occupant monitoring",
@@ -611,7 +811,11 @@
    "topics": [
     41
    ],
-   "has_interview": true
+   "has_interview": true,
+   "seo": {
+    "benefit": "how it works",
+    "description": "Driver and occupant monitoring for engineers: near-infrared cameras, face, eye and gaze pipeline, drowsiness, child presence, EU and Euro NCAP rules, privacy."
+   }
   },
   "landmark-papers": {
    "title": "Landmark papers every engineer should know",
@@ -620,7 +824,11 @@
    "topics": [
     42
    ],
-   "has_interview": true
+   "has_interview": true,
+   "seo": {
+    "benefit": "key ideas explained",
+    "description": "About seventy landmark papers for engineers, from Shannon to Transformers and Gaussian splatting: the problem, the key idea, why it mattered and what came next."
+   }
   },
   "game-engines": {
    "title": "Game engines and real-time game programming",
@@ -629,7 +837,11 @@
    "topics": [
     29
    ],
-   "has_interview": true
+   "has_interview": true,
+   "seo": {
+    "benefit": "build a tiny engine",
+    "description": "How game engines work, for programmers: game loop, fixed timesteps, ECS, physics, collision, animation, rendering, assets, determinism and multiplayer netcode."
+   }
   },
   "mcu-firmware": {
    "title": "Bare-metal microcontroller firmware",
@@ -638,7 +850,11 @@
    "topics": [
     35
    ],
-   "has_interview": true
+   "has_interview": true,
+   "seo": {
+    "benefit": "from reset to debugging",
+    "description": "Bare-metal firmware for embedded developers on a Cortex-M: startup code, linker scripts, interrupts, drivers, DMA, caches, HardFaults, watchdogs and debugging."
+   }
   },
   "financial-ml": {
    "title": "Financial machine learning and high-frequency trading",
@@ -647,7 +863,11 @@
    "topics": [
     30
    ],
-   "has_interview": true
+   "has_interview": true,
+   "seo": {
+    "benefit": "honest backtests",
+    "description": "Electronic markets and trading systems for engineers: order books, costs, return statistics, features, honest backtesting, low-latency systems and risk."
+   }
   },
   "packaging-release": {
    "title": "Packaging, CI/CD and release engineering",
@@ -656,7 +876,11 @@
    "topics": [
     43
    ],
-   "has_interview": true
+   "has_interview": true,
+   "seo": {
+    "benefit": "from commit to user",
+    "description": "Packaging and releases for developers: deb, rpm, AppImage, Flatpak and Snap, CI pipelines, caches, versions, signing, deployments and over-the-air updates."
+   }
   },
   "engineering-management": {
    "title": "Engineering management: hiring, teams and performance",
@@ -665,7 +889,11 @@
    "topics": [
     44
    ],
-   "has_interview": true
+   "has_interview": true,
+   "seo": {
+    "benefit": "a practical guide",
+    "description": "For engineers who manage teams: the first 90 days, hiring loops, one-to-ones, performance reviews, managing managers, delivery across teams and team health."
+   }
   }
  }
 }

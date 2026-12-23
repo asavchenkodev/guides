@@ -59,7 +59,6 @@
       (next ? '<a class="next" href="' + href(next.slug) + '"><small>Chapter ' + next.num + ' →</small>' + esc(next.title) + '</a>' : '') +
       '<a class="up" href="' + ROOT + 'index.html">Book contents</a>';
     if (doc) doc.appendChild(pager);
-    if (!document.title.includes('·')) document.title = ch.title + ' · ' + (BOOK.short || 'Book');
   }
 
   /* ---------- search ---------- */

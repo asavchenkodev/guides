@@ -16,6 +16,8 @@ import html, json, re, sys
 from html.parser import HTMLParser
 from pathlib import Path
 
+import seo
+
 BOOK = Path(__file__).resolve().parent.parent
 SKIP_TAGS = {'script', 'style', 'svg', 'noscript', 'button', 'nav'}
 VOID = {'area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr'}
@@ -110,6 +112,7 @@ APP_HEAD = '''<link rel="icon" type="image/png" href="{r}assets/icons/favicon.pn
 <meta name="apple-mobile-web-app-title" content="Book">'''
 
 HEAD = '''<!-- book:head -->
+{seo}
 ''' + APP_HEAD.format(r='../') + '''
 <link rel="stylesheet" href="../assets/guide.css">
 <link rel="stylesheet" href="../assets/book.css">{katex_css}
@@ -180,13 +183,19 @@ def main():
             if f'name="guide-id" content="{slug}"' not in src:
                 problems.append(f'{slug}: guide-id meta must be "{slug}"')
             # shared head block
-            head = HEAD.format(katex_css=KATEX_CSS if p.has_math else '', katex_js=KATEX_JS if p.has_math else '')
+            if 'seo' not in meta:
+                problems.append(f'{slug}: "seo" (benefit, description) missing in book.json')
+            page_seo = meta.get('seo') or dict(benefit=cfg['title'], description=meta.get('subtitle', ''))
+            head = HEAD.format(seo=seo.head(cfg['site'], f'ch/{slug}.html', title, page_seo),
+                               katex_css=KATEX_CSS if p.has_math else '', katex_js=KATEX_JS if p.has_math else '')
             if '<!-- book:head -->' in src:
-                new = re.sub(r'<!-- book:head -->.*?<!-- /book:head -->', head, src, flags=re.S)
+                new = re.sub(r'<!-- book:head -->.*?<!-- /book:head -->', lambda m: head, src, flags=re.S)
             else:
                 new = re.sub(r'\s*<link rel="stylesheet" href="\.\./assets/[^"]+">', '', src)
                 new = re.sub(r'\s*<script src="\.\./assets/[^"]+" defer></script>', '', new)
                 new = new.replace('</head>', head + '\n</head>', 1)
+            top, body = new.split('<!-- book:head -->', 1)           # the title lives in the shared block
+            new = re.sub(r'<title>.*?</title>\n?', '', top, flags=re.S) + '<!-- book:head -->' + body
             if new != src:
                 f.write_text(new, encoding='utf-8')
     for f in sorted((BOOK / 'ch').glob('*.html')):
@@ -203,7 +212,9 @@ def main():
     (BOOK / 'index.html').write_text(home(cfg, parts, chapters), encoding='utf-8')
     sys.path.insert(0, str(BOOK / 'tools' / 'images'))
     import credits
-    (BOOK / 'credits.html').write_text(credits.credits_html(titles={c['slug']: c['title'] for c in chapters}),
+    (BOOK / 'credits.html').write_text(credits.credits_html(titles={c['slug']: c['title'] for c in chapters},
+                                                            head=seo.head(cfg['site'], 'credits.html', 'Image credits',
+                                                                          cfg['seo']['credits'])),
                                        encoding='utf-8')
     problems += ['credits: ' + p for p in credits.check()]
     total = sum(c['words'] for c in chapters)
@@ -241,7 +252,7 @@ def home(cfg, parts, chapters):
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{e(cfg["title"])}</title>
+{seo.head(cfg["site"], "", cfg["title"], cfg["seo"]["index"])}
 {APP_HEAD.format(r='')}
 <link rel="stylesheet" href="assets/guide.css">
 <link rel="stylesheet" href="assets/book.css">
@@ -268,7 +279,7 @@ def home(cfg, parts, chapters):
   </div>
   <div class="b-mlist"></div>
 </section>
-<p class="b-foot"><a href="credits.html">Image credits and licences</a><span class="b-offline" data-no-mark></span></p>
+<p class="b-foot"><a href="{e(cfg["site"]["home"])}">Author&#x27;s website</a> · <a href="credits.html">Image credits and licences</a><span class="b-offline" data-no-mark></span></p>
 </main>
 </body>
 </html>

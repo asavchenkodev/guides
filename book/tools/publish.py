@@ -17,6 +17,7 @@ Licence gate first: every image under img/ must have a CREDITS.json entry with a
 Then scans every copied text file for things that must not be public: local paths, e-mail addresses,
 "Prepared for", and every term listed in <guides>/plan/private_terms.txt (one regex per line, case-
 insensitive; keep names and employer terms there, outside the published folder). Exits 1 on any hit.
+The site address and the og:site_name tag (tools/seo.py) are public on purpose and skipped.
 Files are only added or overwritten, never deleted: if something was removed from the book, start
 from an empty OUT_DIR.
 """
@@ -32,6 +33,7 @@ GUIDES = BOOK.parent
 OUT = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else GUIDES / 'site'
 sys.path.insert(0, str(BOOK / 'tools' / 'images'))
 import credits  # noqa: E402
+import seo  # noqa: E402  (book/tools, next to this file)
 
 BASE_PATTERNS = [
     r'/Users/', r'/home/user', r'/mnt/(project-files|user-data)', r'/tmp/claude', r'C:\\Users',
@@ -86,11 +88,14 @@ def main():
     if pt.exists():
         terms = [l.strip() for l in pt.read_text().splitlines() if l.strip() and not l.startswith('#')]
     rx = re.compile('|'.join(f'(?:{t})' for t in BASE_PATTERNS + terms), re.I)
+    public = seo.public_strings(json.loads((BOOK / 'book.json').read_text(encoding='utf-8'))['site'])
     hits = []
     for p in sorted(OUT.rglob('*')):
         if not p.is_file() or p.suffix.lower() not in ('.html', '.js', '.css', '.json', '.txt', '.md', '.svg'):
             continue
         text = p.read_text(encoding='utf-8', errors='replace')
+        for s in public:
+            text = text.replace(s, '')
         for m in rx.finditer(text):
             ctx = text[max(0, m.start() - 60):m.end() + 60].replace('\n', ' ')
             hits.append(f'{p.relative_to(OUT)}: {m.group(0)!r} … {ctx}')

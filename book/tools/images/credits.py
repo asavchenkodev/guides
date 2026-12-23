@@ -86,8 +86,9 @@ def notices(m=None):
     return '\n'.join(out) + '\n'
 
 
-def credits_html(m=None, titles=None):
-    """book/credits.html: one table per chapter. titles: slug -> chapter title (from book-data)."""
+def credits_html(m=None, titles=None, head='<title>Image credits</title>'):
+    """book/credits.html: one table per chapter. titles: slug -> chapter title (from book-data).
+    head: title and search tags of the page (tools/seo.py)."""
     m = m or load()
     titles = titles or {}
     e_ = lambda s: html.escape(str(s), quote=True)
@@ -115,7 +116,7 @@ def credits_html(m=None, titles=None):
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Image credits</title>
+{head}
 <link rel="icon" type="image/png" href="assets/icons/favicon.png">
 <link rel="stylesheet" href="assets/guide.css">
 <link rel="stylesheet" href="assets/book.css">
