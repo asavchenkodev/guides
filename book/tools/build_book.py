@@ -99,8 +99,9 @@ class Chapter(HTMLParser):
             self.sec_stack[-1]['text'].append(data)
 
 
-# home-screen app (offline reading): manifest + icons; the service worker sw.js is added by tools/publish.py
-APP_HEAD = '''<link rel="manifest" href="{r}assets/app.webmanifest">
+# tab icon and home-screen app (offline reading): manifest + icons; the service worker sw.js is added by tools/publish.py
+APP_HEAD = '''<link rel="icon" type="image/png" href="{r}assets/icons/favicon.png">
+<link rel="manifest" href="{r}assets/app.webmanifest">
 <link rel="apple-touch-icon" href="{r}assets/icons/apple-touch-icon.png">
 <meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#15181d" media="(prefers-color-scheme: dark)">
