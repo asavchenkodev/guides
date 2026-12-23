@@ -1051,9 +1051,8 @@ that makes small pull requests easier to review than large ones.</p></div>
 
 <section id="s-7-6">
 <h3><span class="num">7.6</span>Reproducible release builds</h3>
-<p>A build is reproducible when the same source, build environment and instructions produce bit-for-bit identical
-output; why that matters and the general techniques are in <a href="build-containers.html#s-6-6">build 6.6</a>. The
-release-level point is that reproducibility turns "trust our build server" into "check it yourself". If two
+<p>A build is reproducible when the same inputs produce bit-for-bit identical output
+(<a href="build-containers.html#s-6-6">build 6.6</a>). The release-level point is that reproducibility turns "trust our build server" into "check it yourself". If two
 independent builders produce the same hash, a compromised build server would have had to compromise both.</p>
 <p>The experiment shows the most common source of differences and its standard fix. Building the same framegrab deb
 twice, two seconds apart, gives two different files, because the tar archive inside records each file's modification
@@ -1063,9 +1062,8 @@ timestamp to that value:</p>
 SOURCE_DATE_EPOCH:   d202fbb77bfa23c9  d202fbb77bfa23c9
   entry mtime: 2025-11-13 16:00</code></pre>
 <p>In a pipeline, <code>SOURCE_DATE_EPOCH</code> is set to the commit time (<code>git log -1 --format=%ct</code>), so
-it is a property of the source, not of the moment of building. Timestamps are only the first of the usual suspects;
-the others are file ordering in archives, absolute build paths embedded in debug information
-(<code>-ffile-prefix-map</code> fixes them), locale and time zone, and parallel build output order. A release pipeline
+it is a property of the source, not of the moment of building. Timestamps are only the first of the usual suspects; the full list with the fixes is in
+<a href="build-containers.html#s-6-6">build 6.6</a>. A release pipeline
 checks reproducibility by building twice in different environments and comparing hashes; Debian runs this check for
 its whole archive and the large majority of its packages reproduce.</p>
 </section>
@@ -1662,7 +1660,7 @@ fleet only as the evidence comes in. Each link can be explained on its own; the 
 <li>Uptane Standard for Design and Implementation (uptane.org), and the Uptane deployment considerations.</li>
 <li>Colin Percival, "Naive differences of executable code" (2003), the bsdiff paper.</li>
 <li>Related chapters in this book: <a href="build-containers.html#ch-11">build systems and containers, Chapter 11</a>; <a href="software-quality.html#ch-10">software quality, Chapter 10</a>; <a href="production-integration.html#ch-7">production integration, Chapter 7</a>.</li>
-<li>Experiments for this chapter: tools/write/packaging-release/experiments (pkg_build.sh: deb and rpm; linking.sh: glibc versions, static glibc and musl, $ORIGIN bundling; appimage.sh: AppImage anatomy and assembly; versions.sh and semver.py: version ordering in four ecosystems; repro.sh: SOURCE_DATE_EPOCH; repo_sign.sh: signed apt repository and tamper tests; ccache_ci.sh: compiler cache on a CI runner; delta.sh: update sizes; check_interactive.js: the two interactive models; action_pins.txt: pinned action SHAs). Outputs are in the *_output.txt files next to each script.</li>
+<!-- Experiments for this chapter: tools/write/packaging-release/experiments (pkg_build.sh: deb and rpm; linking.sh: glibc versions, static glibc and musl, $ORIGIN bundling; appimage.sh: AppImage anatomy and assembly; versions.sh and semver.py: version ordering in four ecosystems; repro.sh: SOURCE_DATE_EPOCH; repo_sign.sh: signed apt repository and tamper tests; ccache_ci.sh: compiler cache on a CI runner; delta.sh: update sizes; check_interactive.js: the two interactive models; action_pins.txt: pinned action SHAs). Outputs are in the *_output.txt files next to each script. -->
 </ul>
 </section>
 </main>

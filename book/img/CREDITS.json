@@ -81,7 +81,8 @@
   "genai/kvcache.png",
   "genai/longctx.png",
   "genai/sawtooth.png",
-  "genai/temperature.png"
+  "genai/temperature.png",
+  "gles-surround-view/sv-*.jpg"
  ],
  "images": [
   {

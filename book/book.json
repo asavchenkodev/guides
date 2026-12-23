@@ -243,7 +243,7 @@
   },
   "gles-surround-view": {
    "title": "GPU programming for automotive surround view",
-   "subtitle": "OpenGL ES, EGL, Linux DMA-BUF, camera ingestion, remap and stitching, PBR, display, performance, debugging and platform integration.",
+   "subtitle": "Follow one set of four camera images from memory to the display: import without copies, buffer ownership, remap mesh, seams, drawing, timing and debugging. Then compute shaders and Vulkan.",
    "sources": [
     "Automotive_GPU_GLES_Surround_View_Guide.pdf"
    ],

@@ -1,0 +1,22 @@
+#version 450
+// Vulkan version of the histogram shader in hist_gles.c. The frame is a storage buffer of packed bytes,
+// four pixels per uint, so the shader unpacks them itself.
+layout(local_size_x = 16, local_size_y = 16) in;
+layout(set = 0, binding = 0) readonly buffer Luma { uint px[]; };   // W*H bytes
+layout(set = 0, binding = 1) buffer Hist { uint bins[256]; };
+layout(push_constant) uniform Size { uint w; uint h; } size;
+shared uint local_bins[256];
+
+void main() {
+    uint i = gl_LocalInvocationIndex;
+    local_bins[i] = 0u;
+    barrier();
+    uvec2 p = gl_GlobalInvocationID.xy;               // x counts groups of 4 pixels
+    if (p.x * 4u < size.w && p.y < size.h) {
+        uint word = px[(p.y * size.w) / 4u + p.x];
+        for (uint k = 0u; k < 4u; k++)
+            atomicAdd(local_bins[(word >> (8u * k)) & 255u], 1u);
+    }
+    barrier();
+    if (local_bins[i] != 0u) atomicAdd(bins[i], local_bins[i]);
+}

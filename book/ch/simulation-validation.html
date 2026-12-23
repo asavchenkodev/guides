@@ -219,7 +219,7 @@ reader does not match a best-effort writer; a transient-local reader does not ma
 combinations are fine. Nothing fails loudly: the endpoints simply never match, and an "incompatible QoS" event is raised
 that many nodes never listen to. The experiment for this chapter ran the real Cyclone DDS (the DDS behind
 <code>rmw_cyclonedds_cpp</code>) through its Python API; Table 2.1 shows what it printed.</p>
-<table class="rows"><caption>Table 2.1 Measured QoS behaviour with Eclipse Cyclone DDS 11.0 (experiments/dds_qos.py). The
+<table class="rows"><caption>Table 2.1 Measured QoS behaviour with Eclipse Cyclone DDS 11.0. The
 writer publishes samples 0 to 19 (or 0 to 99), the reader takes everything afterwards.</caption>
 <thead><tr><th>Writer offers</th><th>Reader requests</th><th>Result</th></tr></thead>
 <tbody>
@@ -621,8 +621,8 @@ that fit, and it is valid only inside the conditions the data covered.</p></div>
 <section id="s-5-2">
 <h3><span class="num">5.2</span>Camera models: lens, sensor, ISP and timing</h3>
 <p>A physical camera model has four stages after rendering. The <b>lens</b> maps rays to the image plane with distortion:
-Brown-Conrady polynomials for normal lenses, equidistant or Kannala-Brandt models for fisheye lenses (mathematics in
-<a href="mathematics.html#s-5-x4">Mathematics 5</a>; simulating fisheye lenses in a rasteriser in
+Brown-Conrady polynomials for normal lenses, equidistant or Kannala-Brandt models for fisheye lenses (formulas in
+<a href="camera-geometry.html#s-3-2">Camera geometry 3.2</a> and <a href="camera-geometry.html#s-4-5">4.5</a>; simulating fisheye lenses in a rasteriser in
 <a href="rasterization-vs-path-tracing.html#ch-8">Rasterization versus path tracing 8</a>). Vignetting, flare and the
 point-spread function (blur) belong here too. The <b>sensor</b> turns light into electrons and electrons into numbers:
 photon shot noise grows with the square root of the signal, read noise is a fixed floor, dark current grows with
@@ -1014,7 +1014,7 @@ Top: frames arrive at a fixed rate, the software's processing time varies, and f
 still busy. Bottom: the simulator waits, every frame is processed, and the run is repeatable.</figcaption></figure>
 <p>The experiment quantifies this with the closed-loop model of Chapter 10 on a borderline case (child at 8 km/h, ego at
 45 km/h, 100 ms perception latency), 1,000 runs each:</p>
-<table class="rows"><caption>Table 9.1 Verdicts of 1,000 runs of one concrete scenario (experiments/check_interactive.js).</caption>
+<table class="rows"><caption>Table 9.1 Verdicts of 1,000 runs of one concrete scenario.</caption>
 <thead><tr><th>Mode</th><th>Collisions</th><th>Spread</th></tr></thead><tbody>
 <tr><th scope="row">lockstep, same seed every run</th><td>0 of 1,000</td><td>every run stops 0.20 m before the child</td></tr>
 <tr><th scope="row">lockstep, seeds 1 to 1,000</th><td>228 of 1,000</td><td>impact 9.7 to 23.7 km/h when it fails</td></tr>
@@ -1369,7 +1369,7 @@ trace results to requirements and use simulation in the safety case."</p></div>
 <li>T. Menzel, G. Bagschik, M. Maurer, "Scenarios for development, test and validation of automated vehicles", IEEE IV 2018.</li>
 <li>J. Tobin et al., "Domain randomization for transferring deep neural networks from simulation to the real world", IROS 2017; J. Tremblay et al., "Training deep networks with synthetic data: bridging the reality gap by domain randomization", CVPR Workshops 2018.</li>
 <li>ISO 34501 to 34505 (scenario-based safety evaluation), summarised in <a href="standards-regulations.html#s-10-2">Standards and regulations 10.2</a>.</li>
-<li>Experiments for this chapter: tools/write/simulation-validation/experiments (dds_qos.py with Cyclone DDS, scenario_gen.py with scenariogeneration and its out/ files, check_interactive.js for the closed-loop runs, sweeps and determinism, rosbag_record.py for the MCAP bag, sumo_traffic.py, domain_randomization.py).</li>
+<!-- Experiments for this chapter: tools/write/simulation-validation/experiments (dds_qos.py with Cyclone DDS, scenario_gen.py with scenariogeneration and its out/ files, check_interactive.js for the closed-loop runs, sweeps and determinism, rosbag_record.py for the MCAP bag, sumo_traffic.py, domain_randomization.py). -->
 </ul>
 </section>
 </main>

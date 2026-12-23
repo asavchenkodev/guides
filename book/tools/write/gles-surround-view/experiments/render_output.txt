@@ -1,0 +1,20 @@
+bowl vertices 12670  car triangles 16132
+cell[m]  vertices  mean  p95  max error [camera px]  | max error on the ground [cm]
+ 2.00       42   33.42 111.64 225.39  |  138.6
+ 1.00      143    8.59  28.56 125.28  |   30.3
+ 0.50      525    2.17   7.52  49.32  |    8.8
+ 0.25     2009    0.54   1.87  10.87  |    2.2
+ 0.10    12221    0.09   0.30   2.10  |    0.4
+ 0.05    48441    0.02   0.07   0.51  |    0.1
+float16 texture coordinate 0.5..1: step 0.94 px, max rounding error 0.47 px of 1920
+pole 1.0 m, point at 0.3 m: front paints it at [4.8  4.11]
+pole 1.0 m, point at 0.3 m: left paints it at [5.06 2.91]
+pole 1.0 m, point at 0.6 m: front paints it at [12.15 16.45]
+pole 1.0 m, point at 0.6 m: left paints it at [8.32 4.3 ]
+pole 1.0 m, point at 0.65 m: front paints it at [21.95 32.9 ]
+pole 1.0 m, point at 0.65 m: left paints it at [9.41 4.76]
+front at (3.0,0.0): camera px per output px = 4.90 along x, 6.90 along y
+front at (5.9,0.0): camera px per output px = 0.34 along x, 1.80 along y
+front at (5.9,4.0): camera px per output px = 0.93 along x, 0.81 along y
+left at (0.7,1.5): camera px per output px = 6.00 along x, 5.33 along y
+left at (0.7,4.9): camera px per output px = 1.70 along x, 0.41 along y

@@ -261,7 +261,7 @@
 <figcaption><b>Figure 6.2</b> Expected cost of deciding now (amber: the chance of being wrong times the cost of reversing) against running a spike first (teal: the spike's delay plus the risk that remains after it), as the reversal cost grows. Move the reversal cost: small, reversible decisions should be taken now; the spike pays only past the break-even line. Raise the confidence and watch the break-even move right.</figcaption></figure>
 <p>The model is deliberately simple. Deciding now costs, on average, the probability of being wrong times the cost of reversing: with 70 % confidence and a four-team-week reversal, that is 0.3 × 4 = 1.2 team-weeks. Running the spike costs its two weeks of delay plus the risk that remains afterwards (the model assumes the spike removes three quarters of the doubt), 2 + 0.3 × 4 / 4 = 2.3 team-weeks. Decide now. If reversing would cost half a year of a team (26 team-weeks), deciding now costs 7.8 and the spike 3.95: investigate. The break-even is where the two are equal, at a reversal cost of <span class="math">\(4s / (3(1-p))\)</span>, about 8.9 team-weeks for these numbers. At 90 % confidence it moves out to about 27 team-weeks: when you are fairly sure, only the very expensive decisions justify the delay.</p>
 <p>Real decisions are not this tidy, but the structure holds. Information is worth buying when the decision is expensive to reverse <i>and</i> you are genuinely unsure <i>and</i> the information is cheap compared with being wrong. When any of the three is missing, decide.</p>
-<div class="box numbers"><span class="box-title">Numbers</span><p>From the model (reproduced by <code>experiments/check_interactive.js</code>): 70 % confidence, 2-week spike: decide now below about 9 team-weeks of reversal cost. 60 % confidence, 1-week spike: the spike pays above about 3.3 team-weeks. 90 % confidence, 2-week spike: decide now up to about 27 team-weeks.</p></div>
+<div class="box numbers"><span class="box-title">Numbers</span><p>From the model: 70 % confidence, 2-week spike: decide now below about 9 team-weeks of reversal cost. 60 % confidence, 1-week spike: the spike pays above about 3.3 team-weeks. 90 % confidence, 2-week spike: decide now up to about 27 team-weeks.</p></div>
 </section>
 
 <section id="s-6-5">
@@ -845,7 +845,7 @@
 <li>Charity Majors, "The Engineer/Manager Pendulum" (2017); Julia Evans, "Get your work recognized: write a brag document" (2019).</li>
 <li>Geoffrey Moore, <i>Dealing with Darwin</i> (2005), for core and context; Sylvia Ann Hewlett, <i>Forget a Mentor, Find a Sponsor</i> (2013).</li>
 <li>Public career frameworks collected at progression.fyi, and level comparisons at levels.fyi.</li>
-<li>Experiments for this chapter: tools/write/senior-engineering/experiments (check_interactive.js reproduces the value-of-information and review-queue numbers and the communication-path counts; tco_output.txt holds the build-versus-buy curve values).</li>
+<!-- Experiments for this chapter: tools/write/senior-engineering/experiments (check_interactive.js reproduces the value-of-information and review-queue numbers and the communication-path counts; tco_output.txt holds the build-versus-buy curve values). -->
 </ul>
 </section>
 </main>

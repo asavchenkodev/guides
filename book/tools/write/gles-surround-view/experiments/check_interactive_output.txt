@@ -1,0 +1,24 @@
+slots 3 targets 3 gpu 10 fence true: shown 29 dropped 0 torn 0 skipped 0 latency 12.0
+slots 2 targets 3 gpu 10 fence true: shown 29 dropped 0 torn 0 skipped 0 latency 12.0
+slots 2 targets 3 gpu 40 fence true: shown 19 dropped 10 torn 0 skipped 0 latency 53.2
+slots 2 targets 3 gpu 40 fence false: shown 24 dropped 0 torn 24 skipped 4 latency 61.3
+slots 3 targets 3 gpu 40 fence true: shown 24 dropped 0 torn 0 skipped 4 latency 61.3
+slots 3 targets 3 gpu 40 fence false: shown 24 dropped 0 torn 1 skipped 4 latency 61.3
+slots 4 targets 3 gpu 40 fence true: shown 24 dropped 0 torn 0 skipped 4 latency 61.3
+slots 3 targets 3 gpu 25 fence true: shown 29 dropped 0 torn 0 skipped 0 latency 28.7
+slots 3 targets 2 gpu 10 fence true: shown 29 dropped 0 torn 0 skipped 0 latency 12.0
+slots 3 targets 2 gpu 25 fence true: shown 29 dropped 0 torn 0 skipped 0 latency 28.7
+slots 2 targets 3 gpu 25 fence false: shown 29 dropped 0 torn 0 skipped 0 latency 28.7
+cell 4: verts 6 mean 129.22 max 313.0
+cell 2: verts 15 mean 33.73 max 201.2
+cell 1: verts 45 mean 8.47 max 100.6
+cell 0.5: verts 153 mean 2.13 max 37.6
+cell 0.25: verts 561 mean 0.54 max 10.9
+pole 2 m from corner, height 0.3, flat, front: 2.07 m from foot
+pole 2 m from corner, height 0.3, flat, left: 1.43 m from foot
+pole 2 m from corner, height 0.3, bowl, front: 1.11 m from foot
+pole 2 m from corner, height 0.3, bowl, left: 1.01 m from foot
+pole 2 m from corner, height 0.5, flat, front: 6.89 m from foot
+pole 2 m from corner, height 0.5, flat, left: 3.33 m from foot
+pole 2 m from corner, height 0.5, bowl, front: 1.75 m from foot
+pole 2 m from corner, height 0.5, bowl, left: 1.63 m from foot

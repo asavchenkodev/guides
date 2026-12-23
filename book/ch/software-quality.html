@@ -682,11 +682,8 @@ justification. Same tools, stricter use; see <a href="cpp.html#s-14-misra-c-2023
 <section id="s-5-2">
 <h3><span class="num">5.2</span>Sanitizers: making silent bugs loud</h3>
 <p>Sanitizers are compiler instrumentation plus a runtime library that check, while the program runs, for whole
-classes of undefined behaviour that otherwise go unnoticed until they corrupt data far away. AddressSanitizer
-(ASan) catches out-of-bounds accesses, use-after-free and double free, with roughly a 2× slowdown;
-ThreadSanitizer (TSan) catches data races, typically at 5–15× slowdown and several times the memory;
-MemorySanitizer (MSan) catches reads of uninitialised memory; UndefinedBehaviorSanitizer (UBSan) catches signed
-overflow, invalid shifts and misaligned access at low cost. How they work and which flags to use is in
+classes of undefined behaviour: memory errors (ASan), data races (TSan), uninitialised reads (MSan) and undefined
+operations (UBSan). What each one finds, how it works and what it costs is in
 <a href="build-containers.html#s-8-5">Build systems 8.5</a>, and the race detector's theory in
 <a href="concurrency.html#s-10-2">Concurrency 10.2</a>.</p>
 <p>From the quality-workflow point of view, three rules matter. Sanitizers only find bugs on code paths that run, so
@@ -895,9 +892,8 @@ expand–contract discipline even when they look harmless.</p>
 
 <section id="s-6-5">
 <h3><span class="num">6.5</span>Managing technical debt as a team</h3>
-<p>Technical debt is the gap between the code as it is and the code as it would need to be for the next changes to
-be cheap; the metaphor, from Ward Cunningham, is that the "interest" is the extra effort every future change pays.
-What it is and how architecture accumulates it is covered in
+<p>Technical debt is a loan: the "interest" is the extra effort every future change pays. When to take one and when to
+repay it is in <a href="senior-engineering.html#s-5-2">Senior engineering 5.2</a>, and how architecture accumulates it in
 <a href="software-architecture.html#s-13-3">Software architecture 13.3</a>. The workflow question is how a team
 decides which debt to pay. Debt is only worth paying where the code changes often: a messy module nobody touches
 costs nothing. Combining version-control history (how often each file changes, how many bug fixes touch it) with a
@@ -1950,7 +1946,7 @@ workflow signals and a developer survey, at team level, used to find bottlenecks
 <li>Richard Cook, "How Complex Systems Fail" (1998); John Allspaw, "Blameless PostMortems and a Just Culture" (2012).</li>
 <li>Simon Brown, the C4 model (c4model.com); Michael Nygard, "Documenting Architecture Decisions" (2011); Daniele Procida, Diátaxis (diataxis.fr); Mavin et al., "EARS (Easy Approach to Requirements Syntax)", RE 2009.</li>
 <li>Claessen and Hughes, "QuickCheck", ICFP 2000; the Hypothesis documentation; the libFuzzer documentation and OSS-Fuzz.</li>
-<li>Experiments for this chapter: tools/write/software-quality/experiments (property_split.py: Hypothesis counterexample for discount allocation; fuzz_decode.c: libFuzzer + ASan finding an off-by-one in a URL decoder; mutation_matrix.py: line coverage and kill matrix for Figure 5.1; check_interactive.js: numbers quoted for Figures 5.1 and 10.2).</li>
+<!-- Experiments for this chapter: tools/write/software-quality/experiments (property_split.py: Hypothesis counterexample for discount allocation; fuzz_decode.c: libFuzzer + ASan finding an off-by-one in a URL decoder; mutation_matrix.py: line coverage and kill matrix for Figure 5.1; check_interactive.js: numbers quoted for Figures 5.1 and 10.2). -->
 </ul>
 </section>
 </main>
