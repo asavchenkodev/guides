@@ -6,15 +6,17 @@
      update only downloads what changed and never mixes stale files into a version. An interrupted install
      resumes on the next visit.
    - fetch: same-scope GET requests are answered from the cache first, then from the network.
-   - activate: removes older versions of the book's cache (other caches of the site are left alone).
+   - activate: removes older versions of this copy's cache (other caches of the site are left alone).
    Pages (assets/book.js) register it only on http(s); a local file:// copy never uses it. */
 'use strict';
 const PRECACHE = /*__PRECACHE__*/{ version: 'dev', files: {} };
-const PREFIX = 'guides-book-';
-const CACHE = PREFIX + PRECACHE.version;
 const META = '__offline-meta__.json';
 const BASE = self.registration.scope;                         // the book folder, ends with "/"
 const abs = p => new URL(p, BASE).href;
+// Copies of the book on one domain share cache storage, so the folder is part of the cache name.
+const PREFIX = 'book-offline:' + BASE + ':';
+const LEGACY_PREFIX = 'guides-book-';                         // old names, without the folder
+const CACHE = PREFIX + PRECACHE.version;
 const PARALLEL = 6;
 
 async function tell(msg) {
@@ -27,9 +29,18 @@ async function sha16(buf) {
   return Array.from(d.slice(0, 8), b => b.toString(16).padStart(2, '0')).join('');
 }
 
+async function olderCaches() {                                // only caches of this folder
+  const own = [];
+  for (const k of await caches.keys()) {
+    if (k === CACHE) continue;
+    if (k.startsWith(PREFIX)) own.push(k);
+    else if (k.startsWith(LEGACY_PREFIX) && await (await caches.open(k)).match(abs('index.html'))) own.push(k);
+  }
+  return own;
+}
+
 async function previousVersion() {                            // newest complete older cache
-  const keys = (await caches.keys()).filter(k => k.startsWith(PREFIX) && k !== CACHE).reverse();
-  for (const k of keys) {
+  for (const k of (await olderCaches()).reverse()) {
     const c = await caches.open(k);
     const m = await c.match(abs(META));
     if (m) return { cache: c, files: (await m.json()).files || {} };
@@ -77,7 +88,7 @@ self.addEventListener('install', event => {
 
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
-    for (const k of await caches.keys()) if (k.startsWith(PREFIX) && k !== CACHE) await caches.delete(k);
+    for (const k of await olderCaches()) await caches.delete(k);
     await self.clients.claim();
     tell({ type: 'offline-ready', version: PRECACHE.version });
   })());
